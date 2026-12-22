@@ -1,6 +1,6 @@
 // 알림 저장(localStorage)과 다음 울릴 시각 계산.
 // shortcut: 탭이 열려 있을 때만 울림(setTimeout), 백그라운드 푸시는 서버가 생기면 추가.
-const KEY = "gc.reminders";
+export const KEY = "gc.reminders";
 const STEP = { daily: 24 * 60, every6h: 6 * 60 };
 
 export function nextFire(r, now = new Date()) {

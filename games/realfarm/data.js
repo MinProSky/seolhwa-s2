@@ -78,6 +78,7 @@ export const sources = {
   S3: { name: "읽기전용위키 레알팜/작물", url: "https://readonly.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C/%EC%9E%91%EB%AC%BC", license: "CC BY-NC-SA 2.0 KR", changed: "작물표를 골라 옮김" },
   S4: { name: "읽기전용위키 레알팜", url: "https://readonly.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "사실만 우리 말로 요약" },
   S5: { name: "나무위키 레알팜(검색 요약만)", url: "https://namu.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "시세 폭 수치만" },
+  S7: { name: "헝그리앱 「입자가속기, 타임리프 정보」(2012-10-03)", url: "http://www.hungryapp.co.kr/bbs/bbs_view.php?pid=92902&bcode=realfarm", license: "표기 없음", changed: "재료 수와 시간(사실)만 우리 말로" },
   S6: { name: "우만위키 레알팜(2017-01-30 판)", url: "https://tcatmon.com/wiki/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "배율·규칙 수치만 옮김" },
 };
 
@@ -99,8 +100,13 @@ export const yieldMultipliers = [
 // 제조 규칙(위키, 미확인)
 export const craftRules = { perBuilding: 5, perBuildingUpgradedMax: 10, pumasiPerHundredSkill: 1, source: "S4·S6", verified: "wiki" };
 
-// 가공품 레시피는 비워 둔다. 사용자가 레시피 책에서 채우고 내보내기·가져오기로 두레와 나눈다.
-export const recipes = {};
+// 레시피 책 처음 값. 공개 자료에서 확인한 타임리프 하나만 넣고(시간은 기록마다 달라 비움), 나머지는 사용자가 채운다.
+// inputs는 완성품 1개당 재료 수. "골드"도 재료처럼 센다.
+export const defaultRecipes = {
+  "타임리프": { facility: "입자가속기", minutes: null, inputs: { "시간의 균열": 1, "고농축 미네랄": 3, "골드": 900 },
+    price: null, source: "S7·S4", verified: "wiki",
+    note: "제조 시간은 기록마다 다릅니다: 기술 250일 때 32분(2012), 3손 29분·5손 약 20분(위키). 내 기술에 맞게 넣으세요." },
+};
 
 // 알림 빠른 등록 틀
 export const reminderPresets = [
