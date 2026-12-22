@@ -105,8 +105,9 @@ function renderAlarms(view) {
   const perm = "Notification" in window ? Notification.permission : "unsupported";
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-  const permText = { granted: "브라우저 알림이 켜져 있습니다.", denied: "브라우저 알림이 막혀 있습니다. 브라우저 설정에서 이 사이트의 알림을 허용하세요. 그동안은 화면 안 알림만 뜹니다.", default: "", unsupported: "이 브라우저는 알림을 지원하지 않아 화면 안 알림만 뜹니다." }[perm];
-  view.innerHTML = `<section class="card"><p class="muted notice">알림은 설화S2가 열려 있을 때만 울립니다. 앱을 닫거나 휴대폰 화면이 꺼지면 울리지 않으니, 중요한 일정은 휴대폰 시계 알람도 함께 맞춰 두세요.</p>
+  const ready = !("serviceWorker" in navigator) || !!navigator.serviceWorker.controller;
+  const permText = { granted: ready ? "브라우저 알림이 켜져 있습니다." : "알림은 허용됐지만 앱 준비가 덜 됐습니다. 앱을 한 번 닫았다 다시 열면 휴대폰 알림이 뜹니다.", denied: "브라우저 알림이 막혀 있습니다. 브라우저 설정에서 이 사이트의 알림을 허용하세요. 그동안은 화면 안 알림만 뜹니다.", default: "", unsupported: "이 브라우저는 알림을 지원하지 않아 화면 안 알림만 뜹니다." }[perm];
+  view.innerHTML = `<section class="card"><p class="muted notice">알림은 설화S2가 열려 있을 때만 울립니다. 앱을 닫거나 휴대폰 화면이 꺼지면 울리지 않고, 다른 앱을 쓰는 동안에는 늦거나 멈출 수 있으니, 중요한 일정은 휴대폰 시계 알람도 함께 맞춰 두세요.</p>
     ${ios && !installed ? `<p class="notice">아이폰·아이패드는 Safari에서 공유 버튼 → '홈 화면에 추가'로 설치한 뒤, 홈 화면의 설화S2에서 알림을 켤 수 있습니다(iOS 16.4 이상). 그전에는 화면 안 알림만 뜹니다.</p>`
       : perm === "default" ? `<button class="btn" id="perm">브라우저 알림 켜기</button>` : `<p>${permText}</p>`}
     ${installed || ios ? "" : `<p class="muted notice">안드로이드는 크롬 메뉴(⋮) → '홈 화면에 추가' 또는 '앱 설치'로 설치할 수 있습니다.</p>`}</section>
@@ -126,7 +127,7 @@ function renderAlarms(view) {
         <button class="btn ghost" data-toggle="${esc(r.id)}">${r.on ? "끄기" : "켜기"}</button><button class="btn ghost" data-del="${esc(r.id)}" aria-label="${esc(r.label)} 삭제">삭제</button></div>`;
     }).join("") : `<p class="muted">등록한 알림이 없습니다.</p>`;
   };
-  $("#perm") && ($("#perm").onclick = async () => { await Notification.requestPermission(); renderAlarms(view); });
+  $("#perm") && ($("#perm").onclick = async () => { try { await Notification.requestPermission(); } catch { toast("알림 권한을 요청하지 못했습니다"); } renderAlarms(view); });
   $("#a-add").onclick = () => {
     const label = $("#a-label").value.trim(), time = $("#a-time").value, repeat = $("#a-rep").value;
     if (!label || !time) return toast("이름과 시각을 넣어 주세요");

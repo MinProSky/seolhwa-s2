@@ -1,5 +1,8 @@
-// 설화S2 오프라인용 서비스 워커. 파일을 고치면 VERSION을 올려 옛 캐시를 비운다.
-const VERSION = "s2-v1";
+// 설화S2 오프라인용 서비스 워커. 앱 파일을 고쳐 배포할 때 VERSION을 올린다.
+// 같은 계정의 다른 Pages 앱과 캐시 저장소를 같이 쓰므로, 이 앱 주소(scope)를 이름에 넣고 자기 캐시만 지운다.
+const VERSION = "v1";
+const PREFIX = `s2:${self.registration.scope}:`;
+const CACHE = PREFIX + VERSION;
 const FILES = [
   "./", "index.html", "style.css", "main.js", "manifest.webmanifest",
   "core/calc.js", "core/maker.js", "core/reminders.js",
@@ -8,22 +11,25 @@ const FILES = [
 ];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // reload: 브라우저 HTTP 캐시의 옛 파일이 섞이지 않게 한 판을 새로 받는다
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
-// 같은 주소의 파일은 인터넷을 먼저 쓰고(새 판 반영), 끊기면 캐시로 연다.
+// 인터넷이 되면 새 파일을 쓰고, 끊기거나 서버 오류(5xx)면 설치 때 받아 둔 판으로 연다.
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
-  e.respondWith(fetch(req).then((res) => {
-    if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
-    return res;
-  }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match("index.html"))));
+  const fromCache = async (fallback) => {
+    const c = await caches.open(CACHE);
+    const hit = await c.match(req, { ignoreSearch: true }) || (req.mode === "navigate" ? await c.match("./") : undefined);
+    return hit || fallback || Response.error();
+  };
+  e.respondWith(fetch(req).then((res) => (res.status >= 500 ? fromCache(res) : res)).catch(() => fromCache()));
 });
 
 // 알림을 누르면 열려 있는 앱 창으로 간다.

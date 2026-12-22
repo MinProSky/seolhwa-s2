@@ -3,7 +3,6 @@
   "short_name": "설화S2",
   "description": "레알팜 비공식 팬 도구: 공략 요약, 계산기, 일정 알림, 두레 포스터와 프로필 사진 만들기",
   "lang": "ko",
-  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
