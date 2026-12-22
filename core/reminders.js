@@ -44,8 +44,15 @@ export function schedule(list, onFire) {
   for (const r of list) if (r.on) arm(r, nextFire(r));
 }
 
+const TITLE = "설화S2 알림";
+
 export function notify(r) {
   const body = `${r.label} 시간입니다`;
-  if ("Notification" in window && Notification.permission === "granted") new Notification("게임 보조 알림", { body });
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return body;
+  const opts = { body, icon: "icons/icon-192.png", tag: String(r.id) };
+  const show = () => { try { new Notification(TITLE, opts); } catch { /* 페이지 알림을 막는 브라우저: 화면 안 알림만 */ } };
+  // 안드로이드 크롬과 아이폰 홈 화면 앱은 페이지의 new Notification을 막아 서비스 워커로 띄운다
+  if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistration().then((reg) => (reg ? reg.showNotification(TITLE, opts) : show())).catch(show);
+  else show();
   return body;
 }

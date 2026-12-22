@@ -34,6 +34,11 @@ th button.sort { font:inherit; font-weight:700; background:none; border:0; paddi
 .alarm { display:flex; align-items:center; gap:8px; } .alarm div { flex:1; }
 canvas.preview { width:100%; height:auto; border:1px solid var(--border); border-radius:10px; background:#fff; }
 .split { display:grid; gap:12px; }
+.brand { font-size:18px; letter-spacing:0.02em; }
+@media (max-width:899px) { .top .lbl { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; } }
+/* 아이폰 홈 화면 앱: 아래 홈 막대 자리를 비운다 */
+@supports (padding:env(safe-area-inset-bottom)) { .tabs { height:calc(64px + env(safe-area-inset-bottom)); padding-bottom:env(safe-area-inset-bottom); } body { padding-bottom:calc(72px + env(safe-area-inset-bottom)); } }
+.notice { font-size:14px; }
 #toast { position:fixed; left:50%; bottom:80px; transform:translateX(-50%); background:var(--text); color:#fff; padding:10px 16px; border-radius:10px; opacity:0; transition:opacity .3s; pointer-events:none; }
 #toast.show { opacity:1; }
 @media (min-width:900px) {

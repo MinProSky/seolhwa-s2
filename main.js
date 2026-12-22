@@ -33,6 +33,7 @@ function renderGuide(view) {
       <div class="table-wrap"><table><thead><tr>
       ${[["name","작물"],["seedMin","씨앗"],["seedlingMin","모종"],["priceHigh","상급가"],["priceTop","특급가"]].map(([k, t]) => `<th data-k="${k}"><button type="button" class="sort">${t}</button></th>`).join("")}<th>노지 시기</th><th>적정 온도</th>
       </tr></thead><tbody id="rows"></tbody></table></div></section>
+      <section class="card muted notice">설화S2는 레알팜 이용자가 만든 <b>비공식 팬 도구</b>입니다. 개발사 네오게임즈와 관계가 없고, 게임 그림·로고는 쓰지 않습니다. 공략은 아래 공개 자료의 사실을 우리 말로 요약했습니다.</section>
       <section class="card muted">출처: ${Object.entries(G.sources).map(([k, s]) => `${k} <a href="${s.url}" target="_blank" rel="noopener">${s.name}</a>`).join(" · ")}</section>`;
   const mins = (m) => (m == null ? "—" : m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ""}` : `${m}분`);
   const draw = () => {
@@ -102,9 +103,13 @@ function fire(r) { toast(rem.notify(r)); }
 
 function renderAlarms(view) {
   const perm = "Notification" in window ? Notification.permission : "unsupported";
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const permText = { granted: "브라우저 알림이 켜져 있습니다.", denied: "브라우저 알림이 막혀 있습니다. 브라우저 설정에서 이 사이트의 알림을 허용하세요. 그동안은 화면 안 알림만 뜹니다.", default: "", unsupported: "이 브라우저는 알림을 지원하지 않아 화면 안 알림만 뜹니다." }[perm];
-  view.innerHTML = `<section class="card"><p class="muted">알림은 이 앱 탭이 열려 있을 때 울립니다.</p>
-    ${perm === "default" ? `<button class="btn" id="perm">브라우저 알림 켜기</button>` : `<p>${permText}</p>`}</section>
+  view.innerHTML = `<section class="card"><p class="muted notice">알림은 설화S2가 열려 있을 때만 울립니다. 앱을 닫거나 휴대폰 화면이 꺼지면 울리지 않으니, 중요한 일정은 휴대폰 시계 알람도 함께 맞춰 두세요.</p>
+    ${ios && !installed ? `<p class="notice">아이폰·아이패드는 Safari에서 공유 버튼 → '홈 화면에 추가'로 설치한 뒤, 홈 화면의 설화S2에서 알림을 켤 수 있습니다(iOS 16.4 이상). 그전에는 화면 안 알림만 뜹니다.</p>`
+      : perm === "default" ? `<button class="btn" id="perm">브라우저 알림 켜기</button>` : `<p>${permText}</p>`}
+    ${installed || ios ? "" : `<p class="muted notice">안드로이드는 크롬 메뉴(⋮) → '홈 화면에 추가' 또는 '앱 설치'로 설치할 수 있습니다.</p>`}</section>
   <section class="card"><h3>새 알림</h3>
     <label class="f" for="a-label">이름</label><input id="a-label" placeholder="예: 품앗이 다시 채워짐">
     <div class="row"><div><label class="f" for="a-time">시각</label><input id="a-time" type="time" value="00:00"></div>
@@ -191,6 +196,7 @@ function route() {
 async function start() {
   $("#game").innerHTML = games.map((g) => `<option value="${g.id}">${g.name}</option>`).join("");
   G = await games[0].load();
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); // 오프라인용, 실패해도 앱은 동작
   window.addEventListener("hashchange", route);
   rem.schedule(rem.load(), fire);
   route();
