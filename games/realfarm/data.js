@@ -1,4 +1,7 @@
-// 레알팜 자료. 출처 기호는 docs/realfarm-research.md 표를 따른다.
+// 레알팜 자료. 출처 기호는 아래 sources를 따른다.
+// 라이선스: 위키(S3·S4·S5·S6)에서 가져온 수치와 그것을 바꾼 부분은 CC BY-NC-SA 2.0 KR로 공개한다(원 저작자: 각 위키 기여자).
+//   바꾼 내용: 표를 골라 옮기고 단위를 '분'으로 통일, 문장은 우리 말로 다시 씀. 앱 코드는 이 라이선스와 별개다.
+// 가공품 레시피·제조 시간·주문 가격은 공개 자료에서 확인하지 못해 비워 두고 사용자가 채운다.
 // verified: "official" = 공식/공공 확인, "wiki" = 커뮤니티 위키(2020년 무렵, 최신과 다를 수 있음)
 
 export const meta = {
@@ -72,10 +75,32 @@ export const guide = [
 export const sources = {
   S1: { name: "App Store 레알팜 소개(개발사)", url: "https://apps.apple.com/kr/app/id1067716366" },
   S2: { name: "한국콘텐츠진흥원 WelCon", url: "https://welcon.kocca.kr/en/directory/content/real-farm--799" },
-  S3: { name: "읽기전용위키 레알팜/작물", url: "https://readonly.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C/%EC%9E%91%EB%AC%BC" },
-  S4: { name: "읽기전용위키 레알팜", url: "https://readonly.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C" },
-  S5: { name: "나무위키 레알팜(검색 요약만)", url: "https://namu.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C" },
+  S3: { name: "읽기전용위키 레알팜/작물", url: "https://readonly.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C/%EC%9E%91%EB%AC%BC", license: "CC BY-NC-SA 2.0 KR", changed: "작물표를 골라 옮김" },
+  S4: { name: "읽기전용위키 레알팜", url: "https://readonly.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "사실만 우리 말로 요약" },
+  S5: { name: "나무위키 레알팜(검색 요약만)", url: "https://namu.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "시세 폭 수치만" },
+  S6: { name: "우만위키 레알팜(2017-01-30 판)", url: "https://tcatmon.com/wiki/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "배율·규칙 수치만 옮김" },
 };
+
+// 데이터 라이선스(앱 정보 화면에 보임)
+export const dataLicense = {
+  name: "CC BY-NC-SA 2.0 KR", url: "https://creativecommons.org/licenses/by-nc-sa/2.0/kr/",
+  note: "위키에서 가져온 수치와 그것을 바꾼 부분은 같은 라이선스로 공개합니다. 출처 기호(S3~S6)가 붙은 값이 해당됩니다.",
+};
+
+// 수확량 배율(위키, 미확인). 사용자가 계산기에서 고칠 수 있다.
+export const yieldMultipliers = [
+  { id: "field", name: "노지", mult: 1, source: "S6", verified: "wiki" },
+  { id: "vinyl", name: "비닐하우스", mult: 1.15, source: "S6", verified: "wiki" },
+  { id: "greenhouse", name: "온실(밭 2칸)", mult: 1.35, source: "S6", verified: "wiki" },
+  { id: "big-greenhouse", name: "대형온실(밭 4칸)", mult: 1.7, source: "S6", verified: "wiki" },
+  { id: "conqueror", name: "정복자의 밭", mult: 1.5, source: "S6", verified: "wiki" },
+];
+
+// 제조 규칙(위키, 미확인)
+export const craftRules = { perBuilding: 5, perBuildingUpgradedMax: 10, pumasiPerHundredSkill: 1, source: "S4·S6", verified: "wiki" };
+
+// 가공품 레시피는 비워 둔다. 사용자가 레시피 책에서 채우고 내보내기·가져오기로 두레와 나눈다.
+export const recipes = {};
 
 // 알림 빠른 등록 틀
 export const reminderPresets = [
