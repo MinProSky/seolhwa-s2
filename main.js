@@ -26,7 +26,8 @@ function renderGuide(view) {
   const cats = ["전체", ...new Set(G.crops.map((c) => c.category))];
   let cat = "전체", q = "", sortKey = null;
   const src = (s) => s.split("·").map((k) => `<a href="${G.sources[k].url}" target="_blank" rel="noopener">${k}</a>`).join("·");
-  view.innerHTML = G.guide.map((g) => `<section class="card"><h3>${g.title}${badge(g.verified)}</h3><p>${g.body}</p><p class="muted">출처 ${src(g.source)}</p></section>`).join("")
+  view.innerHTML = `<section class="hero"><img src="images/seolhwa-banner.jpg" alt="설화S2 겨울 밤하늘과 백랑 일러스트"><div class="hero-cap"><strong>설화S2</strong><span>레알팜 공략 · 계산기 · 알림 · 두레 꾸미기</span></div></section>`
+    + G.guide.map((g) => `<section class="card"><h3>${g.title}${badge(g.verified)}</h3><p>${g.body}</p><p class="muted">출처 ${src(g.source)}</p></section>`).join("")
     + `<section class="card"><h3>작물표${badge("wiki")}</h3><p class="muted">${G.meta.note} 2020년 무렵 위키 값입니다.</p>
       <div class="chips" id="cats">${cats.map((c) => `<button aria-pressed="${c === cat}">${c}</button>`).join("")}</div>
       <input id="q" type="search" placeholder="작물 이름 검색" aria-label="작물 이름 검색">
@@ -158,6 +159,7 @@ function renderMaker(kind) {
   view.innerHTML = `<div class="split"><section class="card">
     <span class="f">템플릿</span><div class="chips" id="tpl">${tpls.map((t, i) => `<button data-id="${t.id}" aria-pressed="${i === 0}">${t.name}</button>`).join("")}</div>
     <label class="f" for="photo">사진 올리기</label><input id="photo" type="file" accept="image/*">
+    <div class="chips" id="sample-art"><button type="button" data-src="images/seolhwa-square.jpg">설화 정사각 쓰기</button><button type="button" data-src="images/seolhwa-banner.jpg">설화 배너 쓰기</button></div>
     ${poster ? `<label class="f" for="title">제목</label><input id="title" value="${G.meta.guildWord}원 모집">
       <label class="f" for="body">본문</label><textarea id="body">매일 품앗이 함께해요\n채종포 같이 키워요</textarea>`
       : `<label class="f" for="label">짧은 글자(비우면 글자 없음)</label><input id="label" maxlength="16" value="">`}
@@ -171,6 +173,12 @@ function renderMaker(kind) {
     : drawProfile(ctx, { template: tpl, img: photos[kind], label: $("#label").value.trim() });
   $("#tpl").onclick = (e) => { if (!e.target.dataset.id) return; tpl = e.target.dataset.id; $("#tpl").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b === e.target)); draw(); };
   view.oninput = draw;
+  const loadUrl = (url) => {
+    const img = new Image();
+    img.onload = () => { if ($("#cv")) { photos[kind] = img; draw(); } };
+    img.src = url;
+  };
+  $("#sample-art").onclick = (e) => { if (!e.target.dataset.src) return; loadUrl(e.target.dataset.src); };
   $("#photo").onchange = async (e) => {
     const f = e.target.files[0];
     if (!f) return;
@@ -182,6 +190,7 @@ function renderMaker(kind) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
   draw();
+  if (!photos[kind]) loadUrl(poster ? "images/seolhwa-banner.jpg" : "images/seolhwa-square.jpg");
 }
 
 function route() {

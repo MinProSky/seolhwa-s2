@@ -1,5 +1,5 @@
 // 사용자 사진 + 글자 + 우리가 만든 도형으로만 그리는 템플릿. 게임 그림은 쓰지 않는다.
-const C = { bg: "#F7F5EE", text: "#1F241D", muted: "#5C6358", primary: "#2F6F4E", accent: "#C97A2B", border: "#DDD6C7" };
+const C = { bg: "#F3F6FB", text: "#162033", muted: "#4E5E78", primary: "#1B3B6F", accent: "#D6913B", border: "#D4DFEE" };
 const FONT = '"Malgun Gothic", sans-serif';
 
 export const posterTemplates = [
@@ -17,7 +17,7 @@ function cover(ctx, img, x, y, w, h) {
     const s = Math.max(w / img.width, h / img.height);
     ctx.drawImage(img, x + (w - img.width * s) / 2, y + (h - img.height * s) / 2, img.width * s, img.height * s);
   } else {
-    ctx.fillStyle = "#E3DDCF"; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = "#E3ECF7"; ctx.fillRect(x, y, w, h);
     ctx.fillStyle = C.muted; ctx.font = `${Math.round(h / 12)}px ${FONT}`; ctx.textAlign = "center";
     ctx.fillText("사진을 올려 주세요", x + w / 2, y + h / 2);
   }
