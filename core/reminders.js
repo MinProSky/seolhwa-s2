@@ -11,6 +11,11 @@ export function nextFire(r, now = new Date()) {
   const [h, m] = r.time.split(":").map(Number);
   const t = new Date(now);
   t.setHours(h, m, 0, 0);
+  if (r.repeat === "daily") { // 날짜로 넘겨야 서머타임이 있는 나라에서도 같은 벽시계 시각
+    if (t <= now) { t.setDate(t.getDate() + 1); t.setHours(h, m, 0, 0); }
+    return t;
+  }
+  // shortcut: 6시간 반복은 고정 간격이라 서머타임 전환일에 1시간 어긋남, 해외 사용자가 생기면 첫 시각을 저장해 기준으로 삼기
   const step = STEP[r.repeat] * 60000;
   while (t > now) t.setTime(t.getTime() - step); // 기준 시각을 now 이전으로 내린 뒤
   while (t <= now) t.setTime(t.getTime() + step); // now 다음 첫 시각까지 올림
@@ -25,13 +30,18 @@ const timers = new Map();
 export function schedule(list, onFire) {
   timers.forEach(clearTimeout);
   timers.clear();
-  for (const r of list) {
-    if (!r.on) continue;
-    const t = nextFire(r);
-    if (!t) continue;
-    const ms = Math.min(t - Date.now(), 2 ** 31 - 1); // setTimeout 한도(약 24일)
-    timers.set(r.id, setTimeout(() => { onFire(r); schedule(load(), onFire); }, ms));
-  }
+  // 알림마다 따로 다시 건다(전체를 다시 짜면 같은 시각의 다른 알림이 사라짐)
+  const arm = (r, t) => {
+    if (!t) return;
+    const ms = Math.min(Math.max(0, t - Date.now()), 2 ** 31 - 1); // setTimeout 한도(약 24일)
+    timers.set(r.id, setTimeout(() => {
+      if (Date.now() < +t) return arm(r, t); // 한도 때문에 일찍 깼으면 다시 기다림
+      timers.delete(r.id);
+      onFire(r);
+      arm(r, nextFire(r));
+    }, ms));
+  };
+  for (const r of list) if (r.on) arm(r, nextFire(r));
 }
 
 export function notify(r) {

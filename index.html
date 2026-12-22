@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>게임 보조</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <label>게임 <select id="game"></select></label>
+  <span id="screen-name" aria-live="polite"></span>
+</header>
+<nav class="tabs" aria-label="화면">
+  <a href="#guide" data-tab="guide"><span aria-hidden="true">📖</span>공략</a>
+  <a href="#calc" data-tab="calc"><span aria-hidden="true">🧮</span>계산기</a>
+  <a href="#alarms" data-tab="alarms"><span aria-hidden="true">⏰</span>알림</a>
+  <a href="#poster" data-tab="poster"><span aria-hidden="true">🪧</span>포스터</a>
+  <a href="#profile" data-tab="profile"><span aria-hidden="true">🖼</span>프로필</a>
+</nav>
+<main id="view"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
