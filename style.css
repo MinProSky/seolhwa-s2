@@ -71,7 +71,7 @@ button,a,summary { touch-action:manipulation }
   background:url(images/title-seolhwa.svg) left center/78px auto no-repeat;
   padding-left:82px; height:44px; filter:drop-shadow(0 1px 5px #60baff5c);
 }
-.brand::after { content:"S2"; color:var(--lamp); font:700 15px Georgia,serif; letter-spacing:.05em }
+.brand::after { content:"봇"; color:var(--lamp); font-weight:700; font-size:16px; letter-spacing:.05em }
 .icon-btn,.fav { display:inline-grid; place-items:center; width:44px; min-height:44px; border-radius:50% }
 #info { background:#0b1c38ba url(icons/info.svg) center/24px no-repeat }
 #info:has(img) { background-image:none }

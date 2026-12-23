@@ -44,7 +44,7 @@ export function schedule(list, onFire) {
   for (const r of list) if (r.on) arm(r, nextFire(r));
 }
 
-const TITLE = "설화S2 알림";
+const TITLE = "설화봇 알림";
 
 export function notify(r) {
   const body = `${r.label} 시간입니다`;

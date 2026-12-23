@@ -1,6 +1,6 @@
 {
-  "name": "설화S2",
-  "short_name": "설화S2",
+  "name": "설화봇",
+  "short_name": "설화봇",
   "description": "레알팜 비공식 팬 도구: 공략 요약, 작물·탐작·공장 손익 계산, 제작 계획, 레시피 책, 일정 알림",
   "lang": "ko",
   "start_url": "./",

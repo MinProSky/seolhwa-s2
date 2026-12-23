@@ -708,9 +708,9 @@ function renderAlarms(view) {
   const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const ready = !("serviceWorker" in navigator) || !!navigator.serviceWorker.controller;
   const permText = { granted: ready ? "브라우저 알림이 켜져 있습니다." : "알림은 허용됐지만 앱 준비가 덜 됐습니다. 앱을 한 번 닫았다 다시 열면 휴대폰 알림이 뜹니다.", denied: "브라우저 알림이 막혀 있습니다. 브라우저 설정에서 이 사이트의 알림을 허용하세요. 그동안은 화면 안 알림만 뜹니다.", default: "", unsupported: "이 브라우저는 알림을 지원하지 않아 화면 안 알림만 뜹니다." }[perm];
-  view.innerHTML = `<section class="card"><h3>알림은 설화S2가 열려 있을 때만 울립니다</h3>
+  view.innerHTML = `<section class="card"><h3>알림은 설화봇가 열려 있을 때만 울립니다</h3>
     <p class="muted">앱을 닫거나 휴대폰 화면이 꺼지면 울리지 않고, 다른 앱을 쓰는 동안에는 늦거나 멈출 수 있으니 중요한 일정은 휴대폰 시계 알람도 함께 맞춰 두세요.</p>
-    ${ios && !installed ? `<p class="notice">아이폰·아이패드: Safari 공유 버튼 → '홈 화면에 추가' 뒤, 홈 화면의 설화S2에서 알림을 켤 수 있습니다(iOS 16.4 이상).</p>`
+    ${ios && !installed ? `<p class="notice">아이폰·아이패드: Safari 공유 버튼 → '홈 화면에 추가' 뒤, 홈 화면의 설화봇에서 알림을 켤 수 있습니다(iOS 16.4 이상).</p>`
       : perm === "default" ? `<button class="btn" id="perm" type="button">브라우저 알림 켜기</button>` : `<p>${permText}</p>`}
     ${installed || ios ? "" : `<p class="muted notice">안드로이드: 크롬 메뉴(⋮) → '홈 화면에 추가' 또는 '앱 설치'.</p>`}</section>
   <section class="card"><h3>새 알림</h3>
@@ -765,7 +765,7 @@ function sourceItem(k) {
   return `<li class="src-calc" id="src-all-${k}" tabindex="-1"><b>${k}</b> ${link}<br><span class="muted">작성자 ${esc(s.author)} · 글 날짜 ${esc(s.date ?? "모름")} · 확인한 날 ${esc(s.checked ?? "직접 열지 않음")} · 라이선스 ${esc(s.license)} · 바꾼 것: ${esc(s.changed)}</span></li>`;
 }
 function renderInfo(view) {
-  view.innerHTML = `<section class="card"><h3>설화S2</h3><p>레알팜 이용자를 위한 <b>비공식 팬 도구</b>입니다. 개발사 네오게임즈와 관계가 없고, 게임 그림·로고는 쓰지 않습니다. 광고와 유료 기능은 없습니다.</p>
+  view.innerHTML = `<section class="card"><h3>설화봇</h3><p>레알팜 이용자를 위한 <b>비공식 팬 도구</b>입니다. 개발사 네오게임즈와 관계가 없고, 게임 그림·로고는 쓰지 않습니다. 광고와 유료 기능은 없습니다.</p>
       <p class="muted notice">입력한 값·레시피·알림은 이 기기의 브라우저에만 저장되고 밖으로 나가지 않습니다. 게임 수치는 모두 남이 정리한 자료에서 왔고 '미확인'은 우리가 게임에서 확인하지 못한 값, '사용자 입력'은 직접 넣은 값입니다.</p></section>
     <section class="card"><h3>라이선스</h3><ul class="plain">
       <li><b>앱 코드</b>: MIT 라이선스, © 2026 MinProSky</li>
