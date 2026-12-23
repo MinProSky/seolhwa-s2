@@ -115,7 +115,8 @@ const gold = (n) => {
 const pct = (x) => (x == null ? "—" : `${(x * 100).toFixed(1)}%`);
 const MAN = 10000;
 // 계산기마다 참고한 자료와 출처 화면 바로가기
-const srcLine = (key) => `<p class="muted notice src-line">참고: ${keysOf(G.calcSources[key]).map((k) => esc(G.sources[k].name)).join(", ")}. 공식을 참고해 우리 코드로 새로 만들었습니다. 값은 미확인입니다. <a href="#info?${key}">출처 보기</a></p>`;
+const EXCEL = "원작: 레알팜 카페 지금이양 님의 엑셀 계산기, 사용자 제공";
+const srcLine = (key) => `<p class="muted notice src-line">${keysOf(G.calcSources[key]).some((x) => ["S8", "S9", "S10"].includes(x)) ? `[${EXCEL}] ` : ""}참고: ${keysOf(G.calcSources[key]).map((k) => esc(G.sources[k].name)).join(", ")}. 공식을 참고해 우리 코드로 새로 만들었습니다. 값은 미확인입니다. <a href="#info?${key}">출처 보기</a></p>`;
 const keysOf = (s) => String(s ?? "").split("·").filter(Boolean);
 function fill(root, section) {
   const saved = store.get(section);
@@ -127,7 +128,7 @@ const v = (id) => num($(id)?.value);
 
 const CALCS = [
   ["crop", "작물 재배", cropPane], ["tamjak", "탐작(타임 수확)", tamjakPane], ["make", "공장 1회 손익", makePane],
-  ["enhance", "강화", enhancePane], ["bodda", "보따 증식", boddaPane], ["goot", "고옷 도박", gootPane], ["sale", "판매 비교", salePane],
+  ["enhance", "강화", enhancePane], ["bodda", "보따 증식", boddaPane], ["goot", "고옷 도박", gootPane], ["costume", "의상", costumePane], ["sale", "판매 비교", salePane],
 ];
 function renderCalc(view) {
   const saved = store.get("calc").tab;
@@ -315,6 +316,39 @@ function gootPane(pane) {
     const r = rf.gootValue(prices, v("#g-goot") ?? 0);
     $("#g-val").textContent = `${r.toFixed(4)}억 골드`;
     $("#g-man").textContent = `= 약 ${gold(r * 1e8)}. 이 값보다 레알을 싸게 살 수 있으면 도박이 이득입니다.`;
+  };
+  pane.addEventListener("input", calc); calc();
+}
+
+// 의상 시뮬레이션(지금이양 님 엑셀, 원 출처 분충 님): 의상을 바꾸면 체력·기술이 얼마가 되나
+function costumePane(pane) {
+  const SLOT = { hat: "모자", top: "상의", bottom: "하의" }, T = G.costume;
+  const DEF = { c: ["체고마초", 10, "향추체"], n: ["기고마초", 10, "향추기"] };
+  const side = (w, title) => `<fieldset class="card"><legend>${title}</legend>${rf.COSTUME_SLOTS.map((s) => `<div class="row three-col">
+      <div><label class="f" for="u-${w}-${s}">${SLOT[s]}</label><select id="u-${w}-${s}" data-k="u-${w}-${s}">${T.slots[s].map(([n]) => `<option ${n === DEF[w][0] ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
+      <div><label class="f" for="u-${w}-${s}-lv">강화</label><input id="u-${w}-${s}-lv" data-k="u-${w}-${s}-lv" type="number" min="0" max="10" value="${DEF[w][1]}" inputmode="numeric"></div>
+      <div><label class="f" for="u-${w}-${s}-opt">옵션</label><select id="u-${w}-${s}-opt" data-k="u-${w}-${s}-opt">${Object.entries(rf.COSTUME_OPTS).map(([k, t]) => `<option value="${k}" ${k === DEF[w][2] ? "selected" : ""}>${t}</option>`).join("")}</select></div></div>`).join("")}
+      <label class="check"><input type="checkbox" id="u-${w}-set" data-k="u-${w}-set" checked> 세트 옵션 켬</label>
+      <p class="muted" id="u-${w}-sum" aria-live="polite"></p></fieldset>`;
+  pane.innerHTML = `<div class="split"><section class="card"><h3>의상 시뮬레이션</h3><p class="muted pane-desc">지금 입은 의상을 다른 의상으로 바꾸면 체력·기술이 얼마가 되는지 봅니다.</p>
+    <div class="row"><div><label class="f" for="u-hp">지금 내 체력</label><input id="u-hp" data-k="u-hp" type="number" min="0" value="1850" inputmode="numeric"></div>
+    <div><label class="f" for="u-sk">지금 내 기술</label><input id="u-sk" data-k="u-sk" type="number" min="0" value="539" inputmode="numeric"></div></div>
+    ${side("c", "지금 입은 의상")}${side("n", "바꿀 의상")}</section>
+  <section class="card" aria-live="polite"><div class="stat-grid"><div class="stat"><span>바꾼 뒤 체력</span><b id="u-new-hp">—</b></div><div class="stat"><span>바꾼 뒤 기술</span><b id="u-new-sk">—</b></div></div>
+    <p id="u-err"></p>
+    <p class="muted notice">옵션(추체·추기·향추체·향추기)은 5강부터 붙습니다. 향추는 머리장식·장갑·부츠 계열과 메카닉·고마초 의상에만 붙습니다. 세 벌의 세트 번호가 같으면 가장 낮은 강화로 세트 옵션 단계(1·5·7·9·10)를 정합니다. 원래 엑셀이 상의 향추체를 검사할 때 모자 칸을 보는 실수가 있어 이 앱은 상의 칸을 봅니다.</p></section></div>${srcLine("costume")}`;
+  persist(pane, "calc");
+  const read = (w) => rf.COSTUME_SLOTS.map((s) => ({ name: $(`#u-${w}-${s}`).value, lv: num($(`#u-${w}-${s}-lv`).value), opt: $(`#u-${w}-${s}-opt`).value }));
+  const calc = () => {
+    const c = rf.costumeStats(T, read("c"), $("#u-c-set").checked), n = rf.costumeStats(T, read("n"), $("#u-n-set").checked);
+    const sum = (r) => (r.error ? `<span class="short">${esc(r.error)}</span>` : `의상 합: 체력 ${fmt(r.hp)} · 기술 ${fmt(r.skill)}${r.set[0] || r.set[1] ? ` (세트 +${r.set[0] || r.set[1]})` : ""}`);
+    $("#u-c-sum").innerHTML = sum(c); $("#u-n-sum").innerHTML = sum(n);
+    const bad = c.error ? `지금 입은 의상: ${c.error}` : n.error ? `바꿀 의상: ${n.error}` : "";
+    $("#u-err").innerHTML = bad ? `<span class="short">${esc(bad)}. 옵션은 5강부터, 향추는 정해진 의상에만 붙습니다.</span>` : "";
+    if (bad) { $("#u-new-hp").textContent = $("#u-new-sk").textContent = "—"; return; }
+    const hp = (v("#u-hp") ?? 0) - c.hp + n.hp, sk = (v("#u-sk") ?? 0) - c.skill + n.skill;
+    const d = (x) => (x > 0 ? ` (+${fmt(x)})` : x < 0 ? ` (${fmt(x)})` : "");
+    $("#u-new-hp").textContent = fmt(hp) + d(n.hp - c.hp); $("#u-new-sk").textContent = fmt(sk) + d(n.skill - c.skill);
   };
   pane.addEventListener("input", calc); calc();
 }
@@ -697,14 +731,13 @@ function renderAlarms(view) {
 }
 
 // ---------- 정보·출처 ----------
-const CALC_NAMES = { crop: "작물 재배", tamjak: "탐작(타임 수확)", timeleafMake: "공장 1회 손익", enhance: "강화", bodda: "보따 증식", goot: "고옷 도박", craft: "제작 계획", recipes: "레시피 책 기본값" };
+const CALC_NAMES = { crop: "작물 재배", tamjak: "탐작(타임 수확)", timeleafMake: "공장 1회 손익", enhance: "강화", bodda: "보따 증식", goot: "고옷 도박", costume: "의상 시뮬레이션", craft: "제작 계획", recipes: "레시피 책 기본값" };
 function sourceItem(k) {
   const s = G.sources[k];
   const link = s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name);
   return `<li class="src-calc" id="src-all-${k}" tabindex="-1"><b>${k}</b> ${link}<br><span class="muted">작성자 ${esc(s.author)} · 글 날짜 ${esc(s.date ?? "모름")} · 확인한 날 ${esc(s.checked ?? "직접 열지 않음")} · 라이선스 ${esc(s.license)} · 바꾼 것: ${esc(s.changed)}</span></li>`;
 }
 function renderInfo(view) {
-  const excel = "원작: 레알팜 카페 지금이양 님의 엑셀 계산기, 사용자 제공";
   view.innerHTML = `<section class="card"><h3>설화S2</h3><p>레알팜 이용자를 위한 <b>비공식 팬 도구</b>입니다. 개발사 네오게임즈와 관계가 없고, 게임 그림·로고는 쓰지 않습니다. 광고와 유료 기능은 없습니다.</p>
       <p class="muted notice">입력한 값·레시피·알림은 이 기기의 브라우저에만 저장되고 밖으로 나가지 않습니다. 게임 수치는 모두 남이 정리한 자료에서 왔고 '미확인'은 우리가 게임에서 확인하지 못한 값, '사용자 입력'은 직접 넣은 값입니다.</p></section>
     <section class="card"><h3>라이선스</h3><ul class="plain">
@@ -713,7 +746,7 @@ function renderInfo(view) {
       <li><b>설화 그림</b>(배경·머리말의 사용자 그림): 모든 권리 보유, 이 앱 안에서만 사용합니다.</li>
       <li><b>참고한 계산기</b>: 공식과 게임 수치(사실)만 참고해 우리 코드로 새로 만들었습니다. 남의 코드·화면·글은 가져오지 않았습니다. 엑셀 원본 파일은 공개하지 않습니다.</li></ul></section>
     <section class="card"><h3>계산기별 참고한 자료</h3>${Object.entries(CALC_NAMES).map(([k, n]) => `<div class="src-calc" id="src-${k}" tabindex="-1"><h4>${n}</h4>
-      ${keysOf(G.calcSources[k]).some((x) => ["S8", "S9", "S10"].includes(x)) ? `<p class="notice">[${excel}]</p>` : ""}<ul class="plain">${keysOf(G.calcSources[k]).map((x) => `<li><a href="#info?all-${x}">${x}</a> ${esc(G.sources[x].name)} · ${esc(G.sources[x].author)}</li>`).join("")}</ul></div>`).join("")}
+      ${keysOf(G.calcSources[k]).some((x) => ["S8", "S9", "S10"].includes(x)) ? `<p class="notice">[${EXCEL}]</p>` : ""}<ul class="plain">${keysOf(G.calcSources[k]).map((x) => `<li><a href="#info?all-${x}">${x}</a> ${esc(G.sources[x].name)} · ${esc(G.sources[x].author)}</li>`).join("")}</ul></div>`).join("")}
       <div class="src-calc" id="src-sale" tabindex="-1"><h4>판매 비교</h4><p class="muted">모든 값을 직접 넣는 계산이라 참고 자료가 없습니다.</p></div></section>
     <section class="card"><h3>모든 출처</h3><ul class="plain">${Object.keys(G.sources).map(sourceItem).join("")}</ul>
       <p class="muted notice">아이디어만 본 공개 계산기(코드는 가져오지 않음): Stardew Profits, MineCalc, MatCraft, FactorioLab, Craft Calc(MIT), Factorio Calculator(Apache-2.0), ResourceCalculator(GPL-3.0), Hay Day 계산기 2종(라이선스 없음).</p></section>

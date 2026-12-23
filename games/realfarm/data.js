@@ -94,6 +94,7 @@ export const sources = {
   S15: { name: "ken8990 블로그 레알팜 제조 수익 계산기", author: "ken8990(블로그)", date: "2018-05-09(2021-10-30 고침)", checked: C, url: "https://ken8990.blogspot.com/2018/05/blog-post_9.html", license: "표기 없음", changed: "레시피 19개 중 이름이 확인된 12개의 재료 수와 가동비, 계산 순서만 참고(코드·글·화면은 가져오지 않음)", kind: "calculator" },
   S16: { name: "타임공장 수익 계산기(m.site.naver.com/2kvh7)", author: "runhani-rivi(깃허브)", date: "2026-11-06(마지막 커밋)", checked: C, url: "https://runhani-rivi.github.io/real-farm-calculator/", license: "라이선스 파일 없음(코드 재사용 안 함)", changed: "추가 생산 확률·알바비·제조비 계산 방식만 참고", kind: "calculator" },
   S17: { name: "Farmformation 강화 도우미·제조 수익", author: "Farmformation(ba4sung, 깃허브)", date: "2026-08-06(마지막 커밋)", checked: C, url: "https://ba4sung.github.io/", license: "© Farmformation, 라이선스 파일 없음(코드 재사용 안 함)", changed: "강화 단계별 성공률 표와 계산 방식만 참고", kind: "calculator" },
+  S18: { name: "분충 님 의상시뮬레이션(S8 엑셀의 「의상 시뮬레이션」 시트가 출처로 적음)", author: "분충 님", date: null, checked: null, url: null, license: "표기 없음", changed: "S8 엑셀을 거쳐 의상별 체력·기술, 강화·옵션·세트 표와 계산 방식만 참고해 우리 코드로 새로 만듦. 원본은 우리가 직접 보지 못함", kind: "calculator" },
 };
 
 // 데이터 라이선스(앱 정보 화면에 보임)
@@ -141,6 +142,6 @@ export const reminderPresets = [
   { label: "도전 퀘스트 확인", time: "06:00", repeat: "every6h" },
 ];
 
-export { tamjakCrops, timeleafBrackets, timeleafBracketsSource, treeMonths, treeMonthsSource } from "./excel.js";
+export { tamjakCrops, timeleafBrackets, timeleafBracketsSource, treeMonths, treeMonthsSource, costume } from "./excel.js";
 // 엑셀 계산기의 상수(입자가속기 단계표, 고옷 기대 개수, 보따 공식)는 core/realfarm.js에 있고 출처는 calcSources를 따른다.
-export const calcSources = { tamjak: "S8·S11·S12·S13·S14", timeleafMake: "S8·S15·S16·S17", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15", crop: "S3·S6", enhance: "S17", recipes: "S15·S17·S7" };
+export const calcSources = { tamjak: "S8·S11·S12·S13·S14", timeleafMake: "S8·S15·S16·S17", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15", crop: "S3·S6", enhance: "S17", costume: "S8·S18", recipes: "S15·S17·S7" };

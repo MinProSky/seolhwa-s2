@@ -127,3 +127,35 @@ export function gootValue(prices, gootPrice) {
   const gain = Object.entries(GOOT.expect).reduce((s, [k, e]) => s + (prices[k] ?? 0) * e, 0);
   return (gain - gootPrice * GOOT.gootUsed) / GOOT.reals;
 }
+
+// 의상 시뮬레이션(지금이양 님 엑셀의 시트, 원 출처 분충 님): 모자·상의·하의 세 벌의 체력·기술 합.
+// table은 games/realfarm/excel.js의 costume. pieces는 [모자, 상의, 하의] 각각 { name, lv(0~10), opt }.
+export const COSTUME_SLOTS = ["hat", "top", "bottom"];
+export const COSTUME_OPTS = { none: "옵션 없음", 추체: "추체", 추기: "추기", 향추체: "향추체", 향추기: "향추기" };
+const row = (rows, k) => rows.find((r) => r[0] === k);
+const setTier = (lvs) => { const m = Math.min(...lvs); return m >= 10 ? 10 : m >= 9 ? 9 : m >= 7 ? 7 : m >= 5 ? 5 : 1; };
+export function costumeStats(table, pieces, useSet = true) {
+  const items = COSTUME_SLOTS.map((s, i) => ({ ...pieces[i], it: table.slots[s].find((x) => x[0] === pieces[i]?.name), slot: s }));
+  if (items.some((p) => !p.it)) return { error: "없는 의상" };
+  if (items.some((p) => !(Number.isInteger(p.lv) && p.lv >= 0 && p.lv <= 10))) return { error: "강화값오류" };
+  if (items.some((p) => p.opt && p.opt !== "none" && p.lv < 5)) return { error: "강화값오류" }; // 옵션은 5강부터
+  // 향추체·향추기는 정해진 의상에만(엑셀 I21은 상의 마지막 칸에서 모자를 보는 실수가 있어 바로잡음)
+  if (items.some((p) => p.opt?.startsWith("향") && !table.highAllowed[p.slot].includes(p.name))) return { error: "옵션오류" };
+  const sum = (f) => items.reduce((a, p) => [a[0] + f(p)[0], a[1] + f(p)[1]], [0, 0]);
+  const base = sum((p) => [p.it[1], p.it[2]]);
+  const enhance = sum((p) => row(table.enhance, p.lv).slice(1));
+  const option = sum((p) => {
+    if (!p.opt || p.opt === "none") return [0, 0];
+    const v = row(p.opt.startsWith("향") ? table.optHigh : table.opt, p.lv);
+    return p.opt.endsWith("체") ? [v[1], 0] : [0, v[2]];
+  });
+  const ids = items.map((p) => p.it[3]);
+  const id = ids[0] && ids.every((x) => x === ids[0]) ? ids[0] : 0;
+  let set = [0, 0];
+  if (useSet && id) {
+    const t = setTier(items.map((p) => p.lv));
+    const v = row(id >= 9 ? table.setGomacho : table.set, t);
+    set = id === 9 || (id < 9 && id % 2) ? [v[1], 0] : [0, v[2]]; // 홀수·9(고마초)는 체력, 짝수·10은 기술
+  }
+  return { hp: base[0] + enhance[0] + option[0] + set[0], skill: base[1] + enhance[1] + option[1] + set[1], base, enhance, option, set, setId: id };
+}
