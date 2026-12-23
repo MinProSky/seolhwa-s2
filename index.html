@@ -10,7 +10,7 @@
 <meta property="og:description" content="레알팜 비공식 팬 도구: 공략 요약, 작물·탐작·공장 손익 계산, 제작 계획, 레시피 책, 일정 알림">
 <meta property="og:image" content="images/seolhwa-banner.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="icon" href="icons/brand.webp" type="image/webp">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -21,11 +21,14 @@
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
 <header class="top">
-  <span class="brand-wrap"><img class="brand-icon" src="icons/icon-192.png" alt="" width="28" height="28"><b class="brand">설화S2</b></span>
+  <span class="brand-wrap"><img class="brand-icon" src="icons/brand.webp" alt="" width="28" height="28"><b class="brand">설화S2</b></span>
   <span id="screen-name" aria-live="polite"></span>
   <button class="icon-btn" id="info" type="button" aria-label="정보·출처"><img src="icons/info.svg" alt="" width="24" height="24"></button>
 </header>
-<main id="view"></main>
+<main>
+  <section class="hero"><picture><source type="image/avif" media="(min-width:900px)" srcset="images/seolhwa-banner.avif"><source type="image/avif" srcset="images/seolhwa-banner-mobile.avif"><img src="images/seolhwa-banner.jpg" width="1280" height="714" fetchpriority="high" alt="눈 내리는 겨울밤 설화 그림"></picture><div class="hero-cap"><strong>설화S2</strong><span>레알팜 공략 · 계산 · 제작 · 알림</span></div></section>
+  <div id="view"></div>
+</main>
 <nav class="tabs" aria-label="화면">
   <a href="#guide" data-tab="guide"><img class="tab-icon" src="icons/tab-guide.svg" alt=""><span>공략</span></a>
   <a href="#calc" data-tab="calc"><img class="tab-icon" src="icons/tab-calc.svg" alt=""><span>계산</span></a>

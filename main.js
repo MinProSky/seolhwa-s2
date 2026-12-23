@@ -69,24 +69,48 @@ const screens = {
 };
 
 // ---------- 공략 ----------
+let treeObserver;
+async function withExcel(target, render) {
+  if (!G.tamjakCrops) {
+    try {
+      G = { ...G, ...await import("./games/realfarm/excel.js") };
+    } catch {
+      target.closest("section, #pane").insertAdjacentHTML("beforeend", "<p>자료를 불러오지 못했습니다. 연결을 확인하고 새로고침해 주세요.</p>");
+      return;
+    }
+  }
+  if (target.isConnected) render();
+}
+
 function renderGuide(view) {
   const st = store.get("guide");
   const favs = new Set(st.favs ?? []);
   const cats = ["전체", "★ 즐겨찾기", ...new Set(G.crops.map((c) => c.category))];
   let cat = cats.includes(st.cat) ? st.cat : "전체", q = st.q ?? "", sortKey = null;
   const src = (s) => s.split("·").map((k) => `<a href="${G.sources[k].url}" target="_blank" rel="noopener">${k}</a>`).join("·");
-  view.innerHTML = `<section class="hero"><img src="images/seolhwa-banner.jpg" alt="눈 내리는 겨울밤 설화 그림"><div class="hero-cap"><strong>설화S2</strong><span>레알팜 공략 · 계산 · 제작 · 알림</span></div></section>`
-    + G.guide.map((g) => `<section class="card"><h3>${g.title}${badge(g.verified)}</h3><p>${g.body}</p><p class="muted">출처 ${src(g.source)}</p></section>`).join("")
+  view.innerHTML = G.guide.map((g) => `<section class="card"><h3>${g.title}${badge(g.verified)}</h3><p>${g.body}</p><p class="muted">출처 ${src(g.source)}</p></section>`).join("")
     + `<section class="card"><h3>작물표${badge("wiki")}</h3><p class="muted">${G.meta.note} 2020년 무렵 위키 값입니다(출처 ${src("S3")}, CC BY-NC-SA 2.0 KR).</p>
       <div class="chips" id="cats">${cats.map((c) => `<button aria-pressed="${c === cat}">${c}</button>`).join("")}</div>
       <input id="q" type="search" placeholder="작물 이름 검색" aria-label="작물 이름 검색" value="${esc(q)}">
       <div class="table-wrap"><table><thead><tr><th>★</th>
       ${[["name","작물"],["seedMin","씨앗"],["seedlingMin","모종"],["priceHigh","상급가"],["priceTop","특급가"]].map(([k, t]) => `<th data-k="${k}"><button type="button" class="sort">${t}</button></th>`).join("")}<th>노지 시기</th><th>적정 온도</th>
       </tr></thead><tbody id="rows"></tbody></table></div></section>`
-    + `<section class="card"><h3>나무 심는 달${badge("unverified")}</h3><div class="table-wrap"><table><thead><tr><th>달</th><th>심는 나무</th></tr></thead><tbody>
-      ${Object.entries(G.treeMonths).map(([m, list]) => `<tr><td>${m}월</td><td class="wrap">${list.map(esc).join(", ")}</td></tr>`).join("")}</tbody></table></div>
+    + `<section class="card"><h3>나무 심는 달${badge("unverified")}</h3><div class="table-wrap"><table><thead><tr><th>달</th><th>심는 나무</th></tr></thead><tbody id="trees"></tbody></table></div>
       <p class="muted">출처: ${esc(G.sources.S8.name)}, 지금이양 님. <a href="#info?tamjak">출처 보기</a></p></section>`
     + resetBtn("공략 화면 초기화(즐겨찾기·검색)");
+  const trees = $("#trees");
+  const showTrees = () => withExcel(trees, () => {
+    trees.innerHTML = `${Object.entries(G.treeMonths).map(([m, list]) => `<tr><td>${m}월</td><td class="wrap">${list.map(esc).join(", ")}</td></tr>`).join("")}`;
+  });
+  treeObserver?.disconnect();
+  if ("IntersectionObserver" in window) {
+    treeObserver = new IntersectionObserver(([entry], observer) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      showTrees();
+    }, { rootMargin: "500px" });
+    treeObserver.observe(trees.closest("section"));
+  } else showTrees();
   const save = () => store.set("guide", { favs: [...favs], cat, q });
   const draw = () => {
     let list = G.crops.filter((c) => (cat === "전체" || (cat === "★ 즐겨찾기" ? favs.has(c.name) : c.category === cat)) && c.name.includes(q));
@@ -138,7 +162,10 @@ function renderCalc(view) {
     <div id="pane"></div>` + resetBtn("계산 화면 초기화(모든 계산기)");
   $("#seg").onclick = (e) => { const t = e.target.dataset.t; if (!t) return; store.patch("calc", { tab: t }); history.replaceState(null, "", `#calc?${t}`); renderCalc(view); $(`#seg [data-t="${t}"]`).focus(); };
   onReset("calc", () => renderCalc(view), "계산 화면");
-  CALCS.find(([k]) => k === tab)[2]($("#pane"));
+  const pane = $("#pane");
+  const render = () => CALCS.find(([k]) => k === tab)[2](pane);
+  if (["tamjak", "costume"].includes(tab)) withExcel(pane, render);
+  else render();
   $(`#seg [data-t="${tab}"]`).scrollIntoView?.({ inline: "center", block: "nearest" });
 }
 
@@ -766,10 +793,12 @@ function route() {
   document.querySelectorAll(".tabs a").forEach((a) => (a.dataset.tab === id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   $("#screen-name").textContent = screens[id].name;
   id === "info" ? $("#info").setAttribute("aria-current", "page") : $("#info").removeAttribute("aria-current");
+  treeObserver?.disconnect();
   clearInterval(alarmTick);
   if (id === "calc" && CALCS.some(([k]) => k === focus)) store.patch("calc", { tab: focus }); // #calc?make 같은 링크로 계산기를 고른다
   const old = $("#view"), view = old.cloneNode(false); // 이전 화면의 이벤트를 남기지 않게 새 칸으로 바꾼다
   old.replaceWith(view);
+  $(".hero").hidden = id !== "guide";
   screens[id].render(view);
   const target = focus && document.getElementById(`src-${focus}`);
   if (target) { target.scrollIntoView({ block: "start" }); target.focus(); } else scrollTo(0, 0);
@@ -783,6 +812,8 @@ async function start() {
   rem.schedule(rem.load(), fire);
   route();
   const snow = $("#snow");
-  if (snow) import("./core/snow.js").then((m) => m.startSnow?.(snow)).catch(() => {}); // 눈 효과는 꾸밈이라 없어도 동작
+  if (snow) requestAnimationFrame(() => requestAnimationFrame(() => {
+    import("./core/snow.js").then((m) => m.startSnow(snow)).catch(() => {});
+  })); // 눈 효과는 꾸밈이라 없어도 동작
 }
 start();
