@@ -141,6 +141,6 @@ export const reminderPresets = [
   { label: "도전 퀘스트 확인", time: "06:00", repeat: "every6h" },
 ];
 
-export { tamjakCrops, timeleafBrackets, timeleafBracketsSource } from "./excel.js";
+export { tamjakCrops, timeleafBrackets, timeleafBracketsSource, treeMonths, treeMonthsSource } from "./excel.js";
 // 엑셀 계산기의 상수(입자가속기 단계표, 고옷 기대 개수, 보따 공식)는 core/realfarm.js에 있고 출처는 calcSources를 따른다.
 export const calcSources = { tamjak: "S8·S11·S12·S13·S14", simple: "S8", timeleafMake: "S8·S15·S16·S17", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15", crop: "S3·S6", enhance: "S17", recipes: "S15·S17·S7" };

@@ -1,13 +1,13 @@
 {
   "name": "설화S2",
   "short_name": "설화S2",
-  "description": "레알팜 비공식 팬 도구: 공략 요약, 계산기, 일정 알림, 두레 포스터와 프로필 사진 만들기",
+  "description": "레알팜 비공식 팬 도구: 공략 요약, 작물·탐작·제조 수익 계산, 공장 제조 계획, 레시피 책, 일정 알림",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F3F6FB",
-  "theme_color": "#1B3B6F",
+  "background_color": "#081630",
+  "theme_color": "#081630",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

@@ -313,3 +313,5 @@ export const tamjakCrops = [
   {"name": "초콜릿 파티", "lv": 90, "cat": "튤립", "kind": "교배 튤립", "tab3": 77, "tab6": 43, "source": "S8", "verified": "unverified"},
   {"name": "소프트 오션", "lv": 90, "cat": "튤립", "kind": "교배 튤립", "tab3": 94, "tab6": 52, "source": "S8", "verified": "unverified"},
 ];
+export const treeMonths = {"2": ["키위", "커피", "개암나무", "감나무", "썸머킹", "옐로드림복숭아"], "3": ["복숭아", "블루베리", "대추나무", "미니향", "아리수사과", "황옥사과", "하례조생", "루비에스", "감홍사과", "피크닉", "감황", "올플레쉬", "스위트골드", "연수"], "4": ["감귤", "윈터프린스"], "5": ["사과", "배", "포도"], "6": ["애플망고", "정향"], "7": ["후추"], "8": ["육두구"]}; // 달: 심는 나무, 엑셀 「나무 년월」 시트
+export const treeMonthsSource = { source: "S8", verified: "unverified" };

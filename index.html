@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>설화S2</title>
-<meta name="description" content="레알팜 비공식 팬 도구: 공략 요약, 계산기, 일정 알림, 두레 포스터와 프로필 사진 만들기">
-<meta name="theme-color" content="#1B3B6F">
+<meta name="description" content="레알팜 비공식 팬 도구: 공략 요약, 작물·탐작·제조 수익 계산, 공장 제조 계획, 레시피 책, 일정 알림">
+<meta name="theme-color" content="#081630">
 <meta property="og:title" content="설화S2">
-<meta property="og:description" content="레알팜 비공식 팬 도구: 공략 요약, 계산기, 일정 알림, 두레 포스터와 프로필 사진 만들기">
+<meta property="og:description" content="레알팜 비공식 팬 도구: 공략 요약, 작물·탐작·제조 수익 계산, 공장 제조 계획, 레시피 책, 일정 알림">
 <meta property="og:image" content="images/seolhwa-banner.jpg">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -15,23 +15,24 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="설화S2">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<canvas id="snow" aria-hidden="true"></canvas>
 <header class="top">
   <span class="brand-wrap"><img class="brand-icon" src="icons/icon-192.png" alt="" width="28" height="28"><b class="brand">설화S2</b></span>
-  <label><span class="lbl">게임</span> <select id="game" aria-label="게임"></select></label>
   <span id="screen-name" aria-live="polite"></span>
+  <button class="icon-btn" id="info" type="button" aria-label="정보·출처"><img src="icons/info.svg" alt="" width="24" height="24"></button>
 </header>
-<nav class="tabs" aria-label="화면">
-  <a href="#guide" data-tab="guide"><span aria-hidden="true">📖</span>공략</a>
-  <a href="#calc" data-tab="calc"><span aria-hidden="true">🧮</span>계산기</a>
-  <a href="#alarms" data-tab="alarms"><span aria-hidden="true">⏰</span>알림</a>
-  <a href="#poster" data-tab="poster"><span aria-hidden="true">🪧</span>포스터</a>
-  <a href="#profile" data-tab="profile"><span aria-hidden="true">🖼</span>프로필</a>
-</nav>
 <main id="view"></main>
+<nav class="tabs" aria-label="화면">
+  <a href="#guide" data-tab="guide"><img class="tab-icon" src="icons/tab-guide.svg" alt=""><span>공략</span></a>
+  <a href="#calc" data-tab="calc"><img class="tab-icon" src="icons/tab-calc.svg" alt=""><span>계산</span></a>
+  <a href="#craft" data-tab="craft"><img class="tab-icon" src="icons/tab-craft.svg" alt=""><span>제작</span></a>
+  <a href="#recipes" data-tab="recipes"><img class="tab-icon" src="icons/tab-recipes.svg" alt=""><span>레시피</span></a>
+  <a href="#alarms" data-tab="alarms"><img class="tab-icon" src="icons/tab-alarms.svg" alt=""><span>알림</span></a>
+</nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="main.js"></script>
 </body>
