@@ -56,6 +56,7 @@ export const grades = [
 ];
 
 export const marketRange = { min: 0.25, max: 4, source: "S5", verified: "unverified" };
+export const gradeSource = { source: "S3·S6", verified: "wiki" }; // 위 grades 배율의 출처
 
 export const guide = [
   { title: "등급을 올리는 법", verified: "wiki", source: "S1·S3",
@@ -72,20 +73,33 @@ export const guide = [
     body: "이벤트는 '잔치'라는 이름으로 돌아가며 열립니다(빙고, 선물공방 등). 정확한 일정은 게임 안 공지를 확인하고, 알림 화면에 직접 등록하세요." },
 ];
 
+// 출처. 값마다 source에 이 기호를 남긴다(여러 개면 ·). author·date(글 날짜)·checked(우리가 확인한 날)·license·changed(우리가 바꾼 것)
+// kind: wiki 위키, official 공식/공공, community 카페·블로그 글, calculator 남의 계산기(공식만 참고, 코드·글·화면은 가져오지 않음)
+const C = "2026-12-23";
 export const sources = {
-  S1: { name: "App Store 레알팜 소개(개발사)", url: "https://apps.apple.com/kr/app/id1067716366" },
-  S2: { name: "한국콘텐츠진흥원 WelCon", url: "https://welcon.kocca.kr/en/directory/content/real-farm--799" },
-  S3: { name: "읽기전용위키 레알팜/작물", url: "https://readonly.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C/%EC%9E%91%EB%AC%BC", license: "CC BY-NC-SA 2.0 KR", changed: "작물표를 골라 옮김" },
-  S4: { name: "읽기전용위키 레알팜", url: "https://readonly.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "사실만 우리 말로 요약" },
-  S5: { name: "나무위키 레알팜(검색 요약만)", url: "https://namu.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "시세 폭 수치만" },
-  S7: { name: "헝그리앱 「입자가속기, 타임리프 정보」(2012-10-03)", url: "http://www.hungryapp.co.kr/bbs/bbs_view.php?pid=92902&bcode=realfarm", license: "표기 없음", changed: "재료 수와 시간(사실)만 우리 말로" },
-  S6: { name: "우만위키 레알팜(2017-01-30 판)", url: "https://tcatmon.com/wiki/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "배율·규칙 수치만 옮김" },
+  S1: { name: "App Store 레알팜 소개", author: "네오게임즈(개발사)", date: null, checked: C, url: "https://apps.apple.com/kr/app/id1067716366", license: "저작권 개발사", changed: "사실만 우리 말로 요약", kind: "official" },
+  S2: { name: "한국콘텐츠진흥원 WelCon 레알팜", author: "한국콘텐츠진흥원", date: null, checked: C, url: "https://welcon.kocca.kr/en/directory/content/real-farm--799", license: "표기 없음", changed: "사실만 우리 말로 요약", kind: "official" },
+  S3: { name: "읽기전용위키 레알팜/작물", author: "위키 기여자", date: "2020년 무렵", checked: C, url: "https://readonly.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C/%EC%9E%91%EB%AC%BC", license: "CC BY-NC-SA 2.0 KR", changed: "작물표를 골라 옮기고 단위를 분으로 통일", kind: "wiki" },
+  S4: { name: "읽기전용위키 레알팜", author: "위키 기여자", date: "2020년 무렵", checked: C, url: "https://readonly.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "사실만 우리 말로 요약", kind: "wiki" },
+  S5: { name: "나무위키 레알팜(검색 요약만)", author: "위키 기여자", date: null, checked: C, url: "https://namu.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "시세 폭 수치만", kind: "wiki" },
+  S6: { name: "우만위키 레알팜", author: "위키 기여자", date: "2017-01-30", checked: C, url: "https://tcatmon.com/wiki/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "배율·규칙 수치만 옮김", kind: "wiki" },
+  S7: { name: "헝그리앱 「입자가속기, 타임리프 정보」", author: "헝그리앱 이용자", date: "2012-10-03", checked: C, url: "http://www.hungryapp.co.kr/bbs/bbs_view.php?pid=92902&bcode=realfarm", license: "표기 없음", changed: "재료 수와 시간(사실)만 우리 말로", kind: "community" },
+  S8: { name: "레알팜_수익계산기_단축시간최종(엑셀, 사용자 제공)", author: "지금이양 님(레알팜 네이버 카페)", date: "2026-12-01(파일 수정일)", checked: C, url: null, license: "표기 없음, 사용자가 받아 전달", changed: "공식을 참고해 우리 코드로 새로 만듦. 작물 308종의 시간·기준가·단축 요구기술 수치만 옮김. 파일은 공개하지 않음", kind: "calculator" },
+  S9: { name: "보따 증식 계산기(엑셀, 사용자 제공)", author: "지금이양 님(레알팜 네이버 카페)", date: null, checked: C, url: null, license: "표기 없음, 사용자가 받아 전달", changed: "공식을 참고해 우리 코드로 새로 만듦. 파일은 공개하지 않음", kind: "calculator" },
+  S10: { name: "고옷도박 계산기(엑셀, 사용자 제공)", author: "지금이양 님(레알팜 네이버 카페)", date: null, checked: C, url: null, license: "표기 없음, 사용자가 받아 전달", changed: "공식과 기대 개수 상수를 참고해 우리 코드로 새로 만듦. 파일은 공개하지 않음", kind: "calculator" },
+  S11: { name: "나무위키 레알팜/작물(S8 엑셀이 인용)", author: "위키 기여자", date: null, checked: C, url: "https://namu.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C/%EC%9E%91%EB%AC%BC", license: "CC BY-NC-SA 2.0 KR", changed: "S8 엑셀을 거쳐 작물 시간·기준가만 옮김(우리가 직접 열지는 못함, 접속 막힘)", kind: "wiki" },
+  S12: { name: "쪼맹순 님 「2년도 안걸리는 레알신 달성 공략」(S8 엑셀이 인용)", author: "쪼맹순 님(레알팜 네이버 카페)", date: null, checked: null, url: "https://cafe.naver.com/realfarm/851653", license: "표기 없음", changed: "S8 엑셀을 거쳐 단축 요구기술 수치만. 로그인 글이라 우리가 직접 열지 않음", kind: "community" },
+  S13: { name: "김힐린 님 「단축조경, 그렇게 좋은가요」(S8 엑셀이 인용)", author: "김힐린 님(레알팜 네이버 카페)", date: null, checked: null, url: null, license: "표기 없음", changed: "S8 엑셀을 거쳐 단축 수치만. 우리가 직접 열지 않음", kind: "community" },
+  S14: { name: "레알팜 네이버 카페 글 268058(S8 엑셀이 인용)", author: "알 수 없음", date: null, checked: null, url: "https://cafe.naver.com/realfarm?iframe_url_utf8=%2FArticleRead.nhn%3Fclubid%3D24627790%26articleid%3D268058", license: "표기 없음", changed: "S8 엑셀을 거쳐 수치만. 로그인 글이라 우리가 직접 열지 않음", kind: "community" },
+  S15: { name: "ken8990 블로그 레알팜 제조 수익 계산기", author: "ken8990(블로그)", date: "2018-05-09(2021-10-30 고침)", checked: C, url: "https://ken8990.blogspot.com/2018/05/blog-post_9.html", license: "표기 없음", changed: "레시피 19개 중 이름이 확인된 12개의 재료 수와 가동비, 계산 순서만 참고(코드·글·화면은 가져오지 않음)", kind: "calculator" },
+  S16: { name: "타임공장 수익 계산기(m.site.naver.com/2kvh7)", author: "runhani-rivi(깃허브)", date: "2026-11-06(마지막 커밋)", checked: C, url: "https://runhani-rivi.github.io/real-farm-calculator/", license: "라이선스 파일 없음(코드 재사용 안 함)", changed: "추가 생산 확률·알바비·제조비 계산 방식만 참고", kind: "calculator" },
+  S17: { name: "Farmformation 강화 도우미·제조 수익", author: "Farmformation(ba4sung, 깃허브)", date: "2026-08-06(마지막 커밋)", checked: C, url: "https://ba4sung.github.io/", license: "© Farmformation, 라이선스 파일 없음(코드 재사용 안 함)", changed: "강화 단계별 성공률 표와 계산 방식만 참고", kind: "calculator" },
 };
 
 // 데이터 라이선스(앱 정보 화면에 보임)
 export const dataLicense = {
   name: "CC BY-NC-SA 2.0 KR", url: "https://creativecommons.org/licenses/by-nc-sa/2.0/kr/",
-  note: "위키에서 가져온 수치와 그것을 바꾼 부분은 같은 라이선스로 공개합니다. 출처 기호(S3~S6)가 붙은 값이 해당됩니다.",
+  note: "위키에서 가져온 수치와 그것을 바꾼 부분은 같은 라이선스로 공개합니다. 출처 기호 S3~S6·S11이 붙은 값이 해당됩니다.",
 };
 
 // 수확량 배율(위키, 미확인). 사용자가 계산기에서 고칠 수 있다.
@@ -100,16 +114,33 @@ export const yieldMultipliers = [
 // 제조 규칙(위키, 미확인)
 export const craftRules = { perBuilding: 5, perBuildingUpgradedMax: 10, pumasiPerHundredSkill: 1, source: "S4·S6", verified: "wiki" };
 
-// 레시피 책 처음 값. 공개 자료에서 확인한 타임리프 하나만 넣고(시간은 기록마다 달라 비움), 나머지는 사용자가 채운다.
-// inputs는 완성품 1개당 재료 수. "골드"도 재료처럼 센다.
+// 레시피 책 처음 값. ken8990 블로그 계산기(S15)에서 이름이 확인된 12개. 시간·값은 비우고 사용자가 채운다.
+// inputs는 완성품 1개당 재료 수. "골드"는 기계 1회 가동비(5개 기준)를 1개당으로 나눈 값.
+const R = (facility, inputs, gold, source = "S15", note) => ({ facility, minutes: null, inputs: { ...inputs, "골드": gold }, price: null, source, verified: "unverified", ...(note && { note }) });
+const TIME_NOTE = "제조 시간은 기술에 따라 달라 비워 두었습니다. 내 값을 넣으세요.";
 export const defaultRecipes = {
-  "타임리프": { facility: "입자가속기", minutes: null, inputs: { "시간의 균열": 1, "고농축 미네랄": 3, "골드": 900 },
-    price: null, source: "S7·S4", verified: "wiki",
-    note: "제조 시간은 기록마다 다릅니다: 기술 250일 때 32분(2012), 3손 29분·5손 약 20분(위키). 내 기술에 맞게 넣으세요." },
+  "타임리프": { ...R("입자가속기", { "시간의 균열": 1, "고농축 미네랄": 3 }, 180, "S7·S8·S15"),
+    note: "제조 시간은 기록마다 다릅니다: 기술 250일 때 32분(2012), 3손 29분·5손 약 20분(위키). 내 기술에 맞게 넣으세요. 골드는 입자가속기 1회 900골드(5개)를 1개당으로 나눈 값입니다." },
+  "시간의 균열": R("가마솥", { "고농축 미네랄": 1, "밀": 3 }, 200, "S15", TIME_NOTE),
+  "고농축 미네랄": R("가마솥", { "미네랄": 3 }, 240, "S15", TIME_NOTE),
+  "농축 발효 아미노산": R("가마솥", { "아미노산": 3 }, 120, "S15", TIME_NOTE),
+  "키토산": R("가마솥", { "농축 발효 아미노산": 1, "미네랄": 1 }, 280, "S15", TIME_NOTE),
+  "고농축 타우린": R("가마솥", { "키토산": 1, "레알초": 1 }, 300, "S15", TIME_NOTE),
+  "효소": R("가마솥", { "키토산": 1, "농축 발효 아미노산": 2 }, 320, "S15", TIME_NOTE),
+  "천연 호르몬 앰플": R("가마솥", { "효소": 1, "고농축 미네랄": 2, "농축 발효 아미노산": 2 }, 360, "S15", TIME_NOTE),
+  "강화석": R("가마솥", { "고농축 미네랄": 2, "레알초": 2 }, 400, "S15·S17", TIME_NOTE),
+  "회복제": R("약탕기", { "고농축 타우린": 1, "키토산": 1 }, 300, "S15·S17", TIME_NOTE),
+  "생육개선제": R("미생물 배양기", { "액비": 1, "천연 호르몬 앰플": 1 }, 390, "S15·S17", TIME_NOTE),
+  "액비": R("퇴비발효장", { "MN102(이름 미확인)": 1, "효소": 1 }, 300, "S15", "재료 하나는 원본 계산기에 그림으로만 있어 이름을 확인하지 못했습니다. " + TIME_NOTE),
 };
+
 
 // 알림 빠른 등록 틀
 export const reminderPresets = [
   { label: "품앗이 다시 채워짐(밤 0시)", time: "00:00", repeat: "daily" },
   { label: "도전 퀘스트 확인", time: "06:00", repeat: "every6h" },
 ];
+
+export { tamjakCrops, timeleafBrackets, timeleafBracketsSource } from "./excel.js";
+// 엑셀 계산기의 상수(입자가속기 단계표, 고옷 기대 개수, 보따 공식)는 core/realfarm.js에 있고 출처는 calcSources를 따른다.
+export const calcSources = { tamjak: "S8·S11·S12·S13·S14", simple: "S8", timeleafMake: "S8·S15·S16·S17", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15", crop: "S3·S6", enhance: "S17", recipes: "S15·S17·S7" };

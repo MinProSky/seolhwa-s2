@@ -5,8 +5,8 @@ const PREFIX = `s2:${self.registration.scope}:`;
 const CACHE = PREFIX + VERSION;
 const FILES = [
   "./", "index.html", "style.css", "main.js", "manifest.webmanifest",
-  "core/calc.js", "core/craft.js", "core/factory.js", "core/maker.js", "core/reminders.js", "core/store.js",
-  "games/index.js", "games/realfarm/data.js",
+  "core/calc.js", "core/craft.js", "core/factory.js", "core/maker.js", "core/realfarm.js", "core/reminders.js", "core/store.js",
+  "games/index.js", "games/realfarm/data.js", "games/realfarm/excel.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png",
   "images/seolhwa-banner.jpg", "images/seolhwa-square.jpg",
 ];
