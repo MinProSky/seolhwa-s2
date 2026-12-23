@@ -1,6 +1,6 @@
 import { games } from "./games/index.js";
 import { growMinutes, harvestAt, unitPrice, cropProfit, compareSale } from "./core/calc.js";
-import { expand, schedule, craftProfit } from "./core/craft.js";
+import { expand, schedule } from "./core/craft.js";
 import { perRun, effectiveRecipes, machinesOf } from "./core/factory.js";
 import * as rem from "./core/reminders.js";
 import { createStore } from "./core/store.js";
@@ -126,7 +126,7 @@ function fill(root, section) {
 const v = (id) => num($(id)?.value);
 
 const CALCS = [
-  ["crop", "작물 수익", cropPane], ["tamjak", "탐작 수익", tamjakPane], ["make", "제조 수익", makePane],
+  ["crop", "작물 재배", cropPane], ["tamjak", "탐작(타임 수확)", tamjakPane], ["make", "공장 1회 손익", makePane],
   ["enhance", "강화", enhancePane], ["bodda", "보따 증식", boddaPane], ["goot", "고옷 도박", gootPane], ["sale", "판매 비교", salePane],
 ];
 function renderCalc(view) {
@@ -135,9 +135,10 @@ function renderCalc(view) {
   view.innerHTML = `<div class="chips calc-kinds" id="seg" role="group" aria-label="계산 종류">
       ${CALCS.map(([k, name]) => `<button data-t="${k}" aria-pressed="${tab === k}">${name}</button>`).join("")}</div>
     <div id="pane"></div>` + resetBtn("계산 화면 초기화(모든 계산기)");
-  $("#seg").onclick = (e) => { const t = e.target.dataset.t; if (!t) return; store.patch("calc", { tab: t }); renderCalc(view); $(`#seg [data-t="${t}"]`).focus(); };
+  $("#seg").onclick = (e) => { const t = e.target.dataset.t; if (!t) return; store.patch("calc", { tab: t }); history.replaceState(null, "", `#calc?${t}`); renderCalc(view); $(`#seg [data-t="${t}"]`).focus(); };
   onReset("calc", () => renderCalc(view), "계산 화면");
   CALCS.find(([k]) => k === tab)[2]($("#pane"));
+  $(`#seg [data-t="${tab}"]`).scrollIntoView?.({ inline: "center", block: "nearest" });
 }
 
 // 탐작: 타임리프로 바로 수확할 때 밭당 손익(지금이양 님 엑셀)
@@ -146,13 +147,14 @@ function findCrop(q) {
   return G.tamjakCrops.find((c) => c.name === q) ?? (q ? G.tamjakCrops.find((c) => c.name.includes(q)) : null);
 }
 function tamjakPane(pane) {
-  pane.innerHTML = `<div class="split"><section class="card"><h3>탐작 수익</h3>
+  pane.innerHTML = `<div class="split"><section class="card"><h3>탐작(타임 수확) 손익</h3><p class="muted pane-desc">타임리프를 써서 바로 수확할 때 밭 1개의 손익입니다. </p><a class="pane-link" href="#calc?crop">그냥 키울 때 → 작물 재배</a>
     <label class="f" for="t-crop">작물(일부만 써도 됨, 예: 엉겅 → 고려엉겅퀴)</label>
     <input id="t-crop" data-k="tCrop" list="t-list" value="연수" autocomplete="off"><datalist id="t-list">${G.tamjakCrops.map((c) => `<option value="${esc(c.name)}">`).join("")}</datalist>
     <div class="row"><div><label class="f" for="t-skill">내 기술 수치</label><input id="t-skill" data-k="tSkill" type="number" min="0" value="901" inputmode="numeric"></div>
     <div><label class="f" for="t-cut">적용 단축</label><select id="t-cut" data-k="tCut"><option value="0">0단축</option><option value="3">3단축(30%)</option><option value="6" selected>6단축(60%)</option></select></div></div>
     <div class="row"><div><label class="f" for="t-bulk">타임 396개 값(만 골드)</label><input id="t-bulk" data-k="tBulk" type="number" min="0" value="10000" inputmode="numeric"></div>
     <div><label class="f" for="t-yield">1밭 평균 수확량</label><input id="t-yield" data-k="tYield" type="number" min="0" value="1300" inputmode="numeric"></div></div>
+    <a class="pane-link" id="t-tomake" href="#calc?make">타임리프를 직접 만들 때 원가 → 공장 1회 손익</a>
     <div class="row"><div><label class="f" for="t-price">현재 특 시세(골드)</label><input id="t-price" data-k="tPrice" type="number" min="0" value="4000" inputmode="numeric"></div>
     <div><label class="f" for="t-force">타임 수 직접 지정(선택)</label><input id="t-force" data-k="tForce" type="number" min="1" inputmode="numeric" placeholder="자동"></div></div>
     <div id="t-info" class="muted crop-info"></div></section>
@@ -182,6 +184,7 @@ function tamjakPane(pane) {
     $("#t-tip").textContent = r.wait > 0 ? `${r.wait}분 기다리면 타임 1개를 아낍니다(${r.leavesAfterWait}개).` : "";
   };
   pane.addEventListener("input", (e) => { const el = e.target.closest("[data-k]"); if (el) store.patch("calc", { [el.dataset.k]: el.value }); calc(); });
+  $("#t-tomake").onclick = () => store.patch("calc", { mItem: "타임리프" }); // 링크로 가면 타임리프를 골라 둔다
   $("#t-rank").onclick = () => {
     const cut = Number($("#t-cut").value), skill = v("#t-skill") ?? 0;
     const list = G.tamjakCrops.filter((c) => c.price).map((c) => ({ c, r: rf.tamjak({ crop: c, cut, skill, bulkPrice: (v("#t-bulk") ?? 0) * MAN, yieldPerField: v("#t-yield") ?? 0, price: c.price, brackets: G.timeleafBrackets }) }))
@@ -195,8 +198,8 @@ function tamjakPane(pane) {
 function makePane(pane) {
   const b = book();
   const names = Object.keys(b).sort((x, y) => x.localeCompare(y, "ko"));
-  if (!names.length) { pane.innerHTML = `<section class="card"><h3>제조 수익</h3><p>먼저 <a href="#recipes">레시피 책</a>에 만들 것을 넣어 주세요.</p></section>`; return; }
-  pane.innerHTML = `<div class="split"><section class="card"><h3>제조 수익</h3>
+  if (!names.length) { pane.innerHTML = `<section class="card"><h3>공장 1회 손익</h3><p>먼저 <a href="#recipes">레시피 책</a>에 만들 것을 넣어 주세요.</p></section>`; return; }
+  pane.innerHTML = `<div class="split"><section class="card"><h3>공장 1회 손익</h3><p class="muted pane-desc">공장 기계를 한 번 돌릴 때 매출·비용·순이익입니다. 이 앱의 공장 손익은 여기 한 곳에서만 계산합니다.</p><a class="pane-link" href="#craft">여러 단계 재료의 양·시간표 → 제작 계획</a>
     <label class="f" for="m-rule">계산 방식</label><select id="m-rule" data-k="mRule">${Object.entries(rf.MAKE_RULES).map(([k, r]) => `<option value="${k}">${r.name}</option>`).join("")}</select>
     <p class="muted notice" id="m-rule-note"></p>
     <label class="f" for="m-item">만들 것(레시피 책)</label><select id="m-item" data-k="mItem">${names.map((n) => `<option ${n === "타임리프" ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
@@ -204,7 +207,7 @@ function makePane(pane) {
     <div><label class="f" for="m-min">제조 시간(분)</label><input id="m-min" data-k="mMin" type="number" min="0" value="30" inputmode="numeric"></div></div>
     <span class="f">기계 대수(1대가 한 번에 만드는 기본 개수별)</span>
     <div class="price-grid three">${[5, 6, 7, 8, 9, 10].map((o) => `<label class="f">${o}개짜리<input type="number" min="0" inputmode="numeric" data-k="mM${o}" value="${o === 5 ? 1 : ""}" placeholder="0"></label>`).join("")}</div>
-    <label class="f" for="m-price">완성품 396개 값(만 골드)</label><input id="m-price" data-k="mPrice" type="number" min="0" inputmode="numeric">
+    <label class="f" for="m-price">완성품 396개 값(만 골드, 비우면 레시피 책의 개당 값)</label><input id="m-price" data-k="mPrice" type="number" min="0" inputmode="numeric">
     <span class="f">재료 396개 값(만 골드)</span><div class="price-grid" id="m-mats"></div>
     <div class="row"><div><label class="f" for="m-wage">1인당 알바비(만 골드)</label><input id="m-wage" data-k="mWage" type="number" min="0" value="0" inputmode="numeric"></div>
     <div><label class="check"><input type="checkbox" id="m-nowage" data-k="mNoWage"> 맞품(알바비 0)</label></div></div>
@@ -212,11 +215,11 @@ function makePane(pane) {
     <div><label class="f" for="m-p2">물뿌리개 +1 확률(%)</label><input id="m-p2" data-k="mP2" type="number" min="0" value="0" inputmode="decimal"></div></div>
     <label class="f" for="m-p3">조경 제조+1 확률(%)</label><input id="m-p3" data-k="mP3" type="number" min="0" value="0" inputmode="decimal">
   </section><section class="card" aria-live="polite"><div class="stat-grid">
-      <div class="stat wide"><span>생산량(기본+품앗이+추가)</span><b id="m-qty">—</b></div><div class="stat"><span>매출</span><b id="m-rev">—</b></div>
+      <div class="stat wide"><span>전체 기계 1회 예상 생산량(기본+품앗이+추가)</span><b id="m-qty">—</b></div><div class="stat"><span>매출</span><b id="m-rev">—</b></div>
       <div class="stat"><span>재료비</span><b id="m-mat">—</b></div><div class="stat"><span>알바비</span><b id="m-wages">—</b></div>
-      <div class="stat"><span>제조비·가동비</span><b id="m-run">—</b></div><div class="stat"><span>비용 대비 수익률</span><b id="m-roi">—</b></div></div>
+      <div class="stat"><span>제조비·가동비</span><b id="m-run">—</b></div><div class="stat"><span>총 비용</span><b id="m-cost">—</b></div><div class="stat"><span>1개당 원가</span><b id="m-unit">—</b></div><div class="stat"><span>396개 원가</span><b id="m-bulk">—</b></div><div class="stat"><span>비용 대비 수익률</span><b id="m-roi">—</b></div></div>
     <div class="muted">한 번 순이익</div><div class="big" id="m-net">—</div><p class="muted" id="m-hour"></p>
-    <p class="muted notice">재료비는 기본 생산량에만 듭니다. 레시피의 '골드'는 생산품 1개당 제조비로 씁니다. 하위 재료까지 계산하려면 제작 화면을 쓰세요.</p></section></div>${srcLine("timeleafMake")}`;
+    <p class="muted notice">재료비는 기본 생산량에만 듭니다. 레시피의 '골드'는 생산품 1개당 제조비로 씁니다.</p></section></div>${srcLine("timeleafMake")}`;
   const drawMats = () => {
     const r = b[$("#m-item").value];
     $("#m-mats").innerHTML = Object.keys(r?.inputs ?? {}).filter((m) => m !== "골드").map((m) => `<label class="f">${esc(m)}<input type="number" min="0" inputmode="numeric" data-k="mMat:${esc(m)}" placeholder="0"></label>`).join("") || `<p class="muted">재료가 없는 레시피입니다.</p>`;
@@ -229,12 +232,15 @@ function makePane(pane) {
     const machines = {};
     for (const o of [5, 6, 7, 8, 9, 10]) { const n = num(pane.querySelector(`[data-k="mM${o}"]`).value); if (n > 0) machines[o] = Math.floor(n); }
     const matEach = Object.entries(r.inputs ?? {}).filter(([m]) => m !== "골드").reduce((s, [m, k]) => s + k * (num(pane.querySelector(`[data-k="mMat:${CSS.escape(m)}"]`)?.value) ?? 0) * MAN / rf.BULK, 0);
-    const res = rf.makeProfit({ rule, skill: v("#m-skill") ?? 0, machines, price: (v("#m-price") ?? 0) * MAN / rf.BULK, matEach, feeEach: r.inputs?.["골드"] ?? 0,
+    const res = rf.makeProfit({ rule, skill: v("#m-skill") ?? 0, machines, price: v("#m-price") != null ? v("#m-price") * MAN / rf.BULK : r.price ?? 0, matEach, feeEach: r.inputs?.["골드"] ?? 0,
       wage: (v("#m-wage") ?? 0) * MAN, noWage: $("#m-nowage").checked, extraPcts: [v("#m-p1") ?? 0, v("#m-p2") ?? 0, v("#m-p3") ?? 0], minutes: v("#m-min") ?? 0 });
     $("#m-qty").textContent = `${fmt(res.base)}+${fmt(res.pumasi)}+${Math.round(res.extra * 100) / 100} = ${Math.round(res.total * 100) / 100}개 (${res.hands}손)`;
     $("#m-rev").textContent = gold(res.revenue); $("#m-mat").textContent = gold(res.material); $("#m-wages").textContent = gold(res.wages);
-    $("#m-run").textContent = gold(res.run); $("#m-roi").textContent = pct(res.onCost); $("#m-net").textContent = gold(res.net);
-    $("#m-hour").textContent = res.perHour == null ? "제조 시간을 넣으면 시간당 순이익이 나옵니다." : `시간당 순이익 ${gold(res.perHour)}`;
+    $("#m-run").textContent = gold(res.run); $("#m-cost").textContent = gold(res.cost); $("#m-roi").textContent = pct(res.onCost); $("#m-net").textContent = gold(res.net);
+    const unit = res.total > 0 ? res.cost / res.total : null; // 알바비·가동비까지 넣은 원가
+    $("#m-unit").textContent = unit == null ? "생산량 0" : gold(unit); $("#m-bulk").textContent = unit == null ? "—" : gold(unit * rf.BULK);
+    const emptyMat = [...pane.querySelectorAll('[data-k^="mMat:"]')].filter((el) => el.value === "").map((el) => el.dataset.k.slice(5));
+    $("#m-hour").textContent = (res.perHour == null ? "제조 시간을 넣으면 시간당 순이익이 나옵니다." : `시간당 순이익 ${gold(res.perHour)}`) + (emptyMat.length ? ` 재료 값이 비어 0으로 계산: ${emptyMat.join(", ")}.` : "");
   };
   fill(pane, "calc");
   if (!b[$("#m-item").value]) $("#m-item").value = b["타임리프"] ? "타임리프" : names[0] ?? ""; // 저장된 품목이 레시피 책에서 지워졌으면 기본값
@@ -250,7 +256,7 @@ function makePane(pane) {
 
 // 강화 도우미(Farmformation 공식)
 function enhancePane(pane) {
-  pane.innerHTML = `<div class="split"><section class="card"><h3>강화</h3>
+  pane.innerHTML = `<div class="split"><section class="card"><h3>강화</h3><p class="muted pane-desc">장비를 목표 강까지 올릴 때 성공 확률과 기대 순익입니다.</p>
     <div class="row"><div><label class="f" for="e-kind">장비</label><select id="e-kind" data-k="eKind"><option value="normal">일반(내구 10)</option><option value="tough">튼튼(내구 12)</option></select></div>
     <div><label class="check"><input type="checkbox" id="e-prot" data-k="eProt"> 보호제 사용(+20%p)</label></div></div>
     <div class="row"><div><label class="f" for="e-from">시작 강</label><input id="e-from" data-k="eFrom" type="number" min="0" max="9" value="0" inputmode="numeric"></div>
@@ -278,7 +284,7 @@ function enhancePane(pane) {
 
 // 보따 증식(지금이양 님 엑셀)
 function boddaPane(pane) {
-  pane.innerHTML = `<div class="split"><section class="card"><h3>보따 증식</h3>
+  pane.innerHTML = `<div class="split"><section class="card"><h3>보따 증식</h3><p class="muted pane-desc">보따에서 나온 레알로 보따를 계속 사 모을 때 목표 개수까지 걸리는 기간입니다.</p>
     <div class="row"><div><label class="f" for="b-have">가진 보따 수</label><input id="b-have" data-k="bHave" type="number" min="0" value="100" inputmode="numeric"></div>
     <div><label class="f" for="b-goal">목표 보따 수</label><input id="b-goal" data-k="bGoal" type="number" min="1" value="365" inputmode="numeric"></div></div>
     <label class="f" for="b-other">보따 말고 하루 평균 레알</label><input id="b-other" data-k="bOther" type="number" min="0" value="15" inputmode="decimal">
@@ -298,7 +304,7 @@ function boddaPane(pane) {
 // 고옷 도박(지금이양 님 엑셀): 레알 1개의 가치
 function gootPane(pane) {
   const items = [["sun", "튼썬"], ["shirt", "튼셔츠"], ["pants", "튼바지"], ["helm", "튼헬"], ["shoes", "튼슛"], ["jjol", "튼쫄"]];
-  pane.innerHTML = `<div class="split"><section class="card"><h3>고옷 도박</h3><span class="f">튼튼 의상 값(억 골드)</span>
+  pane.innerHTML = `<div class="split"><section class="card"><h3>고옷 도박</h3><p class="muted pane-desc">고옷 도박으로 따져 본 레알 1개의 가치입니다.</p><span class="f">튼튼 의상 값(억 골드)</span>
     <div class="price-grid">${items.map(([k, n]) => `<label class="f">${n}<input type="number" min="0" step="0.1" inputmode="decimal" data-k="g-${k}" value="${["sun", "shirt", "pants"].includes(k) ? 70 : 10}"></label>`).join("")}</div>
     <label class="f" for="g-goot">고옷 1개 값(억 골드)</label><input id="g-goot" data-k="g-goot" type="number" min="0" step="0.01" value="0.75" inputmode="decimal">
   </section><section class="card" aria-live="polite"><div class="muted">레알 1개의 가치</div><div class="big" id="g-val">—</div><p class="muted" id="g-man"></p>
@@ -314,7 +320,7 @@ function gootPane(pane) {
 }
 
 function cropPane(pane) {
-  pane.innerHTML = `<div class="split"><section class="card"><h3>작물 수익</h3>
+  pane.innerHTML = `<div class="split"><section class="card"><h3>작물 재배 수익</h3><p class="muted pane-desc">씨앗·모종으로 그냥 키울 때 밭 수익과 수확 시각입니다. </p><a class="pane-link" href="#calc?tamjak">타임리프로 바로 수확할 때 → 탐작(타임 수확)</a>
     <label class="f" for="crop">작물</label><select id="crop" data-k="crop">${G.crops.map((c, i) => `<option value="${i}">${c.name} (${c.category})</option>`).join("")}</select>
     <span class="f">등급</span><div class="chips" id="grades">${G.grades.map((g, i) => `<button data-i="${i}">${g.name}</button>`).join("")}</div>
     <div id="custom-wrap" hidden><label class="f" for="custom">이 등급의 개당 가격(직접 입력, 배율 미확인)</label><input id="custom" data-k="custom" type="number" min="0" inputmode="numeric"></div>
@@ -369,7 +375,7 @@ function cropPane(pane) {
 }
 
 function salePane(pane) {
-  pane.innerHTML = `<div class="split"><section class="card"><h3>같은 원물로 무엇이 나을까</h3>
+  pane.innerHTML = `<div class="split"><section class="card"><h3>판매 비교</h3><p class="muted pane-desc">같은 원물을 그대로 팔 때, 가공해서 팔 때, 주문으로 낼 때를 견줍니다.</p>
     <div class="row"><div><label class="f" for="s-qty">원물 수량</label><input id="s-qty" data-k="sQty" type="number" min="0" value="100" inputmode="numeric"></div>
     <div><label class="f" for="s-raw">원물 개당 시세</label><input id="s-raw" data-k="sRaw" type="number" min="0" inputmode="numeric" placeholder="골드"></div></div>
     <h3>가공해서 팔 때</h3>
@@ -397,7 +403,6 @@ function salePane(pane) {
 
 // ---------- 레시피 책 ----------
 const book = () => store.get("recipes").book ?? structuredClone(G.defaultRecipes);
-const prices = () => store.get("recipes").prices ?? { "골드": 1 };
 const saveBook = (b) => store.patch("recipes", { book: b });
 
 function renderRecipes(view) {
@@ -405,22 +410,16 @@ function renderRecipes(view) {
   const favs = new Set(st.favs ?? []);
   let q = st.q ?? "", onlyFav = !!st.onlyFav, editing = null;
   view.innerHTML = `<section class="card"><h3>레시피 책</h3>
-      <p class="muted notice">가공품 레시피·제조 시간·값은 공개 자료에 거의 없어 직접 채웁니다. 이 기기에만 저장되고, 아래 '내보내기'로 다른 사람과 나눌 수 있습니다.</p>
+      <p class="muted notice">가공품 레시피·제조 시간·값은 공개 자료에 거의 없어 직접 채웁니다. 이 기기에만 저장되고, 재료 시세와 손익은 계산 › 공장 1회 손익에서 넣습니다. 아래 '내보내기'로 다른 사람과 나눌 수 있습니다.</p>
       <input id="r-q" type="search" placeholder="레시피 검색" aria-label="레시피 검색" value="${esc(q)}">
       <div class="chips"><button id="r-fav" aria-pressed="${onlyFav}">★ 즐겨찾기만</button><button id="r-new" class="accent">+ 레시피 추가</button></div></section>
     <div id="r-form"></div><div id="r-list"></div>
-    <section class="card"><h3>재료 값(골드)</h3><p class="muted notice">제작 화면의 비용 계산에 씁니다. 모르면 비워 두세요.</p><div id="r-prices"></div></section>
     <section class="card"><h3>내보내기 · 가져오기</h3>
       <button class="btn ghost" id="r-export" type="button">내보내기(글자 복사)</button>
       <label class="f" for="r-json">가져올 글자를 붙여 넣으세요</label><textarea id="r-json" rows="4" placeholder='{"품목": {"facility": "...", "minutes": 20, "inputs": {"재료": 1}}}'></textarea>
       <button class="btn" id="r-import" type="button">가져오기</button></section>${srcLine("recipes")}`
     + resetBtn("레시피 책 초기화");
   const save = () => store.patch("recipes", { favs: [...favs], q, onlyFav });
-  const drawPrices = () => {
-    const mats = [...new Set(Object.values(book()).flatMap((r) => Object.keys(r.inputs ?? {})))].sort();
-    const p = prices();
-    $("#r-prices").innerHTML = mats.length ? `<div class="price-grid">${mats.map((m) => `<label class="f">${esc(m)}<input type="number" min="0" inputmode="numeric" data-price="${esc(m)}" value="${p[m] ?? ""}"></label>`).join("")}</div>` : `<p class="muted">재료가 있는 레시피가 없습니다.</p>`;
-  };
   const draw = () => {
     const b = book();
     const names = Object.keys(b).filter((n) => n.includes(q) && (!onlyFav || favs.has(n))).sort((x, y) => favs.has(y) - favs.has(x) || x.localeCompare(y, "ko"));
@@ -432,7 +431,6 @@ function renderRecipes(view) {
         ${r.note ? `<p class="muted notice">${esc(r.note)}</p>` : ""}${r.source ? `<p class="muted">출처 ${r.source.split("·").map((k) => G.sources[k] ? `<a href="${G.sources[k].url}" target="_blank" rel="noopener">${k}</a>` : k).join("·")}</p>` : ""}
         <div class="row"><button class="btn ghost" data-edit="${esc(n)}" type="button">고치기</button><button class="btn ghost del" data-del="${esc(n)}" type="button">지우기</button></div></section>`;
     }).join("") || `<section class="card"><p class="muted">${onlyFav ? "즐겨찾기한 레시피가 없습니다." : "맞는 레시피가 없습니다. '+ 레시피 추가'로 넣어 보세요."}</p></section>`;
-    drawPrices();
   };
   const form = (name) => {
     editing = name;
@@ -442,7 +440,7 @@ function renderRecipes(view) {
       <label class="f" for="f-name">완성품 이름</label><input id="f-name" value="${esc(name ?? "")}" required>
       <div class="row"><div><label class="f" for="f-fac">제조 시설</label><input id="f-fac" value="${esc(r.facility)}" placeholder="예: 입자가속기"></div>
       <div><label class="f" for="f-min">한 번 제조 시간(분)</label><input id="f-min" type="number" min="0" inputmode="numeric" value="${r.minutes ?? ""}"></div></div>
-      <label class="f" for="f-price">완성품 개당 값(모르면 비움)</label><input id="f-price" type="number" min="0" inputmode="numeric" value="${r.price ?? ""}">
+      <label class="f" for="f-price">완성품 개당 값(공장 1회 손익의 기본값, 모르면 비움)</label><input id="f-price" type="number" min="0" inputmode="numeric" value="${r.price ?? ""}">
       <span class="f">재료(완성품 1개당)</span><div id="f-inputs">${(rows.length ? rows : [["", 1]]).map(([m, k]) => inputRow(m, k)).join("")}</div>
       <button class="btn ghost" id="f-add" type="button">+ 재료 줄</button>
       <div class="row"><button class="btn ghost" id="f-cancel" type="button">취소</button><button class="btn accent" id="f-save" type="button">저장</button></div></section>`;
@@ -471,7 +469,6 @@ function renderRecipes(view) {
     if (edit) form(edit);
     if (del && (await confirmBox("레시피 지우기", `'${del}' 레시피를 지울까요?`))) { const b = book(); delete b[del]; saveBook(b); draw(); }
   };
-  $("#r-prices").oninput = (e) => { const m = e.target.dataset.price; if (!m) return; const p = prices(); const v = num(e.target.value); v == null ? delete p[m] : (p[m] = v); store.patch("recipes", { prices: p }); };
   $("#r-export").onclick = async () => {
     const text = JSON.stringify(book(), null, 1);
     $("#r-json").value = text;
@@ -520,7 +517,7 @@ function renderCraft(view) {
   const b = book();
   const names = Object.keys(b).sort((x, y) => x.localeCompare(y, "ko"));
   if (!names.length) {
-    view.innerHTML = `<section class="card"><h3>공장 제조 계산기</h3><p>먼저 <a href="#recipes">레시피 책</a>에 만들 것을 넣어 주세요.</p></section>` + resetBtn("제작 화면 초기화");
+    view.innerHTML = `<section class="card"><h3>제작 계획</h3><p>먼저 <a href="#recipes">레시피 책</a>에 만들 것을 넣어 주세요.</p></section>` + resetBtn("제작 화면 초기화");
     onReset("craft", () => renderCraft(view), "제작 화면");
     return;
   }
@@ -530,8 +527,9 @@ function renderCraft(view) {
   const facilities = st.facilities ?? {}, stock = st.stock ?? {};
   let buy = new Set(st.buy ?? []);
   const save = () => store.patch("craft", { targets, facilities, stock, buy: [...buy] });
-  view.innerHTML = `<section class="card"><h3>만들 것</h3><div id="c-targets"></div><button class="btn ghost" id="c-add" type="button">+ 만들 것 추가</button></section>
-    <section class="card"><h3>공장 설정</h3><p class="muted notice">건물당 칸(기본 5, 레알 업그레이드 최대 10)은 재료를 쓰고, 품앗이·고양이로 늘어난 개수는 재료 없이 더 나옵니다(위키 규칙, 미확인). 계획은 확실한 개수로 세우고 고양이는 범위로만 보여 줍니다.</p><div id="c-fac"></div></section>
+  view.innerHTML = `<section class="card"><h3>제작 계획</h3><p class="muted pane-desc">여러 단계 재료를 모으려면 무엇을 얼마나 구해야 하는지, 공장 시간표와 끝나는 시각을 봅니다. 손익은 계산하지 않습니다.</p></section>
+    <section class="card"><h3>만들 것</h3><div id="c-targets"></div><button class="btn ghost" id="c-add" type="button">+ 만들 것 추가</button></section>
+    <section class="card"><h3>공장 설정</h3><p class="muted notice">건물당 칸(기본 5, 레알 업그레이드 최대 10)은 재료를 쓰고, 품앗이·고양이로 늘어난 개수는 재료 없이 더 나옵니다(위키 규칙, 미확인). 계획은 확실한 개수로 세우고 고양이는 범위로만 보여 줍니다. 그래서 공장 1회 손익의 예상 개수(내 기술·확률 반영)와 다를 수 있습니다.</p><div id="c-fac"></div></section>
     <section class="card"><h3>창고 보유량</h3><p class="muted notice">가진 만큼 빼고 계산합니다. 중간 재료를 사서 쓸 거면 '사서 씀'을 켜세요.</p><div id="c-stock"></div></section>
     <section class="card" aria-live="polite"><h3>결과</h3><div id="c-out"></div></section>` + resetBtn("제작 화면 초기화");
   const drawTargets = () => {
@@ -589,16 +587,9 @@ function renderCraft(view) {
     const noTime = Object.keys(plan.runs).filter((n) => !(eff[n]?.minutes > 0));
     const start = new Date();
     const sch = schedule(eff, plan.runs, machinesOf(facOpt), start);
-    const p = prices();
-    const missingPrice = Object.keys(plan.toGet).filter((m) => p[m] == null);
-    const inputCost = Object.entries(plan.toGet).reduce((s, [m, k]) => s + (p[m] ?? 0) * k, 0);
-    const revenueKnown = Object.keys(goal).every((n) => b[n]?.price != null);
-    const outQty = Object.fromEntries(Object.keys(goal).map((n) => [n, goal[n] + (plan.leftover[n] ?? 0)]));
-    const revenue = Object.entries(outQty).reduce((s, [n, k]) => s + (b[n]?.price ?? 0) * k, 0);
-    const profit = craftProfit({ outQty: 1, price: revenue, inputCost, minutes: sch.minutes });
     const tree = (n, depth = 0) => {
       const need = plan.need[n] ?? 0, from = plan.fromStock[n] ?? 0, get = plan.toGet[n] ?? 0, runs = plan.runs[n];
-      const kids = crafted.has(n) && !buy.has(n) && b[n] ? Object.keys(b[n].inputs ?? {}) : [];
+      const kids = crafted.has(n) && !buy.has(n) && b[n] ? Object.keys(b[n].inputs ?? {}).filter((m) => m !== "골드") : []; // 골드(제조비)는 노드마다 합계가 반복되니 트리에서 뺀다
       const line = `<b>${esc(n)}</b> ${fmt(need)}개${from ? ` · 창고 ${fmt(from)}` : ""}${runs ? ` · ${fmt(runs)}번 돌림` : ""}${get ? ` · <span class="short">구할 것 ${fmt(get)}</span>` : need && !runs ? ` · <span class="ok">충분</span>` : ""}`;
       return kids.length && depth < 12 ? `<li><details ${depth < 2 ? "open" : ""}><summary>${line}</summary><ul>${kids.map((k) => tree(k, depth + 1)).join("")}</ul></details></li>` : `<li>${line}</li>`;
     };
@@ -606,27 +597,29 @@ function renderCraft(view) {
     $("#c-out").innerHTML = `<div class="stat-grid">
         <div class="stat"><span>모두 끝나는 시각</span><b>${noTime.length ? "시간 비어 있음" : hm(sch.end)}</b></div>
         <div class="stat"><span>걸리는 시간</span><b>${noTime.length ? "—" : dur(sch.minutes)}</b></div>
-        <div class="stat"><span>재료비</span><b>${missingPrice.length ? "값 비어 있음" : `${fmt(inputCost)} G`}</b></div>
-        <div class="stat"><span>순이익 · 시간당</span><b>${revenueKnown && !missingPrice.length ? `${fmt(profit.net)} G · ${profit.perHour == null ? "—" : `${fmt(profit.perHour)} G/시간`}` : "값 비어 있음"}</b></div></div>
+        <div class="stat"><span>공장 가동</span><b>${fmt(Object.values(plan.runs).reduce((a, k) => a + k, 0))}번</b></div>
+        <div class="stat"><span>구해야 할 재료</span><b>${toGet.length}종</b></div></div>
       ${noTime.length ? `<p class="short">제조 시간이 비어 있는 레시피: ${noTime.map(esc).join(", ")}. <a href="#recipes">레시피 책</a>에서 넣으세요.</p>` : ""}
-      <h3>구해야 할 재료</h3>${toGet.length ? `<ul class="shortage">${toGet.map(([m, k]) => `<li><span class="short">${esc(m)} ${fmt(k)}</span></li>`).join("")}</ul>` : `<p class="ok">창고에 다 있습니다.</p>`}
+      <h3>구해야 할 재료</h3>${toGet.length ? `<ul class="shortage">${toGet.map(([m, k]) => `<li><span class="short">${m === "골드" ? `골드(제조비 합계) ${fmt(k)} G` : `${esc(m)} ${fmt(k)}`}</span></li>`).join("")}</ul>` : `<p class="ok">창고에 다 있습니다.</p>`}
       <h3>재료 트리</h3><ul class="tree">${Object.keys(goal).map((n) => tree(n)).join("")}</ul>
       <h3>공장 시간표</h3><ul class="plan">${Object.entries(sch.items).map(([n, t]) => `<li><b>${esc(n)}</b> ${esc(eff[n].facility)} · ${fmt(plan.runs[n])}번 · ${t.minutes ? `${hm(t.start)} → ${hm(t.end)}` : "시간 비어 있음"}</li>`).join("")}</ul>
       ${Object.keys(plan.leftover).length ? `<p class="muted">남는 것: ${Object.entries(plan.leftover).map(([n, k]) => `${esc(n)} ${fmt(k)}`).join(", ")}</p>` : ""}
       <button class="btn accent" id="c-alarm" type="button" ${noTime.length || !sch.minutes ? "disabled" : ""}>끝나면 알림</button>
-      <p class="muted notice">같은 시설에서 다른 품목을 기다리는 시간은 계산하지 않았습니다. 시설마다 한 품목씩 돌릴 때 맞습니다.</p>${srcLine("craft")}`;
+      <p class="muted notice">같은 시설에서 다른 품목을 기다리는 시간은 계산하지 않았습니다. 시설마다 한 품목씩 돌릴 때 맞습니다.</p>
+      <a class="pane-link" id="c-tomake" href="#calc?make">${esc(Object.keys(goal)[0] ?? "")} 1회 손익·원가 → 공장 1회 손익</a>${srcLine("craft")}`;
+    $("#c-tomake").onclick = () => store.patch("calc", { mItem: Object.keys(goal)[0] });
     $("#c-alarm").onclick = () => { addAlarm({ label: `${Object.keys(goal).join("·")} 제작 끝`, repeat: "once", at: sch.end.toISOString() }); toast("알림에 등록했습니다"); };
   };
   drawTargets();
   $("#c-add").onclick = () => { targets.push([names[0], 1]); drawTargets(); compute(); };
-  $("#c-targets").oninput = $("#c-targets").onchange = (e) => {
+  $("#c-targets").oninput = (e) => { // change까지 받으면 포커스가 빠질 때 다시 그려져 알림 버튼의 첫 클릭을 놓친다
     const { ti, tq } = e.target.dataset;
     if (ti != null) targets[ti][0] = e.target.value;
     if (tq != null) targets[tq][1] = Math.max(0, Number(e.target.value) || 0);
     compute();
   };
   $("#c-targets").onclick = (e) => { const i = e.target.dataset.trm; if (i == null) return; targets.splice(i, 1); if (!targets.length) targets.push([names[0], 1]); drawTargets(); compute(); };
-  $("#c-fac").oninput = $("#c-fac").onchange = (e) => { const fs = e.target.closest("[data-fac]"), k = e.target.dataset.fk; if (!fs || !k) return; facilities[fs.dataset.fac][k] = e.target.value; compute(); };
+  $("#c-fac").oninput = (e) => { const fs = e.target.closest("[data-fac]"), k = e.target.dataset.fk; if (!fs || !k) return; facilities[fs.dataset.fac][k] = e.target.value; compute(); };
   $("#c-stock").oninput = (e) => {
     const s = e.target.dataset.stock, bb = e.target.dataset.buy;
     if (s != null) { const v = num(e.target.value); v == null || v <= 0 ? delete stock[s] : (stock[s] = v); }
@@ -704,7 +697,7 @@ function renderAlarms(view) {
 }
 
 // ---------- 정보·출처 ----------
-const CALC_NAMES = { crop: "작물 수익", tamjak: "탐작 수익", timeleafMake: "제조 수익", enhance: "강화", bodda: "보따 증식", goot: "고옷 도박", craft: "공장 제작 계획", recipes: "레시피 책 기본값" };
+const CALC_NAMES = { crop: "작물 재배", tamjak: "탐작(타임 수확)", timeleafMake: "공장 1회 손익", enhance: "강화", bodda: "보따 증식", goot: "고옷 도박", craft: "제작 계획", recipes: "레시피 책 기본값" };
 function sourceItem(k) {
   const s = G.sources[k];
   const link = s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name);
@@ -741,6 +734,7 @@ function route() {
   $("#screen-name").textContent = screens[id].name;
   id === "info" ? $("#info").setAttribute("aria-current", "page") : $("#info").removeAttribute("aria-current");
   clearInterval(alarmTick);
+  if (id === "calc" && CALCS.some(([k]) => k === focus)) store.patch("calc", { tab: focus }); // #calc?make 같은 링크로 계산기를 고른다
   const old = $("#view"), view = old.cloneNode(false); // 이전 화면의 이벤트를 남기지 않게 새 칸으로 바꾼다
   old.replaceWith(view);
   screens[id].render(view);
