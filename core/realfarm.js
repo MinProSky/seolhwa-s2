@@ -44,8 +44,10 @@ export function tamjak({ crop, cut = 6, skill = 0, bulkPrice, yieldPerField, pri
   const req = cut === 0 ? null : cut === 3 ? crop.req3 : crop.req6;
   const able = cut === 0 ? "가능" : canCut(req, skill);
   const limit = brackets.at(-1)[1];
+  if (forced != null && !(Number.isInteger(forced) && forced > 0)) forced = null; // 직접 지정은 양의 정수만
   const leaves = forced ?? (cut === 0 && pos(crop.base0) ? crop.base0 : leavesFor(minutes, brackets));
-  const wait = leaves == null || leaves <= 1 || minutes > limit ? 0 : minutes - brackets.find((b) => b[2] === leaves - 1)[1];
+  const prev = forced == null && leaves > 1 && minutes <= limit ? brackets.find((b) => b[2] === leaves - 1) : null;
+  const wait = prev ? minutes - prev[1] : 0; // 직접 지정했거나 표 밖이면 절약 시간을 따지지 않는다
   const leafPrice = bulkPrice / BULK;
   const cost = leaves == null ? null : leaves * leafPrice;
   const revenue = yieldPerField * price;
@@ -84,7 +86,7 @@ export function makeProfit({ rule = "excel", skill = 0, machines, price, matEach
     const o = rule === "farmformation" ? 5 : Number(out);
     count += n; base += o * n; pumasi += n * Math.min(o, h); // 품앗이는 기계의 기본 생산 개수를 넘지 못한다
   }
-  const pct = extraPcts.reduce((s, p) => s + (rule === "timefactory" ? Math.min(p, 100) : p), 0);
+  const pct = extraPcts.reduce((s, p) => s + (rule === "timefactory" ? Math.min(Math.max(p, 0), 100) : Math.max(p, 0)), 0);
   const extra = rule === "farmformation" ? 0 : rule === "blog" ? Math.floor(count * Math.min(pct / 100, 1)) : count * pct / 100;
   const total = base + pumasi + extra;
   const revenue = total * price;
@@ -99,6 +101,7 @@ export function makeProfit({ rule = "excel", skill = 0, machines, price, matEach
 // 강화 도우미(S17 Farmformation 공식): 단계별 성공률(%). 실패는 하락·파괴를 가리지 않고 회수액으로 본다.
 export const ENHANCE = { normal: [100, 90, 80, 70, 60, 50, 40, 30, 20, 10], tough: [100, 92, 83, 75, 67, 58, 50, 42, 33, 25], protectBonus: 20 };
 export function enhance({ tough = false, from = 0, to, protect = false, start, protectCost = 0, salvage = 0, sell }) {
+  if (!(Number.isInteger(from) && Number.isInteger(to) && from >= 0 && to <= 10 && to > from)) return null;
   const rates = tough ? ENHANCE.tough : ENHANCE.normal;
   let p = 1, tries = 0;
   for (let i = from + 1; i <= to; i++) { tries += p; p *= Math.min(100, rates[i - 1] + (protect ? ENHANCE.protectBonus : 0)) / 100; }
@@ -108,7 +111,9 @@ export function enhance({ tough = false, from = 0, to, protect = false, start, p
 }
 
 // 보따 증식: 보따 1개가 하루 1레알을 주고 365레알마다 보따를 1개 더 산다고 볼 때 목표까지 걸리는 날(엑셀 공식)
+export const BODDA_MAX = 1e6;
 export function boddaDays(have, goal, otherPerDay = 0) {
+  if (!(Number.isFinite(have) && Number.isFinite(goal)) || have < 0 || goal - have > BODDA_MAX) return null; // 너무 큰 차이는 계산이 멈추지 않게 막는다
   if (goal <= have) return 0;
   if (have + otherPerDay <= 0) return null;
   let sum = 0;

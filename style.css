@@ -212,3 +212,46 @@ dialog.confirm::backdrop { background:#020a1dc9 }
   .split { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .hero-cap { padding:13px 22px }
 }
+
+/* ---- 검수 반영(12-23): 화면에서 쓰는데 빠졌던 규칙들 ---- */
+.price-grid { display:grid; gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:6px }
+.price-grid.three { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.price-grid .f { margin:0 }
+label.f > input, label.f > select { margin-top:5px }
+ul.plain { list-style:none; padding:0; margin:8px 0 0; display:grid; gap:10px }
+ul.plain li { padding:10px 12px; background:#0b1c36a8; border:1px solid var(--line); border-radius:10px; overflow-wrap:anywhere }
+ul.plain li a, .src-line a, .src a { display:inline-block; padding:8px 2px; min-height:24px }
+h4 { margin:0 0 8px; color:var(--ice); font-size:1rem }
+.src-calc { margin-top:16px; padding-top:14px; border-top:1px solid var(--line); border-radius:10px; scroll-margin-top:calc(var(--head) + 12px) }
+.src-calc:focus { outline:2px solid var(--ice); outline-offset:4px; background:#16365e80 }
+.src-line { background:#0b1c36cc; padding:10px 12px; border-radius:10px }
+.rank { list-style:none; padding:0; margin:10px 0 0; display:grid; gap:6px; counter-reset:r }
+.rank li { counter-increment:r; display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; padding:8px 12px; background:#0b1c36a8; border:1px solid var(--line); border-radius:10px }
+.rank li::before { content:counter(r) "."; color:var(--ice); font-variant-numeric:tabular-nums; min-width:1.6em }
+.card.best { border-color:var(--mint); box-shadow:0 0 0 1px var(--mint) }
+.chips button.accent { background:linear-gradient(#ffd69e,#ffab60); color:var(--night); font-weight:700; border-color:#ffe3bb }
+.row.stock { grid-template-columns:minmax(0,1fr) auto; align-items:end }
+.btn:disabled { border-color:var(--line); opacity:.72; cursor:not-allowed }
+fieldset.card { background:#0b1c36b8; backdrop-filter:none; padding:12px; margin:10px 0 0 }
+fieldset.card::before { display:none }
+legend { padding:0 8px; font-weight:700; color:var(--ice) }
+.table-wrap td.wrap { white-space:normal; min-width:12em }
+.calc-kinds { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding-bottom:4px }
+.calc-kinds::-webkit-scrollbar { display:none }
+.calc-kinds button { flex:none }
+.crop-info { margin-top:12px; padding:10px 12px; background:#0b1c36b8; border-radius:10px; border:1px solid var(--line) }
+.stat.wide { grid-column:1 / -1 }
+.alarm.row-box { background:#0b1c36b8; padding:12px; border:1px solid var(--line); border-radius:12px; margin-top:8px }
+.btn.del { color:var(--rose) }
+#info[aria-current="page"] { box-shadow:inset 0 0 0 2px var(--ice); background-color:#16365e }
+th button.sort::after { content:" ↕"; opacity:.55 }
+input[type=number] { -moz-appearance:textfield }
+input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { opacity:.35 }
+.tree li { padding:6px 0 }
+.tree ul { padding-left:16px }
+@media (min-width:900px) {
+  .price-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  #r-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--gap); align-items:start }
+  #r-list .card { margin:0 }
+  #c-fac, #c-stock { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; align-items:start }
+}
