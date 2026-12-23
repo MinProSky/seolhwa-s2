@@ -749,6 +749,8 @@ function route() {
   const sub = id === "calc" && calcOf(focus); // 계산기 하나를 연 하위 화면
   document.querySelectorAll(".tabs a").forEach((a) => (a.dataset.tab === id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   $("#screen-name").textContent = sub ? sub[1] : screens[id].name;
+  $("#screen-h2").textContent = id === "calc" && !sub ? "" : $("#screen-name").textContent;
+  $("#screen-h2").hidden = id === "calc" && !sub;
   $("#back").hidden = !sub; $(".brand-wrap").hidden = !!sub;
   document.title = sub ? `${sub[1]} · 설화봇` : "설화봇";
   treeObserver?.disconnect();
