@@ -1,14 +1,15 @@
 // 설화봇 오프라인용 서비스 워커. 앱 파일을 고쳐 배포할 때 VERSION을 올린다.
 // 같은 계정의 다른 Pages 앱과 캐시 저장소를 같이 쓰므로, 이 앱 주소(scope)를 이름에 넣고 자기 캐시만 지운다.
-const VERSION = "v6";
+const VERSION = "v7";
 const PREFIX = `s2:${self.registration.scope}:`;
 const CACHE = PREFIX + VERSION;
 const FILES = [
   "./", "index.html", "style.css", "main.js", "manifest.webmanifest",
-  "core/calc.js", "core/craft.js", "core/factory.js", "core/realfarm.js", "core/reminders.js", "core/snow.js", "core/store.js",
+  "core/craft.js", "core/factory.js", "core/realfarm.js", "core/reminders.js", "core/store.js",
   "games/index.js", "games/realfarm/data.js", "games/realfarm/excel.js",
   "icons/brand.webp", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png",
-  "icons/info.svg", "icons/tab-guide.svg", "icons/tab-calc.svg", "icons/tab-craft.svg", "icons/tab-recipes.svg", "icons/tab-alarms.svg",
+  "icons/back.svg", "icons/tab-sources.svg", "icons/calc-tamjak.svg", "icons/calc-make.svg", "icons/calc-enhance.svg", "icons/calc-bodda.svg", "icons/calc-goot.svg", "icons/calc-costume.svg",
+  "icons/tab-guide.svg", "icons/tab-calc.svg", "icons/tab-craft.svg", "icons/tab-recipes.svg", "icons/tab-alarms.svg",
   "images/seolhwa-banner-mobile.avif", "images/seolhwa-square-mobile.avif",
   "images/seolhwa-banner.avif", "images/seolhwa-square.avif",
   "images/seolhwa-banner.jpg", "images/seolhwa-square.jpg", "images/title-seolhwa.svg",

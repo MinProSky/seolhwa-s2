@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>설화봇</title>
-<meta name="description" content="레알팜 비공식 팬 도구: 공략 요약, 작물·탐작·공장 손익 계산, 제작 계획, 레시피 책, 일정 알림">
-<meta name="theme-color" content="#081630">
+<meta name="description" content="레알팜 비공식 팬 도구: 공략 요약, 탐작·공장 손익·강화·보따·고옷·의상 계산, 제작 계획, 레시피 책, 일정 알림">
+<meta name="theme-color" content="#f4f9fe">
 <meta property="og:title" content="설화봇">
-<meta property="og:description" content="레알팜 비공식 팬 도구: 공략 요약, 작물·탐작·공장 손익 계산, 제작 계획, 레시피 책, 일정 알림">
+<meta property="og:description" content="레알팜 비공식 팬 도구: 공략 요약, 탐작·공장 손익·강화·보따·고옷·의상 계산, 제작 계획, 레시피 책, 일정 알림">
 <meta property="og:image" content="images/seolhwa-banner.jpg">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/brand.webp" type="image/webp">
@@ -15,18 +15,17 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="설화봇">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="snow" aria-hidden="true"></canvas>
 <header class="top">
+  <a class="icon-btn back" id="back" href="#calc" hidden aria-label="뒤로"><img src="icons/back.svg" alt="" width="24" height="24"></a>
   <span class="brand-wrap"><img class="brand-icon" src="icons/brand.webp" alt="" width="28" height="28"><b class="brand">설화봇</b></span>
-  <span id="screen-name" aria-live="polite"></span>
-  <button class="icon-btn" id="info" type="button" aria-label="정보·출처"><img src="icons/info.svg" alt="" width="24" height="24"></button>
+  <h1 id="screen-name" aria-live="polite"></h1>
 </header>
 <main>
-  <section class="hero"><picture><source type="image/avif" media="(min-width:900px)" srcset="images/seolhwa-banner.avif"><source type="image/avif" srcset="images/seolhwa-banner-mobile.avif"><img src="images/seolhwa-banner.jpg" width="1280" height="714" fetchpriority="high" alt="눈 내리는 겨울밤 설화 그림"></picture><div class="hero-cap"><strong>설화봇</strong><span>레알팜 공략 · 계산 · 제작 · 알림</span></div></section>
+  <section class="hero"><picture><source type="image/avif" media="(min-width:900px)" srcset="images/seolhwa-banner.avif"><source type="image/avif" srcset="images/seolhwa-banner-mobile.avif"><img src="images/seolhwa-banner.jpg" width="1280" height="714" fetchpriority="high" alt="눈 내리는 겨울밤 설화 그림"></picture></section>
   <div id="view"></div>
 </main>
 <nav class="tabs" aria-label="화면">
@@ -35,6 +34,7 @@
   <a href="#craft" data-tab="craft"><img class="tab-icon" src="icons/tab-craft.svg" alt=""><span>제작</span></a>
   <a href="#recipes" data-tab="recipes"><img class="tab-icon" src="icons/tab-recipes.svg" alt=""><span>레시피</span></a>
   <a href="#alarms" data-tab="alarms"><img class="tab-icon" src="icons/tab-alarms.svg" alt=""><span>알림</span></a>
+  <a href="#sources" data-tab="sources"><img class="tab-icon" src="icons/tab-sources.svg" alt=""><span>출처</span></a>
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="main.js"></script>

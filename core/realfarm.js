@@ -64,35 +64,19 @@ export const ACCEL_STAGES = { 1: [5, 900], 2: [5, 900], 3: [6, 1080], 4: [7, 126
 // 품앗이 손 수: 기술 100마다 1손, 최대 10손 (S8 엑셀)
 export const hands = (skill) => (skill > 0 ? Math.min(10, Math.floor((skill - 1) / 100) + 1) : 0);
 
-// 공장 제조 수익. 참고한 계산기마다 세부 규칙이 달라 rule로 고른다(모두 공식만 참고, 우리 코드).
-//  excel: 지금이양 님 엑셀(S8)  blog: ken8990 블로그(S15)  timefactory: 타임공장 수익 계산기(S16)  farmformation: Farmformation(S17)
-export const MAKE_RULES = {
-  excel: { name: "지금이양 님 엑셀 방식", source: "S8", note: "알바비 = 손 수 × 1인당, 추가 생산은 기대값, 제조비 = 생산품 1개당 비용 × 기본 생산량" },
-  blog: { name: "ken8990 블로그 방식", source: "S15", note: "알바비 = 기계 5대마다 1명, 추가 생산은 내림, 가동비 = 기계 1대당 고정" },
-  timefactory: { name: "타임공장 계산기 방식", source: "S16", note: "알바비 = 기계 5대마다 1명, 추가 확률은 항목마다 100%까지, 기술 100 이하도 1손" },
-  farmformation: { name: "Farmformation 방식", source: "S17", note: "추가 생산은 기술로 최대 5개, 기계는 모두 기본 5개, 가동비 없음" },
-};
-const handsBy = {
-  excel: hands,
-  blog: (s) => Math.ceil(s / 100),
-  timefactory: (s) => (s < 101 ? 1 : hands(s)),
-  farmformation: (s) => (s > 0 ? Math.min(5, Math.floor((s - 1) / 100) + 1) : 0),
-};
-// machines: { 기계 1대의 기본 생산 개수(5~10): 대수 }. 값은 골드. price·matEach는 완성품 1개 값과 1개당 재료비, feeEach는 1개당 제조비.
-export function makeProfit({ rule = "excel", skill = 0, machines, price, matEach, feeEach = 0, wage = 0, extraPcts = [], minutes = 0, noWage = false }) {
-  const h = handsBy[rule](skill);
+// 공장 1회 손익(지금이양 님 엑셀 S8 방식): 알바비 = 손 수 × 1인당, 추가 생산은 기대값, 제조비 = 생산품 1개당 비용 × 기본 생산량
+export function makeProfit({ skill = 0, machines, price, matEach, feeEach = 0, wage = 0, extraPcts = [], minutes = 0, noWage = false }) {
+  const h = hands(skill);
   let count = 0, base = 0, pumasi = 0;
   for (const [out, n] of Object.entries(machines)) {
-    const o = rule === "farmformation" ? 5 : Number(out);
-    count += n; base += o * n; pumasi += n * Math.min(o, h); // 품앗이는 기계의 기본 생산 개수를 넘지 못한다
+    count += n; base += Number(out) * n; pumasi += n * Math.min(Number(out), h); // 품앗이는 기계의 기본 생산 개수를 넘지 못한다
   }
-  const pct = extraPcts.reduce((s, p) => s + (rule === "timefactory" ? Math.min(Math.max(p, 0), 100) : Math.max(p, 0)), 0);
-  const extra = rule === "farmformation" ? 0 : rule === "blog" ? Math.floor(count * Math.min(pct / 100, 1)) : count * pct / 100;
+  const extra = count * extraPcts.reduce((s, p) => s + Math.max(p, 0), 0) / 100;
   const total = base + pumasi + extra;
   const revenue = total * price;
   const material = base * matEach; // 재료는 기본 생산량에만 든다
-  const wages = noWage ? 0 : (rule === "excel" ? h : Math.ceil(count / 5)) * wage;
-  const run = rule === "farmformation" ? 0 : rule === "blog" ? count * feeEach * 5 : base * feeEach;
+  const wages = noWage ? 0 : h * wage;
+  const run = base * feeEach;
   const cost = material + wages + run, net = revenue - cost;
   return { hands: h, machines: count, base, pumasi, extra, total, revenue, material, wages, run, cost, net,
     perHour: minutes > 0 ? net / minutes * 60 : null, onRevenue: revenue ? net / revenue : null, onCost: cost ? net / cost : null };

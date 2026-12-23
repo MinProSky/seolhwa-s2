@@ -85,14 +85,6 @@ export function schedule(recipes, runs, machines = {}, start = new Date()) {
   return { items: Object.fromEntries(items), end: new Date(finish), minutes: (finish - start.getTime()) / 60000 };
 }
 
-export function craftProfit({ outQty, price, inputCost = 0, labor = 0, minutes }) {
-  const revenue = outQty * price;
-  const cost = inputCost + labor;
-  const net = revenue - cost;
-  return { revenue, cost, net, perHour: minutes > 0 ? net / minutes * 60 : null,
-    margin: revenue > 0 ? net / revenue : null };
-}
-
 export function pumasiExtra(skill, making) {
   return Math.min(Math.ceil(count(skill) / 100), count(making));
 }

@@ -1,5 +1,5 @@
 // 레알팜 자료. 출처 기호는 아래 sources를 따른다.
-// 라이선스: 위키(S3·S4·S5·S6)에서 가져온 수치와 그것을 바꾼 부분은 CC BY-NC-SA 2.0 KR로 공개한다(원 저작자: 각 위키 기여자).
+// 라이선스: 위키(S3·S4·S6)에서 가져온 수치와 그것을 바꾼 부분은 CC BY-NC-SA 2.0 KR로 공개한다(원 저작자: 각 위키 기여자).
 //   바꾼 내용: 표를 골라 옮기고 단위를 '분'으로 통일, 문장은 우리 말로 다시 씀. 앱 코드는 이 라이선스와 별개다.
 // 가공품 레시피·제조 시간·주문 가격은 공개 자료에서 확인하지 못해 비워 두고 사용자가 채운다.
 // verified: "official" = 공식/공공 확인, "wiki" = 커뮤니티 위키(2020년 무렵, 최신과 다를 수 있음)
@@ -44,20 +44,6 @@ export const crops = rows.map(([name, category, seedMin, seedlingMin, nutSeed, n
   name, category, seedMin, seedlingMin, nutSeed, nutSeedling, priceHigh, priceTop, season, temp, source: "S3", verified: "wiki",
 }));
 
-// 기준가 배율: 기본농장 특급 = 1. 하급·중급은 확인 못 함(null).
-export const grades = [
-  { id: "low", name: "하급", mult: null },
-  { id: "mid", name: "중급", mult: null },
-  { id: "high", name: "상급", usePrice: "priceHigh" },
-  { id: "top", name: "특급", mult: 1 },
-  { id: "eco-top", name: "친환경 특급", mult: 1.8 },
-  { id: "nopest", name: "무농약", mult: 4 },
-  { id: "organic", name: "유기농", mult: 6 },
-];
-
-export const marketRange = { min: 0.25, max: 4, source: "S5", verified: "unverified" };
-export const gradeSource = { source: "S3·S6", verified: "wiki" }; // 위 grades 배율의 출처
-
 export const guide = [
   { title: "등급을 올리는 법", verified: "wiki", source: "S1·S3",
     body: "온도, 양분, 수분을 맞추면 생육치가 올라 좋은 등급이 나올 확률이 커집니다. 물뿌리개, 생육 개선제, 오리 효과, 기술 능력치가 도움이 됩니다. 생육치를 가득 채워도 특급이 꼭 나오지는 않습니다." },
@@ -81,7 +67,6 @@ export const sources = {
   S2: { name: "한국콘텐츠진흥원 WelCon 레알팜", author: "한국콘텐츠진흥원", date: null, checked: C, url: "https://welcon.kocca.kr/en/directory/content/real-farm--799", license: "표기 없음", changed: "사실만 우리 말로 요약", kind: "official" },
   S3: { name: "읽기전용위키 레알팜/작물", author: "위키 기여자", date: "2020년 무렵", checked: C, url: "https://readonly.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C/%EC%9E%91%EB%AC%BC", license: "CC BY-NC-SA 2.0 KR", changed: "작물표를 골라 옮기고 단위를 분으로 통일", kind: "wiki" },
   S4: { name: "읽기전용위키 레알팜", author: "위키 기여자", date: "2020년 무렵", checked: C, url: "https://readonly.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "사실만 우리 말로 요약", kind: "wiki" },
-  S5: { name: "나무위키 레알팜(검색 요약만)", author: "위키 기여자", date: null, checked: C, url: "https://namu.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "시세 폭 수치만", kind: "wiki" },
   S6: { name: "우만위키 레알팜", author: "위키 기여자", date: "2017-01-30", checked: C, url: "https://tcatmon.com/wiki/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "배율·규칙 수치만 옮김", kind: "wiki" },
   S7: { name: "헝그리앱 「입자가속기, 타임리프 정보」", author: "헝그리앱 이용자", date: "2012-10-03", checked: C, url: "http://www.hungryapp.co.kr/bbs/bbs_view.php?pid=92902&bcode=realfarm", license: "표기 없음", changed: "재료 수와 시간(사실)만 우리 말로", kind: "community" },
   S8: { name: "레알팜_수익계산기_단축시간최종(엑셀, 사용자 제공)", author: "지금이양 님(레알팜 네이버 카페)", date: "2026-12-01(파일 수정일)", checked: C, url: null, license: "표기 없음, 사용자가 받아 전달", changed: "공식을 참고해 우리 코드로 새로 만듦. 작물 308종의 시간·기준가·단축 요구기술 수치만 옮김. 파일은 공개하지 않음", kind: "calculator" },
@@ -92,7 +77,6 @@ export const sources = {
   S13: { name: "김힐린 님 「단축조경, 그렇게 좋은가요」(S8 엑셀이 인용)", author: "김힐린 님(레알팜 네이버 카페)", date: null, checked: null, url: null, license: "표기 없음", changed: "S8 엑셀을 거쳐 단축 수치만. 우리가 직접 열지 않음", kind: "community" },
   S14: { name: "레알팜 네이버 카페 글 268058(S8 엑셀이 인용)", author: "알 수 없음", date: null, checked: null, url: "https://cafe.naver.com/realfarm?iframe_url_utf8=%2FArticleRead.nhn%3Fclubid%3D24627790%26articleid%3D268058", license: "표기 없음", changed: "S8 엑셀을 거쳐 수치만. 로그인 글이라 우리가 직접 열지 않음", kind: "community" },
   S15: { name: "ken8990 블로그 레알팜 제조 수익 계산기", author: "ken8990(블로그)", date: "2018-05-09(2021-10-30 고침)", checked: C, url: "https://ken8990.blogspot.com/2018/05/blog-post_9.html", license: "표기 없음", changed: "레시피 19개 중 이름이 확인된 12개의 재료 수와 가동비, 계산 순서만 참고(코드·글·화면은 가져오지 않음)", kind: "calculator" },
-  S16: { name: "타임공장 수익 계산기(m.site.naver.com/2kvh7)", author: "runhani-rivi(깃허브)", date: "2026-11-06(마지막 커밋)", checked: C, url: "https://runhani-rivi.github.io/real-farm-calculator/", license: "라이선스 파일 없음(코드 재사용 안 함)", changed: "추가 생산 확률·알바비·제조비 계산 방식만 참고", kind: "calculator" },
   S17: { name: "Farmformation 강화 도우미·제조 수익", author: "Farmformation(ba4sung, 깃허브)", date: "2026-08-06(마지막 커밋)", checked: C, url: "https://ba4sung.github.io/", license: "© Farmformation, 라이선스 파일 없음(코드 재사용 안 함)", changed: "강화 단계별 성공률 표와 계산 방식만 참고", kind: "calculator" },
   S18: { name: "분충 님 의상시뮬레이션(S8 엑셀의 「의상 시뮬레이션」 시트가 출처로 적음)", author: "분충 님", date: null, checked: null, url: null, license: "표기 없음", changed: "S8 엑셀을 거쳐 의상별 체력·기술, 강화·옵션·세트 표와 계산 방식만 참고해 우리 코드로 새로 만듦. 원본은 우리가 직접 보지 못함", kind: "calculator" },
 };
@@ -100,17 +84,8 @@ export const sources = {
 // 데이터 라이선스(앱 정보 화면에 보임)
 export const dataLicense = {
   name: "CC BY-NC-SA 2.0 KR", url: "https://creativecommons.org/licenses/by-nc-sa/2.0/kr/",
-  note: "위키에서 가져온 수치와 그것을 바꾼 부분은 같은 라이선스로 공개합니다. 출처 기호 S3~S6·S11이 붙은 값이 해당됩니다.",
+  note: "위키에서 가져온 수치와 그것을 바꾼 부분은 같은 라이선스로 공개합니다. 출처 기호 S3·S4·S6·S11이 붙은 값이 해당됩니다.",
 };
-
-// 수확량 배율(위키, 미확인). 사용자가 계산기에서 고칠 수 있다.
-export const yieldMultipliers = [
-  { id: "field", name: "노지", mult: 1, source: "S6", verified: "wiki" },
-  { id: "vinyl", name: "비닐하우스", mult: 1.15, source: "S6", verified: "wiki" },
-  { id: "greenhouse", name: "온실(밭 2칸)", mult: 1.35, source: "S6", verified: "wiki" },
-  { id: "big-greenhouse", name: "대형온실(밭 4칸)", mult: 1.7, source: "S6", verified: "wiki" },
-  { id: "conqueror", name: "정복자의 밭", mult: 1.5, source: "S6", verified: "wiki" },
-];
 
 // 제조 규칙(위키, 미확인)
 export const craftRules = { perBuilding: 5, perBuildingUpgradedMax: 10, pumasiPerHundredSkill: 1, source: "S4·S6", verified: "wiki" };
@@ -143,4 +118,4 @@ export const reminderPresets = [
 ];
 
 // 엑셀 계산기의 상수(입자가속기 단계표, 고옷 기대 개수, 보따 공식)는 core/realfarm.js에 있고 출처는 calcSources를 따른다.
-export const calcSources = { tamjak: "S8·S11·S12·S13·S14", timeleafMake: "S8·S15·S16·S17", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15", crop: "S3·S6", enhance: "S17", costume: "S8·S18", recipes: "S15·S17·S7" };
+export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15", guide: "S1·S2·S3·S4·S8", enhance: "S17", costume: "S8·S18", recipes: "S15·S17·S7" };
