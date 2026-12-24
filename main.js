@@ -273,7 +273,7 @@ function makePane(pane) {
       + `<div id="m-mats"></div>`, true)
     + step(3, "알바·추가 생산", field("m-wage", "1인당 알바비", `<input id="m-wage" data-k="mWage" ${numIn(0)}>`, "만 골드")
       + `<label class="check"><input type="checkbox" id="m-sync" data-k="mSync" aria-describedby="m-sync-help"> 알바 수를 기계 대수에 맞추기</label>`
-      + field("m-workers", "알바 수", `<input id="m-workers" data-k="mWorkers" type="number" min="0" inputmode="numeric">`, "명")
+      + field("m-workers", "알바 수", `<input id="m-workers" data-k="mWorkers" type="number" min="0" step="1" inputmode="numeric" aria-describedby="m-sync-help">`, "명")
       + `<p class="muted notice" id="m-sync-help">켜면 기계 대수를 바꿀 때 알바 수도 같이 바뀝니다. 끄고 비워 두면 기술의 손 수만큼 셉니다.</p>`
       + `<label class="check"><input type="checkbox" id="m-nowage" data-k="mNoWage"> 맞품(알바비 0)</label>`
       + field("m-p1", "추가 생산 확률 합", `<input id="m-p1" data-k="mP1" type="number" min="0" value="0" inputmode="decimal">`, "%")
@@ -320,6 +320,12 @@ function makePane(pane) {
     if (e.target.id === "m-item") drawMats();
     if (e.target.id === "m-sync" && !e.target.checked) $("#m-workers").value = store.get("calc").mWorkers ?? ""; // 끄면 내가 넣었던 값으로
     calc();
+  });
+  pane.addEventListener("change", (e) => { // 칸을 떠날 때 계산에 쓴 정수(음수는 0, 소수는 내림)로 보이고 저장한다
+    const el = e.target;
+    if (el.readOnly || !/^(mM\d+|mWorkers)$/.test(el.dataset.k ?? "") || num(el.value) == null) return;
+    const n = String(Math.max(0, Math.floor(num(el.value))));
+    if (n !== el.value) { el.value = n; el.dispatchEvent(new Event("input", { bubbles: true })); }
   });
   calc();
 }
