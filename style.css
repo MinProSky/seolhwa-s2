@@ -241,3 +241,4 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
 .src-meta dd { margin:0; overflow-wrap:anywhere }
 .src-calc { scroll-margin-top:72px }
 .step[open] .st-sum { visibility:hidden }
+input[readonly] { background:#e8f1fb; color:#33506f; cursor:default }

@@ -64,8 +64,8 @@ export const ACCEL_STAGES = { 1: [5, 900], 2: [5, 900], 3: [6, 1080], 4: [7, 126
 // 품앗이 손 수: 기술 100마다 1손, 최대 10손 (S8 엑셀)
 export const hands = (skill) => (skill > 0 ? Math.min(10, Math.floor((skill - 1) / 100) + 1) : 0);
 
-// 공장 1회 손익(지금이양 님 엑셀 S8 방식): 알바비 = 손 수 × 1인당, 추가 생산은 기대값, 제조비 = 생산품 1개당 비용 × 기본 생산량
-export function makeProfit({ skill = 0, machines, price, matEach, feeEach = 0, wage = 0, extraPcts = [], minutes = 0, noWage = false }) {
+// 공장 1회 손익(지금이양 님 엑셀 S8 방식): 알바비 = 알바 수(비우면 손 수) × 1인당, 추가 생산은 기대값, 제조비 = 생산품 1개당 비용 × 기본 생산량
+export function makeProfit({ skill = 0, machines, price, matEach, feeEach = 0, wage = 0, extraPcts = [], minutes = 0, noWage = false, workers = null }) {
   const h = hands(skill);
   let count = 0, base = 0, pumasi = 0;
   for (const [out, n] of Object.entries(machines)) {
@@ -75,10 +75,11 @@ export function makeProfit({ skill = 0, machines, price, matEach, feeEach = 0, w
   const total = base + pumasi + extra;
   const revenue = total * price;
   const material = base * matEach; // 재료는 기본 생산량에만 든다
-  const wages = noWage ? 0 : h * wage;
+  const w = workers == null ? h : Math.max(0, Math.floor(workers));
+  const wages = noWage ? 0 : w * wage;
   const run = base * feeEach;
   const cost = material + wages + run, net = revenue - cost;
-  return { hands: h, machines: count, base, pumasi, extra, total, revenue, material, wages, run, cost, net,
+  return { hands: h, workers: w, machines: count, base, pumasi, extra, total, revenue, material, wages, run, cost, net,
     perHour: minutes > 0 ? net / minutes * 60 : null, onRevenue: revenue ? net / revenue : null, onCost: cost ? net / cost : null };
 }
 
