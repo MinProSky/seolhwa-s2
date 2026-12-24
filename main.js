@@ -272,11 +272,11 @@ function makePane(pane) {
     + step(2, "값(396개 기준)", field("m-price", "완성품", `<input id="m-price" data-k="mPrice" type="number" min="0" inputmode="numeric" placeholder="레시피 값">`, "만 골드")
       + `<div id="m-mats"></div>`, true)
     + step(3, "알바·추가 생산", field("m-wage", "1인당 알바비", `<input id="m-wage" data-k="mWage" ${numIn(0)}>`, "만 골드")
+      + `<label class="check"><input type="checkbox" id="m-nowage" data-k="mNoWage"> 맞품(알바비 0)</label>`
       + `<label class="check"><input type="checkbox" id="m-sync" data-k="mSync" aria-describedby="m-sync-help"> 알바 수를 기계 대수에 맞추기</label>`
       + field("m-workers", "알바 수", `<input id="m-workers" data-k="mWorkers" type="number" min="0" step="1" inputmode="numeric" aria-describedby="m-sync-help">`, "명")
-      + `<p class="muted notice" id="m-sync-help">켜면 기계 대수를 바꿀 때 알바 수도 같이 바뀝니다. 끄고 비워 두면 기술의 손 수만큼 셉니다.</p>`
-      + `<label class="check"><input type="checkbox" id="m-nowage" data-k="mNoWage"> 맞품(알바비 0)</label>`
-      + field("m-p1", "추가 생산 확률 합", `<input id="m-p1" data-k="mP1" type="number" min="0" value="0" inputmode="decimal">`, "%")
+      + `<p class="muted notice" id="m-sync-help">켜면 기계 대수대로 자동 입력됩니다. 끄고 비워 두면 내 기술의 손 수대로 알바비만 계산합니다.</p>`
+      + `<div class="step-sep"></div>` + field("m-p1", "추가 생산 확률 합", `<input id="m-p1" data-k="mP1" type="number" min="0" value="0" inputmode="decimal">`, "%")
       + `<p class="muted notice">의상·물뿌리개·조경의 제조+1 확률을 더해 넣습니다.</p>`)
     + `<section class="card" aria-live="polite"><div class="stat-grid">
       <div class="stat wide"><span>1회 생산량(기본+품앗이+추가)</span><b id="m-qty">—</b></div><div class="stat"><span>매출</span><b id="m-rev">—</b></div>
@@ -297,13 +297,13 @@ function makePane(pane) {
     const wk = $("#m-workers"), sync = $("#m-sync").checked;
     wk.readOnly = sync;
     if (sync) wk.value = Object.values(machines).reduce((s, n) => s + n, 0); // 저장값(mWorkers)은 그대로 두어 끄면 돌아온다
-    wk.placeholder = `기술로 ${rf.hands(v("#m-skill") ?? 0)}`;
+    wk.placeholder = `자동 ${rf.hands(v("#m-skill") ?? 0)}`;
     const matEach = Object.entries(r.inputs ?? {}).filter(([m]) => m !== "골드").reduce((s, [m, k]) => s + k * (num(pane.querySelector(`[data-k="mMat:${CSS.escape(m)}"]`)?.value) ?? 0) * MAN / rf.BULK, 0);
     const res = rf.makeProfit({ skill: v("#m-skill") ?? 0, machines, price: v("#m-price") != null ? v("#m-price") * MAN / rf.BULK : r.price ?? 0, matEach, feeEach: r.inputs?.["골드"] ?? 0,
       wage: (v("#m-wage") ?? 0) * MAN, noWage: $("#m-nowage").checked, workers: v("#m-workers"), extraPcts: [v("#m-p1") ?? 0], minutes: v("#m-min") ?? 0 });
     setNum("#m-net", gold(res.net), res.net < 0);
     $("#m-net-sub").textContent = res.perHour == null ? "제조 시간을 넣으면 시간당 순이익이 나옵니다" : `시간당 ${gold(res.perHour)}`;
-    $("#m-qty").textContent = `${fmt(res.base)}+${fmt(res.pumasi)}+${Math.round(res.extra * 100) / 100} = ${Math.round(res.total * 100) / 100}개 (${res.hands}손, 알바 ${res.workers}명)`;
+    $("#m-qty").textContent = `${fmt(res.base)}+${fmt(res.pumasi)}+${Math.round(res.extra * 100) / 100} = ${Math.round(res.total * 100) / 100}개 (${res.hands}손, ${$("#m-nowage").checked ? "맞품" : `알바 ${res.workers}명`})`;
     $("#m-rev").textContent = gold(res.revenue); $("#m-mat").textContent = gold(res.material); $("#m-wages").textContent = gold(res.wages);
     $("#m-run").textContent = gold(res.run); $("#m-cost").textContent = gold(res.cost); $("#m-roi").textContent = pct(res.onCost);
     const unit = res.total > 0 ? res.cost / res.total : null; // 알바비·제조비까지 넣은 원가

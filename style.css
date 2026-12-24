@@ -112,6 +112,7 @@ summary::marker { color:var(--blue) }
 .field :is(input,select,.seg) { flex:0 1 48%; margin:0 }
 .field select { flex:0 1 60% }
 .unit { color:var(--muted); font-size:.85rem }
+.field .unit { flex:0 0 3.6em } /* 단위 폭을 같게 해 입력칸 끝선을 맞춘다 */
 
 /* 입력과 선택 */
 .f { display:block; margin:12px 0 5px }
@@ -157,8 +158,9 @@ th[aria-sort=ascending] button::after { content:" ↑"; color:var(--blue) }
 tbody tr:nth-child(even) { background:var(--paper) }
 .target,#f-inputs .row { grid-template-columns:minmax(0,1fr) minmax(70px,26%) 46px; align-items:center; gap:8px; margin-top:8px }
 .target .btn,#f-inputs .btn { margin:0; font-size:1.25rem; padding:4px; height:46px }
-.check { display:flex; align-items:center; gap:6px; min-height:48px }
-.check input { width:20px; height:20px }
+.check { display:flex; align-items:center; gap:8px; min-height:48px; font-size:.92rem; cursor:pointer; touch-action:manipulation }
+.check input { width:20px; height:20px; margin:0; flex:none; cursor:pointer }
+.step-sep { border-top:1px solid var(--line); margin-top:10px; padding-top:6px }
 ul.tree { list-style:none; padding:0 }
 .tree > li::before { display:none }
 .tree ul { list-style:none; margin:0; padding-left:12px; border-left:1px solid var(--line) }
@@ -241,4 +243,4 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
 .src-meta dd { margin:0; overflow-wrap:anywhere }
 .src-calc { scroll-margin-top:72px }
 .step[open] .st-sum { visibility:hidden }
-input[readonly] { background:#e8f1fb; color:#33506f; cursor:default }
+input[readonly] { background:var(--wash); color:#2f4d6d; border-color:#6f8aa8; border-style:dashed; cursor:default }
