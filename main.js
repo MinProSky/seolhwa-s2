@@ -4,6 +4,7 @@ import { perRun, effectiveRecipes, machinesOf } from "./core/factory.js";
 import * as rem from "./core/reminders.js";
 import { createStore } from "./core/store.js";
 import * as rf from "./core/realfarm.js";
+import { upcoming } from "./core/events.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -58,6 +59,14 @@ function persist(root, section) {
   });
 }
 
+// 화면 안의 쪽 나누기 버튼(주소 #화면?쪽)
+let subFocus = null; // 쪽을 바꾼 뒤 키보드 초점을 그 버튼에 돌려준다
+const subtabs = (label, list, tab) => `<div class="subtabs" role="group" aria-label="${label}">${list.map(([k, n]) => `<button type="button" data-st="${k}" aria-pressed="${k === tab}">${n}</button>`).join("")}</div>`;
+function onSubtabs(screen) {
+  if (subFocus) { $(`.subtabs [data-st="${subFocus}"]`)?.focus(); subFocus = null; }
+  $(".subtabs").onclick = (e) => { const t = e.target.dataset.st; if (t && e.target.ariaPressed !== "true") { subFocus = t; location.hash = `#${screen}?${t}`; } };
+}
+
 const screens = {
   guide: { name: "공략", render: renderGuide },
   calc: { name: "계산", render: renderCalc },
@@ -81,20 +90,45 @@ async function withExcel(target, render) {
   if (target.isConnected) render();
 }
 
-function renderGuide(view) {
+const GUIDE_TABS = [["guide", "기본"], ["crops", "작물표"], ["events", "이벤트"]];
+function renderGuide(view, focus) {
+  const tab = GUIDE_TABS.some(([k]) => k === focus) ? focus : "guide";
+  view.innerHTML = subtabs("공략 쪽", GUIDE_TABS, tab) + `<div id="page"></div>`;
+  onSubtabs("guide");
+  ({ guide: guidePage, crops: cropsPage, events: eventsPage })[tab]($("#page"));
+}
+function guidePage(view) {
+  view.innerHTML = G.guide.map((g) => `<section class="card"><h3>${g.title}${badge(g.verified)}</h3><p>${g.body}</p></section>`).join("");
+}
+
+let eventTick;
+function eventsPage(view) {
+  const card = (e) => `<section class="card event"><h3>${esc(e.name)} <span class="badge ${e.state === "now" ? "official" : ""}">${e.left}</span></h3><p>${esc(e.period)}</p><p class="muted">${esc(e.note)}</p></section>`;
+  let last;
+  const draw = () => {
+    const { now, soon } = upcoming(G.events);
+    const html = (now.length ? `<h3 class="list-title">진행 중</h3>${now.map(card).join("")}` : "") + (soon.length ? `<h3 class="list-title">예정</h3>${soon.map(card).join("")}` : "")
+      || `<section class="card"><p>지금 확인된 일정이 없습니다.</p></section>`;
+    if (html !== last) view.innerHTML = last = html;
+  };
+  view.insertAdjacentHTML("afterend", `<p class="muted notice">${G.eventsChecked}에 공식 공지에서 확인한 일정입니다. 그 뒤에 나온 잔치는 게임 안 공지에서 확인하세요.</p>`);
+  draw();
+  eventTick = setInterval(draw, 1000); // 화면을 켜 둔 채 날이 바뀌어도 끝난 이벤트가 남지 않게
+}
+
+function cropsPage(view) {
   const st = store.get("guide");
   const favs = new Set(st.favs ?? []);
   const cats = ["전체", "★ 즐겨찾기", ...new Set(G.crops.map((c) => c.category))];
   let cat = cats.includes(st.cat) ? st.cat : "전체", q = st.q ?? "", sortKey = null;
-  view.innerHTML = G.guide.map((g) => `<section class="card"><h3>${g.title}${badge(g.verified)}</h3><p>${g.body}</p></section>`).join("")
-    + `<section class="card"><h3>작물표${badge("wiki")}</h3><p class="muted">${G.meta.note}</p>
+  view.innerHTML = `<section class="card"><h3>작물표${badge("wiki")}</h3><p class="muted">${G.meta.note}</p>
       <div class="chips" id="cats">${cats.map((c) => `<button aria-pressed="${c === cat}">${c}</button>`).join("")}</div>
       <input id="q" type="search" placeholder="작물 이름 검색" aria-label="작물 이름 검색" value="${esc(q)}">
       <div class="table-wrap"><table><thead><tr><th>★</th>
       ${[["name","작물"],["seedMin","재배 시간"],["seedlingMin","모종"],["priceHigh","상급가"],["priceTop","특급가"]].map(([k, t]) => `<th data-k="${k}"><button type="button" class="sort">${t}</button></th>`).join("")}<th>심는 때</th><th>적정 온도</th>
       </tr></thead><tbody id="rows"></tbody></table></div></section>`
     + `<section class="card"><h3>나무 심는 달${badge("unverified")}</h3><div class="table-wrap"><table><thead><tr><th>달</th><th>심는 나무</th></tr></thead><tbody id="trees"></tbody></table></div></section>`
-    + resetBtn("공략 화면 초기화(즐겨찾기·검색)");
+    + resetBtn("작물표 초기화(즐겨찾기·검색)");
   const trees = $("#trees");
   const showTrees = () => withExcel(trees, () => {
     trees.innerHTML = `${Object.entries(G.treeMonths).map(([m, list]) => `<tr><td>${m}월</td><td class="wrap">${list.map(esc).join(", ")}</td></tr>`).join("")}`;
@@ -120,7 +154,7 @@ function renderGuide(view) {
   $("#rows").onclick = (e) => { const n = e.target.dataset.fav; if (!n) return; favs.has(n) ? favs.delete(n) : favs.add(n); save(); draw(); };
   const heads = view.querySelectorAll("th[data-k]");
   heads.forEach((th) => (th.querySelector("button").onclick = () => { sortKey = th.dataset.k; heads.forEach((h) => h.toggleAttribute("aria-sort", false)); th.setAttribute("aria-sort", "ascending"); draw(); }));
-  onReset("guide", () => renderGuide(view), "공략 화면");
+  onReset("guide", () => cropsPage(view), "작물표");
   draw();
 }
 
@@ -718,7 +752,7 @@ function renderAlarms(view) {
 // ---------- 출처 ----------
 // 원작자·출처는 이 탭에만 모은다(화면 곳곳에 적지 않음)
 const EXCEL = "원작: 레알팜 카페 지금이양 님의 엑셀 계산기, 사용자 제공";
-const CALC_NAMES = { tamjak: "탐작", make: "공장 1회 손익", enhance: "강화", bodda: "보따 증식", goot: "고옷 도박", costume: "의상", craft: "제작 계획", recipes: "레시피 책 기본값", guide: "공략·작물표" };
+const CALC_NAMES = { tamjak: "탐작", make: "공장 1회 손익", enhance: "강화", bodda: "보따 증식", goot: "고옷 도박", costume: "의상", craft: "제작 계획", recipes: "레시피 책 기본값", guide: "공략·작물표", events: "이벤트" };
 const SRC_TABS = [["calc", "계산기별"], ["all", "자료별"], ["about", "앱 정보"]];
 function sourceItem(k) {
   const s = G.sources[k];
@@ -726,7 +760,6 @@ function sourceItem(k) {
   return `<li class="src-item" id="src-all-${k}" tabindex="-1"><b>${k}</b> ${link}
     <dl class="src-meta"><dt>작성자</dt><dd>${esc(s.author)}</dd><dt>글 날짜</dt><dd>${esc(s.date ?? "모름")}</dd><dt>확인한 날</dt><dd>${esc(s.checked ?? "직접 열지 않음")}</dd><dt>라이선스</dt><dd>${esc(s.license)}</dd><dt>바꾼 것</dt><dd>${esc(s.changed)}</dd></dl></li>`;
 }
-let subFocus = null; // 쪽을 바꾼 뒤 키보드 초점을 그 버튼에 돌려준다
 function renderSources(view, focus) {
   const tab = SRC_TABS.some(([k]) => k === focus) ? focus : focus?.startsWith("all-") ? "all" : "calc";
   const body = {
@@ -744,9 +777,8 @@ function renderSources(view, focus) {
       <section class="card"><h3>모든 저장값 지우기</h3><p class="muted notice">공략 즐겨찾기, 계산·제작 입력값, 레시피 책, 알림을 모두 지우고 처음 상태로 돌립니다.</p>
       <button class="btn danger" id="reset-all" type="button">전체 초기화</button></section>`,
   }[tab];
-  view.innerHTML = `<div class="subtabs" role="group" aria-label="출처 쪽">${SRC_TABS.map(([k, n]) => `<button type="button" data-st="${k}" aria-pressed="${k === tab}">${n}</button>`).join("")}</div>` + body();
-  if (subFocus) { $(`.subtabs [data-st="${subFocus}"]`)?.focus(); subFocus = null; }
-  $(".subtabs").onclick = (e) => { const t = e.target.dataset.st; if (t) { subFocus = t; location.hash = `#sources?${t}`; } };
+  view.innerHTML = subtabs("출처 쪽", SRC_TABS, tab) + body();
+  onSubtabs("sources");
   const all = $("#reset-all");
   if (all) all.onclick = async () => {
     if (!(await confirmBox("전체 초기화", "모든 화면의 입력값, 레시피 책, 알림을 지울까요? 되돌릴 수 없습니다."))) return;
@@ -768,10 +800,10 @@ function route() {
   $("#back").hidden = !sub; $(".brand-wrap").hidden = !!sub;
   document.title = sub ? `${sub[1]} · 설화봇` : "설화봇";
   treeObserver?.disconnect();
-  clearInterval(alarmTick);
+  clearInterval(alarmTick); clearInterval(eventTick);
   const old = $("#view"), view = old.cloneNode(false); // 이전 화면의 이벤트를 남기지 않게 새 칸으로 바꾼다
   old.replaceWith(view);
-  $(".hero").hidden = !(id === "guide" || (id === "calc" && !sub));
+  $(".hero").hidden = !((id === "guide" && (!focus || focus === "guide")) || (id === "calc" && !sub));
   screens[id].render(view, focus);
   const target = focus && document.getElementById(`src-${focus}`);
   if (target) { target.scrollIntoView({ block: "start" }); target.focus(); } else scrollTo(0, 0);

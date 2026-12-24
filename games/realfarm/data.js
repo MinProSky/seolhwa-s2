@@ -100,8 +100,18 @@ export const guide = [
     body: "품앗이는 하루 5번이고 밤 0시에 다시 채워집니다. 일일 퀘스트는 받은 때로부터 24시간마다 새로 나오고, 점검이 있으면 그만큼 늦어집니다. 도전 퀘스트는 6시간마다 3개씩 나오는데, 3개가 다 차 있으면 새로 나오지 않습니다. 알림 화면에 등록해 두면 놓치지 않습니다." },
   { title: "두레(길드)", verified: "wiki", source: "S4",
     body: "두레를 만들려면 Lv 40 이상, 기본농장 달인 작물 10종 이상, 품앗이 포인트 7000 이상이 필요합니다. 두레 연구소 채종포에서 10세대까지 육종하면 찰벼, 흑미벼, 모시풀, 목화, 닥나무 모종을 얻습니다." },
-  { title: "이벤트", verified: "official", source: "S1",
-    body: "이벤트는 '잔치'라는 이름으로 돌아가며 열립니다(빙고, 선물공방 등). 정확한 일정은 게임 안 공지를 확인하고, 알림 화면에 직접 등록하세요." },
+];
+
+// 이벤트 달력. 공식 공지로 확인한 일정만 넣는다. end는 끝난 바로 그 시각(23:59까지면 다음 날 0시), 시각은 한국 시간.
+// 새 일정은 공식 라운지 '공지사항'과 '잔치 소식'에서 확인해 넣고 eventsChecked도 바꾼다.
+export const eventsChecked = "2026년 12월 24일";
+export const events = [
+  { name: "뚝딱뚝딱 선물공방 잔치", start: "2026-12-17T11:00+09:00", end: "2026-12-31T00:00+09:00", period: "12월 17일(목) 점검 뒤 ~ 12월 30일(수) 23:59",
+    note: "10레벨부터. 포장 리본을 모아 우리집이나 캠핑카의 잔치마당에서 합니다.", source: "S19" },
+  { name: "레알쿠폰 감사 이벤트", start: "2026-10-01T00:00+09:00", end: "2027-01-01T00:00+09:00", period: "10월 1일(목) ~ 12월 31일(목)",
+    note: "기간 안에 결제한 금액이 5,000원이면 쿠폰 1장, 30,000원이면 2장을 더 줍니다.", source: "S21" },
+  { name: "선물공방 재료가 사라지는 날", start: "2027-01-14T00:00+09:00", end: "2027-01-15T00:00+09:00", oneDay: true, period: "2027년 1월 14일(목)",
+    note: "포장 리본, 산타별, 선물상자가 사라집니다. 그 전에 교환하세요.", source: "S19" },
 ];
 
 // 출처. 값마다 source에 이 기호를 남긴다(여러 개면 ·). author·date(글 날짜)·checked(우리가 확인한 날)·license·changed(우리가 바꾼 것)
@@ -124,8 +134,9 @@ export const sources = {
   S15: { name: "ken8990 블로그 레알팜 제조 수익 계산기", author: "ken8990(블로그)", date: "2018-05-09(2021-10-30 고침)", checked: C, url: "https://ken8990.blogspot.com/2018/05/blog-post_9.html", license: "표기 없음", changed: "레시피 19개 중 이름이 확인된 12개의 재료 수와 가동비, 계산 순서만 참고(코드·글·화면은 가져오지 않음)", kind: "calculator" },
   S17: { name: "Farmformation 강화 도우미·제조 수익", author: "Farmformation(ba4sung, 깃허브)", date: "2026-08-06(마지막 커밋)", checked: C, url: "https://ba4sung.github.io/", license: "© Farmformation, 라이선스 파일 없음(코드 재사용 안 함)", changed: "강화 단계별 성공률 표와 계산 방식만 참고", kind: "calculator" },
   S18: { name: "분충 님 의상시뮬레이션(S8 엑셀의 「의상 시뮬레이션」 시트가 출처로 적음)", author: "분충 님", date: null, checked: null, url: null, license: "표기 없음", changed: "S8 엑셀을 거쳐 의상별 체력·기술, 강화·옵션·세트 표와 계산 방식만 참고해 우리 코드로 새로 만듦. 원본은 우리가 직접 보지 못함", kind: "calculator" },
-  S19: { name: "공식 라운지 「12/17(목) 정기점검 및 클라이언트 패치 안내」", author: "네오게임즈(GM금동이)", date: "2026-12-16", checked: C2, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/8590850", license: "저작권 개발사", changed: "초기화 시각만 우리 말로 요약", kind: "official" },
+  S19: { name: "공식 라운지 「12/17(목) 정기점검 및 클라이언트 패치 안내」", author: "네오게임즈(GM금동이)", date: "2026-12-16", checked: C2, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/8590850", license: "저작권 개발사", changed: "초기화 시각과 잔치 기간만 우리 말로 요약", kind: "official" },
   S20: { name: "공식 라운지 「광산 FAQ」", author: "네오게임즈(GM금동이)", date: "2026-12-16", checked: C2, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/8590851", license: "저작권 개발사", changed: "초기화 시각만 우리 말로 요약", kind: "official" },
+  S21: { name: "공식 라운지 「개발자노트 | 새로운 레알쿠폰 이벤트와 콘텐츠를 준비하고 있습니다!」", author: "네오게임즈(GM금동이)", date: "2026-10-02", checked: C2, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/8275649", license: "저작권 개발사", changed: "이벤트 기간과 조건만 우리 말로 요약", kind: "official" },
 };
 
 // 데이터 라이선스(앱 정보 화면에 보임)
@@ -165,4 +176,4 @@ export const reminderPresets = [
 ];
 
 // 엑셀 계산기의 상수(입자가속기 단계표, 고옷 기대 개수, 보따 공식)는 core/realfarm.js에 있고 출처는 calcSources를 따른다.
-export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15", guide: "S1·S2·S3·S4·S8·S19·S20", enhance: "S17", costume: "S8·S18", recipes: "S15·S17·S7" };
+export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15", guide: "S1·S2·S3·S4·S8·S19·S20", events: "S19·S21", enhance: "S17", costume: "S8·S18", recipes: "S15·S17·S7" };

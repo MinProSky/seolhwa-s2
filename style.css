@@ -81,6 +81,9 @@ h4,legend { font-size:1rem; color:var(--blue); font-weight:700 }
 /* 계산기 목록과 단계 */
 .card:has(> .calc-list) { background:none; box-shadow:none; border:none; padding:0 }
 .list-title { margin:0 4px 14px }
+.card + .list-title { margin-top:26px }
+.event h3 { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.event .badge { margin:0; flex:none }
 .ci-text b { width:100% }
 .calc-list { list-style:none; padding-block:0 }
 .calc-list li + li { border-top:1px solid #e7eff7 }
