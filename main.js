@@ -5,6 +5,7 @@ import * as rem from "./core/reminders.js";
 import { createStore } from "./core/store.js";
 import * as rf from "./core/realfarm.js";
 import { upcoming } from "./core/events.js";
+import { cleanLog, priceItems, sparkPoints } from "./core/prices.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -90,12 +91,12 @@ async function withExcel(target, render) {
   if (target.isConnected) render();
 }
 
-const GUIDE_TABS = [["guide", "기본"], ["crops", "작물표"], ["events", "이벤트"]];
+const GUIDE_TABS = [["guide", "기본"], ["crops", "작물표"], ["events", "이벤트"], ["prices", "시세"]];
 function renderGuide(view, focus) {
   const tab = GUIDE_TABS.some(([k]) => k === focus) ? focus : "guide";
   view.innerHTML = subtabs("공략 쪽", GUIDE_TABS, tab) + `<div id="page"></div>`;
   onSubtabs("guide");
-  ({ guide: guidePage, crops: cropsPage, events: eventsPage })[tab]($("#page"));
+  ({ guide: guidePage, crops: cropsPage, events: eventsPage, prices: pricesPage })[tab]($("#page"));
 }
 function guidePage(view) {
   view.innerHTML = G.guide.map((g) => `<section class="card"><h3>${g.title}${badge(g.verified)}</h3><p>${g.body}</p></section>`).join("");
@@ -114,6 +115,49 @@ function eventsPage(view) {
   view.insertAdjacentHTML("afterend", `<p class="muted notice">${G.eventsChecked}에 공식 공지에서 확인한 일정입니다. 그 뒤에 나온 잔치는 게임 안 공지에서 확인하세요.</p>`);
   draw();
   eventTick = setInterval(draw, 1000); // 화면을 켜 둔 채 날이 바뀌어도 끝난 이벤트가 남지 않게
+}
+
+// 시세 기록: 내가 본 값을 적어 두고 앞 기록과 견준다
+function pricesPage(view) {
+  const log = () => cleanLog(store.get("prices").log);
+  const save = (l, done) => toast(store.set("prices", { log: l }) ? done : "이 기기에 저장하지 못했습니다. 창을 닫으면 사라집니다.");
+  view.innerHTML = `<form class="card" id="p-form"><h3>시세 적기</h3>
+      <label class="f" for="p-name">품목</label><input id="p-name" list="p-list" maxlength="40" autocomplete="off" required placeholder="예: 수박"><datalist id="p-list"></datalist>
+      <label class="f" for="p-price">값(골드)</label><input id="p-price" type="number" min="0.01" step="0.01" inputmode="decimal" required aria-describedby="p-help">
+      <p class="muted notice" id="p-help">한 품목은 늘 같은 기준(1개 값이나 묶음 값)으로 적어야 변화가 맞습니다. 이 기기에만 저장됩니다.</p>
+      <button class="btn" type="submit">적기</button></form><div id="p-items"></div>` + resetBtn("시세 기록 모두 지우기");
+  const spark = (rows) => {
+    const pts = sparkPoints(rows, 88, 28), [x, y] = pts.at(-1);
+    return `<svg class="spark" viewBox="-5 -5 98 38" aria-hidden="true"><polyline points="${pts.join(" ")}"/><circle cx="${x}" cy="${y}" r="4"/></svg>`;
+  };
+  const change = (i) => (i.diff == null ? "첫 기록" : i.diff === 0 ? "앞 기록과 같음" : `앞 기록보다 ${i.diff > 0 ? "▲" : "▼"} ${price(Math.abs(i.diff))} (${i.diff > 0 ? "+" : "−"}${pct(Math.abs(i.rate))})`);
+  const price = (n) => n.toLocaleString("ko-KR", { maximumFractionDigits: 2 });
+  const draw = () => {
+    const items = priceItems(log()), open = new Set([...view.querySelectorAll("#p-items details[open]")].map((d) => d.dataset.name));
+    $("#p-list").innerHTML = [...new Set([...items.map((i) => i.name), ...G.crops.map((c) => c.name)])].map((n) => `<option value="${esc(n)}">`).join("");
+    $("#p-items").innerHTML = items.map((i) => `<section class="card price"><div class="price-top"><div><h3>${esc(i.name)}</h3><b class="big">${price(i.price)} 골드</b></div>${i.rows.length > 1 ? spark(i.rows) : ""}</div>
+        <p>${change(i)}</p>
+        <details data-name="${esc(i.name)}"${open.has(i.name) ? " open" : ""}><summary>기록 ${i.rows.length}개</summary><ul class="price-log">${[...i.rows].reverse().map((r) =>
+          `<li><span>${hm(new Date(r[2]))}</span><b>${price(r[1])}</b><button class="btn ghost del" type="button" data-n="${esc(i.name)}" data-p="${r[1]}" data-t="${r[2]}" aria-label="${esc(i.name)} ${hm(new Date(r[2]))} ${price(r[1])} 골드 기록 지우기">지우기</button></li>`).join("")}</ul></details></section>`).join("")
+      || `<section class="card"><p class="muted">적은 시세가 없습니다. 위에 품목과 값을 적으면 여기에 변화가 보입니다.</p></section>`;
+  };
+  $("#p-form").onsubmit = (e) => {
+    e.preventDefault();
+    const name = $("#p-name").value.trim(), p = Math.round((num($("#p-price").value) ?? 0) * 100) / 100; // 화면에 보이는 소수 둘째 자리까지
+    if (!name || !(p > 0)) return toast("품목과 0보다 큰 값을 넣어 주세요");
+    save([...log(), [name, p, Date.now()]], `${name} 시세를 적었습니다`);
+    $("#p-price").value = ""; draw();
+  };
+  $("#p-items").onclick = (e) => {
+    const { n, p, t } = e.target.dataset;
+    if (!t) return;
+    const l = log(), k = l.findIndex((r) => r[0] === n && r[1] === Number(p) && r[2] === Number(t));
+    if (k >= 0) { l.splice(k, 1); save(l, "기록을 지웠습니다"); }
+    draw();
+    ([...view.querySelectorAll("#p-items details")].find((d) => d.dataset.name === n)?.querySelector("summary") ?? $("#p-name")).focus(); // 지운 뒤에도 키보드 위치를 잃지 않게
+  };
+  onReset("prices", () => pricesPage(view), "시세 기록");
+  draw();
 }
 
 function cropsPage(view) {
@@ -769,12 +813,12 @@ function renderSources(view, focus) {
     all: () => `<section class="card"><ul class="plain src-list">${Object.keys(G.sources).map(sourceItem).join("")}</ul>
       <p class="muted notice">아이디어만 본 공개 계산기(코드는 가져오지 않음): Stardew Profits, MineCalc, MatCraft, FactorioLab, Craft Calc(MIT), Factorio Calculator(Apache-2.0), ResourceCalculator(GPL-3.0), Hay Day 계산기 2종(라이선스 없음).</p></section>`,
     about: () => `<section class="card"><h3>설화봇</h3><p>레알팜 이용자를 위한 <b>비공식 팬 도구</b>입니다. 개발사 네오게임즈와 관계가 없고, 게임 그림·로고는 쓰지 않습니다. 광고와 유료 기능은 없습니다.</p>
-      <p class="muted notice">입력한 값·레시피·알림은 이 기기의 브라우저에만 저장되고 밖으로 나가지 않습니다. '확인 필요'는 우리가 게임에서 확인하지 못한 값, '사용자 입력'은 직접 넣은 값입니다.</p></section>
+      <p class="muted notice">입력한 값·시세 기록·레시피·알림은 이 기기의 브라우저에만 저장되고 밖으로 나가지 않습니다. '확인 필요'는 우리가 게임에서 확인하지 못한 값, '사용자 입력'은 직접 넣은 값입니다.</p></section>
       <section class="card"><h3>라이선스</h3><ul class="plain">
       <li><b>앱 코드</b>: MIT 라이선스, © 2026 MinProSky</li>
       <li><b>데이터</b>: 커뮤니티 위키에서 가져온 수치와 그것을 바꾼 부분은 <a href="${G.dataLicense.url}" target="_blank" rel="noopener">${G.dataLicense.name}</a>로 공개합니다(원 저작자: 각 위키 기여자). ${esc(G.dataLicense.note)}</li>
       <li><b>설화 그림</b>(사용자 그림): 모든 권리 보유, 이 앱 안에서만 사용합니다.</li></ul></section>
-      <section class="card"><h3>모든 저장값 지우기</h3><p class="muted notice">공략 즐겨찾기, 계산·제작 입력값, 레시피 책, 알림을 모두 지우고 처음 상태로 돌립니다.</p>
+      <section class="card"><h3>모든 저장값 지우기</h3><p class="muted notice">공략 즐겨찾기, 시세 기록, 계산·제작 입력값, 레시피 책, 알림을 모두 지우고 처음 상태로 돌립니다.</p>
       <button class="btn danger" id="reset-all" type="button">전체 초기화</button></section>`,
   }[tab];
   view.innerHTML = subtabs("출처 쪽", SRC_TABS, tab) + body();

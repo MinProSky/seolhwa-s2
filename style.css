@@ -84,6 +84,16 @@ h4,legend { font-size:1rem; color:var(--blue); font-weight:700 }
 .card + .list-title { margin-top:26px }
 .event h3 { display:flex; align-items:center; justify-content:space-between; gap:8px }
 .event .badge { margin:0; flex:none }
+.price-top { display:flex; align-items:center; justify-content:space-between; gap:12px }
+.price-top h3 { margin:0; overflow-wrap:anywhere }
+.price .big { margin:2px 0 0 }
+.spark { flex:none; width:98px; height:38px }
+.spark polyline { fill:none; stroke:var(--blue); stroke-width:2; stroke-linejoin:round; stroke-linecap:round }
+.spark circle { fill:var(--blue); stroke:white; stroke-width:2 }
+.price-log { list-style:none; margin:0; padding:0 4px 0 0; max-height:320px; overflow-y:auto }
+.price-log li { display:flex; align-items:center; gap:10px; min-height:52px; border-top:1px solid var(--line); font-size:.92rem }
+.price-log span { flex:1; color:var(--muted) }
+.price-log .btn { margin:0 }
 .ci-text b { width:100% }
 .calc-list { list-style:none; padding-block:0 }
 .calc-list li + li { border-top:1px solid #e7eff7 }
@@ -131,7 +141,7 @@ textarea { min-height:96px; resize:vertical }
 .btn,.chips button,.seg button,.subtabs button,.pane-link {
   padding:7px 12px; background:white; border:1px solid #9ab4cd; font-size:.9rem; font-weight:600;
 }
-.btn { width:100%; margin-top:12px; font-size:1rem }
+.btn { width:100%; margin-top:12px; font-size:1rem; justify-content:center }
 .chips,.seg,.subtabs { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 }
 .chips button { border-radius:24px }
 .seg,.subtabs { background:#eaf3fd; border-radius:14px; padding:4px; gap:4px }
