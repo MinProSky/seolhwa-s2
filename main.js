@@ -11,7 +11,7 @@ const fmt = (n) => (n == null || Number.isNaN(n) ? "—" : Math.round(n).toLocal
 const hm = (d) => d.toLocaleString("ko-KR", { month: "numeric", day: "numeric", weekday: "short", hour: "numeric", minute: "2-digit" });
 const dur = (m) => (m == null ? "—" : m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${Math.round(m % 60)}분` : ""}` : `${Math.round(m)}분`);
 const num = (v) => (v === "" || v == null || Number.isNaN(Number(v)) ? null : Number(v));
-const BADGE = { official: "공식 확인", wiki: "위키(미확인)", unverified: "미확인", mine: "사용자 입력" };
+const BADGE = { official: "공식 확인", wiki: "위키(확인 필요)", unverified: "확인 필요", mine: "사용자 입력" };
 const badge = (v) => `<span class="badge ${v}">${BADGE[v]}</span>`;
 const toast = (msg) => { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2500); };
 const nowLocal = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -87,11 +87,11 @@ function renderGuide(view) {
   const cats = ["전체", "★ 즐겨찾기", ...new Set(G.crops.map((c) => c.category))];
   let cat = cats.includes(st.cat) ? st.cat : "전체", q = st.q ?? "", sortKey = null;
   view.innerHTML = G.guide.map((g) => `<section class="card"><h3>${g.title}${badge(g.verified)}</h3><p>${g.body}</p></section>`).join("")
-    + `<section class="card"><h3>작물표${badge("wiki")}</h3><p class="muted">${G.meta.note} 2020년 무렵 위키 값입니다.</p>
+    + `<section class="card"><h3>작물표${badge("wiki")}</h3><p class="muted">${G.meta.note}</p>
       <div class="chips" id="cats">${cats.map((c) => `<button aria-pressed="${c === cat}">${c}</button>`).join("")}</div>
       <input id="q" type="search" placeholder="작물 이름 검색" aria-label="작물 이름 검색" value="${esc(q)}">
       <div class="table-wrap"><table><thead><tr><th>★</th>
-      ${[["name","작물"],["seedMin","씨앗"],["seedlingMin","모종"],["priceHigh","상급가"],["priceTop","특급가"]].map(([k, t]) => `<th data-k="${k}"><button type="button" class="sort">${t}</button></th>`).join("")}<th>노지 시기</th><th>적정 온도</th>
+      ${[["name","작물"],["seedMin","재배 시간"],["seedlingMin","모종"],["priceHigh","상급가"],["priceTop","특급가"]].map(([k, t]) => `<th data-k="${k}"><button type="button" class="sort">${t}</button></th>`).join("")}<th>심는 때</th><th>적정 온도</th>
       </tr></thead><tbody id="rows"></tbody></table></div></section>`
     + `<section class="card"><h3>나무 심는 달${badge("unverified")}</h3><div class="table-wrap"><table><thead><tr><th>달</th><th>심는 나무</th></tr></thead><tbody id="trees"></tbody></table></div></section>`
     + resetBtn("공략 화면 초기화(즐겨찾기·검색)");
@@ -111,8 +111,8 @@ function renderGuide(view) {
   const save = () => store.set("guide", { favs: [...favs], cat, q });
   const draw = () => {
     let list = G.crops.filter((c) => (cat === "전체" || (cat === "★ 즐겨찾기" ? favs.has(c.name) : c.category === cat)) && c.name.includes(q));
-    if (sortKey) list = [...list].sort((a, b) => (a[sortKey] ?? Infinity) > (b[sortKey] ?? Infinity) ? 1 : -1);
-    $("#rows").innerHTML = list.map((c) => `<tr><td><button class="fav" type="button" data-fav="${esc(c.name)}" aria-pressed="${favs.has(c.name)}" aria-label="${esc(c.name)} 즐겨찾기">★</button></td><td>${c.name}</td><td>${dur(c.seedMin)}</td><td>${dur(c.seedlingMin)}</td><td>${fmt(c.priceHigh)}</td><td>${fmt(c.priceTop)}</td><td>${c.season}</td><td>${c.temp}</td></tr>`).join("")
+    if (sortKey) list = [...list].sort((a, b) => (a[sortKey] == null) - (b[sortKey] == null) || (sortKey === "name" ? a.name.localeCompare(b.name, "ko") : a[sortKey] - b[sortKey]));
+    $("#rows").innerHTML = list.map((c) => `<tr><td><button class="fav" type="button" data-fav="${esc(c.name)}" aria-pressed="${favs.has(c.name)}" aria-label="${esc(c.name)} 즐겨찾기">★</button></td><td>${c.name}${c.by ? ` <small class="muted">${c.by}</small>` : ""}</td><td>${dur(c.seedMin)}</td><td>${dur(c.seedlingMin)}</td><td>${fmt(c.priceHigh)}</td><td>${fmt(c.priceTop)}</td><td>${c.season}</td><td>${c.temp}</td></tr>`).join("")
       || `<tr><td colspan="8" class="muted">${cat === "★ 즐겨찾기" ? "★를 눌러 즐겨찾기를 만드세요." : "맞는 작물이 없습니다."}</td></tr>`;
   };
   $("#cats").onclick = (e) => { if (e.target.tagName !== "BUTTON") return; cat = e.target.textContent; $("#cats").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b === e.target)); save(); draw(); };
@@ -380,7 +380,7 @@ function gootPane(pane) {
   pane.innerHTML = hero("g-val", "레알 1개의 가치")
     + step(1, "튼튼 의상 값", items.map(([k, n]) => field(`g-${k}`, n, `<input id="g-${k}" type="number" min="0" step="0.1" inputmode="decimal" data-k="g-${k}" value="${["sun", "shirt", "pants"].includes(k) ? 70 : 10}">`, "억")).join(""), true)
     + step(2, "고옷 값", field("g-goot", "고옷 1개", `<input id="g-goot" data-k="g-goot" type="number" min="0" step="0.01" value="0.75" inputmode="decimal">`, "억"), true)
-    + `<section class="card"><p class="muted notice">레알 ${fmt(rf.GOOT.reals)}개를 쓸 때 튼튼 의상이 썬·셔츠·바지 ${rf.GOOT.expect.sun}개씩, 헬 ${rf.GOOT.expect.helm}개, 슛·쫄 ${rf.GOOT.expect.shoes}개씩 나오고 고옷 ${fmt(rf.GOOT.gootUsed)}개가 든다고 보고 계산합니다(미확인).</p></section>`;
+    + `<section class="card"><p class="muted notice">레알 ${fmt(rf.GOOT.reals)}개를 쓸 때 튼튼 의상이 썬·셔츠·바지 ${rf.GOOT.expect.sun}개씩, 헬 ${rf.GOOT.expect.helm}개, 슛·쫄 ${rf.GOOT.expect.shoes}개씩 나오고 고옷 ${fmt(rf.GOOT.gootUsed)}개가 든다고 보고 계산합니다(확인 필요).</p></section>`;
   persist(pane, "calc");
   const calc = () => {
     const prices = Object.fromEntries(items.map(([k]) => [k, num(pane.querySelector(`[data-k="g-${k}"]`).value) ?? 0]));
@@ -548,7 +548,7 @@ function renderCraft(view) {
   const save = () => store.patch("craft", { targets, facilities, stock, buy: [...buy] });
   view.innerHTML = `<section class="card"><h3>제작 계획</h3><p class="muted pane-desc">여러 단계 재료를 모으려면 무엇을 얼마나 구해야 하는지, 공장 시간표와 끝나는 시각을 봅니다. 손익은 계산하지 않습니다.</p></section>
     <section class="card"><h3>만들 것</h3><div id="c-targets"></div><button class="btn ghost" id="c-add" type="button">+ 만들 것 추가</button></section>
-    <section class="card"><h3>공장 설정</h3><p class="muted notice">건물당 칸(기본 5, 레알 업그레이드 최대 10)은 재료를 쓰고, 품앗이·고양이로 늘어난 개수는 재료 없이 더 나옵니다(위키 규칙, 미확인). 계획은 확실한 개수로 세우고 고양이는 범위로만 보여 줍니다. 그래서 공장 1회 손익의 예상 개수(내 기술·확률 반영)와 다를 수 있습니다.</p><div id="c-fac"></div></section>
+    <section class="card"><h3>공장 설정</h3><p class="muted notice">건물당 칸(기본 5, 레알 업그레이드 최대 10)은 재료를 쓰고, 품앗이·고양이로 늘어난 개수는 재료 없이 더 나옵니다(위키 규칙, 확인 필요). 계획은 확실한 개수로 세우고 고양이는 범위로만 보여 줍니다. 그래서 공장 1회 손익의 예상 개수(내 기술·확률 반영)와 다를 수 있습니다.</p><div id="c-fac"></div></section>
     <section class="card"><h3>창고 보유량</h3><p class="muted notice">가진 만큼 빼고 계산합니다. 중간 재료를 사서 쓸 거면 '사서 씀'을 켜세요.</p><div id="c-stock"></div></section>
     <section class="card" aria-live="polite"><h3>결과</h3><div id="c-out"></div></section>` + resetBtn("제작 화면 초기화");
   const drawTargets = () => {
@@ -730,13 +730,13 @@ let subFocus = null; // 쪽을 바꾼 뒤 키보드 초점을 그 버튼에 돌�
 function renderSources(view, focus) {
   const tab = SRC_TABS.some(([k]) => k === focus) ? focus : focus?.startsWith("all-") ? "all" : "calc";
   const body = {
-    calc: () => `<p class="muted notice">공식과 게임 수치(사실)만 참고해 우리 코드로 새로 만들었습니다. 남의 코드·화면·글은 가져오지 않았고, 엑셀 원본 파일은 공개하지 않습니다. 값은 모두 미확인입니다.</p>`
+    calc: () => `<p class="muted notice">공식과 게임 수치(사실)만 참고해 우리 코드로 새로 만들었습니다. 남의 코드·화면·글은 가져오지 않았고, 엑셀 원본 파일은 공개하지 않습니다. 값은 모두 확인 필요입니다.</p>`
       + Object.entries(CALC_NAMES).map(([k, n]) => `<section class="card src-calc" id="src-${k}" tabindex="-1"><h3>${n}</h3>
         ${keysOf(G.calcSources[k]).some((x) => ["S8", "S9", "S10"].includes(x)) ? `<p class="notice">[${EXCEL}]</p>` : ""}${k === "costume" ? `<p class="muted notice">원래 엑셀은 상의 향추체를 검사할 때 모자 칸을 보는 실수가 있어, 이 앱은 상의 칸을 봅니다.</p>` : ""}<ul class="src-links">${keysOf(G.calcSources[k]).map((x) => `<li><a href="#sources?all-${x}"><b>${x}</b><span>${esc(G.sources[x].name)} · ${esc(G.sources[x].author)}</span></a></li>`).join("")}</ul></section>`).join(""),
     all: () => `<section class="card"><ul class="plain src-list">${Object.keys(G.sources).map(sourceItem).join("")}</ul>
       <p class="muted notice">아이디어만 본 공개 계산기(코드는 가져오지 않음): Stardew Profits, MineCalc, MatCraft, FactorioLab, Craft Calc(MIT), Factorio Calculator(Apache-2.0), ResourceCalculator(GPL-3.0), Hay Day 계산기 2종(라이선스 없음).</p></section>`,
     about: () => `<section class="card"><h3>설화봇</h3><p>레알팜 이용자를 위한 <b>비공식 팬 도구</b>입니다. 개발사 네오게임즈와 관계가 없고, 게임 그림·로고는 쓰지 않습니다. 광고와 유료 기능은 없습니다.</p>
-      <p class="muted notice">입력한 값·레시피·알림은 이 기기의 브라우저에만 저장되고 밖으로 나가지 않습니다. '미확인'은 우리가 게임에서 확인하지 못한 값, '사용자 입력'은 직접 넣은 값입니다.</p></section>
+      <p class="muted notice">입력한 값·레시피·알림은 이 기기의 브라우저에만 저장되고 밖으로 나가지 않습니다. '확인 필요'는 우리가 게임에서 확인하지 못한 값, '사용자 입력'은 직접 넣은 값입니다.</p></section>
       <section class="card"><h3>라이선스</h3><ul class="plain">
       <li><b>앱 코드</b>: MIT 라이선스, © 2026 MinProSky</li>
       <li><b>데이터</b>: 커뮤니티 위키에서 가져온 수치와 그것을 바꾼 부분은 <a href="${G.dataLicense.url}" target="_blank" rel="noopener">${G.dataLicense.name}</a>로 공개합니다(원 저작자: 각 위키 기여자). ${esc(G.dataLicense.note)}</li>

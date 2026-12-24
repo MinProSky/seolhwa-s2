@@ -2,13 +2,14 @@
 // 라이선스: 위키(S3·S4·S6)에서 가져온 수치와 그것을 바꾼 부분은 CC BY-NC-SA 2.0 KR로 공개한다(원 저작자: 각 위키 기여자).
 //   바꾼 내용: 표를 골라 옮기고 단위를 '분'으로 통일, 문장은 우리 말로 다시 씀. 앱 코드는 이 라이선스와 별개다.
 // 가공품 레시피·제조 시간·주문 가격은 공개 자료에서 확인하지 못해 비워 두고 사용자가 채운다.
+// 작물표 56종의 시간·특급가는 excel.js(S8)와 tests/core.test.mjs에서 견준다.
 // verified: "official" = 공식/공공 확인, "wiki" = 커뮤니티 위키(2020년 무렵, 최신과 다를 수 있음)
 
 export const meta = {
   id: "realfarm",
   name: "레알팜",
   guildWord: "두레",
-  note: "재배 시간은 위키 값을 실제 시간으로 보고 계산합니다(미확인 가정).",
+  note: "재배 시간은 현실 시간으로 봅니다. 위키·엑셀 값이라 지금 게임과 다를 수 있습니다.",
 };
 
 // [이름, 분류, 씨앗 분, 모종 분|null, 양분 씨앗, 양분 모종|null, 기준가 상급, 기준가 특급, 노지 시기, 적정 온도]
@@ -39,20 +40,64 @@ const rows = [
   ["마늘", "뿌리채소", 120, 96, 14160, 11328, 696, 1160, "5월", "10~31℃"],
   ["장미", "꽃", 60, 48, 9600, 7680, 336, 560, "5·8~9월", "8~30℃"],
 ];
+// 씨앗이 아니라 나무·배양으로 키우거나 양분 값을 옮기지 않은 작물.
+// [이름, 분류, 기르는 법, 시간(분), 모종 분|null, 기준가 상급, 기준가 특급, 심는 때, 적정 온도]
+const moreRows = [
+  ["사과", "과일", "나무", 160, null, 852, 1420, "5월 심기", "6~31℃"],
+  ["감귤", "과일", "나무", 250, null, 1773, 2955, "4월 심기", "12~33℃"],
+  ["배", "과일", "나무", 180, null, 1521, 2535, "5월 심기", "10~33℃"],
+  ["포도", "과일", "나무", 120, null, 1479, 2465, "5월 심기", "12~32℃"],
+  ["애플망고", "과일", "나무", 180, null, 1842, 3070, "6월 심기(보일러 온실)", "16~38℃"],
+  ["복숭아", "과일", "나무", 122, null, 1545, 2575, "3월 심기", "4~32℃"],
+  ["키위", "과일", "나무", 240, null, 2076, 3460, "2월 심기", "3~35℃"],
+  ["블루베리", "과일", "나무", 90, null, 2169, 3615, "3월 심기", "6~30℃"],
+  ["커피", "과일", "나무", 120, null, 2760, 4600, "2월 심기", "10~27℃"],
+  ["표고버섯", "버섯", "배양", 150, null, 966, 1610, "노지 ×(보일러 온실 9~1월)", "20~28℃"],
+  ["느타리버섯", "버섯", "배양", 45, null, 501, 835, "노지 ×(보일러 온실 9~4월)", "15~27℃"],
+  ["노루궁뎅이버섯", "버섯", "배양", 30, null, 591, 985, "노지 ×(보일러 온실 9~5월)", "확인 필요"], // 위키에 28~26℃로 뒤집혀 있음
+  ["영지버섯", "버섯", "배양", 41, null, 588, 980, "7월(보일러 온실 8~6월)", "20~32℃"],
+  ["차가버섯", "버섯", "배양", 1200, null, 4242, 7070, "상시(시설 불가)", "20~28℃"],
+  ["상황버섯", "버섯", "배양", 1290, null, 2928, 4880, "노지 ×(하우스 상시)", "5~28℃"],
+  ["잎새버섯", "버섯", "배양", 120, null, 996, 1660, "노지 ×(보일러 온실 상시)", "20~35℃"],
+  ["캐모마일", "허브", null, 60, 50, 420, 700, "3~5·9~10월(터널 11~2월)", "-5~29℃"],
+  ["코리엔더", "허브", null, 90, 75, 600, 1000, "4~8월(하우스 상시)", "5~33℃"],
+  ["라벤더", "허브", null, 80, 65, 495, 825, "3~4·9~10월(터널 11~2월)", "-3~27℃"],
+  ["바질", "허브", null, 120, 100, 1050, 1750, "5~6월(온실 상시)", "10~35℃"],
+  ["페퍼민트", "허브", null, 480, 450, 1740, 2900, "3~5월(터널 9~2월)", "-3~26℃"],
+  ["로즈마리", "허브", null, 480, 360, 1509, 2515, "노지 ×(터널 9~6월)", "0~30℃"],
+  ["파슬리", "허브", null, 70, 50, 834, 1390, "노지 ×(하우스 10~3월)", "5~23℃"],
+  ["박하", "허브", null, null, 80, 810, 1350, "3~10월(터널 11~2월)", "-3~33℃"],
+  ["백리향", "허브", null, null, 64, 960, 1600, "3~4·9월(터널 10~2월)", "-5~27℃"],
+  ["샤프란", "향신료", null, 55, 45, 552, 920, "노지 ×(하우스 9~4월)", "5~25℃"],
+  ["바닐라", "향신료", null, null, 1000, 3672, 6120, "노지 ×(보일러 온실 상시)", "20~35℃"],
+  ["겨자", "향신료", null, null, 59, 498, 830, "4~5·8~9월(하우스 10~3월)", "5~32℃"],
+  ["후추", "향신료", "나무", 150, null, 2466, 4110, "7월 심기(온실)", "10~38℃"],
+  ["정향", "향신료", "나무", 120, null, 1899, 3165, "6월 심기(보일러 온실)", "20~38℃"],
+  ["육두구", "향신료", "나무", 270, null, 2226, 3710, "8월 심기(보일러 온실)", "20~38℃"],
+];
 
-export const crops = rows.map(([name, category, seedMin, seedlingMin, nutSeed, nutSeedling, priceHigh, priceTop, season, temp]) => ({
-  name, category, seedMin, seedlingMin, nutSeed, nutSeedling, priceHigh, priceTop, season, temp, source: "S3", verified: "wiki",
-}));
+const wikiCrop = { source: "S3", verified: "wiki" };
+export const crops = [...rows.map(([name, category, seedMin, seedlingMin, nutSeed, nutSeedling, priceHigh, priceTop, season, temp]) => ({
+  name, category, seedMin, seedlingMin, nutSeed, nutSeedling, priceHigh, priceTop, season, temp, ...wikiCrop,
+})), ...moreRows.map(([name, category, by, seedMin, seedlingMin, priceHigh, priceTop, season, temp]) => ({
+  name, category, by, seedMin, seedlingMin, priceHigh, priceTop, season, temp, ...wikiCrop,
+}))];
 
 export const guide = [
   { title: "등급을 올리는 법", verified: "wiki", source: "S1·S3",
     body: "온도, 양분, 수분을 맞추면 생육치가 올라 좋은 등급이 나올 확률이 커집니다. 물뿌리개, 생육 개선제, 오리 효과, 기술 능력치가 도움이 됩니다. 생육치를 가득 채워도 특급이 꼭 나오지는 않습니다." },
   { title: "언제 팔까", verified: "official", source: "S1·S2",
-    body: "시세는 모두가 판 양에 따라 움직입니다. 많이 팔리는 작물은 값이 내려가고, 덜 팔린 작물은 올라갑니다. 창고에 두었다가 기준가보다 높을 때 파세요. 위키에는 기준가의 1/4배에서 4배까지 움직인다고 나오지만 확인하지 못했습니다." },
+    body: "시세는 모두가 판 양에 따라 움직입니다. 많이 팔리는 작물은 값이 내려가고, 덜 팔린 작물은 올라갑니다. 창고에 두었다가 기준가보다 높을 때 파세요." },
+  { title: "시세 폭과 등급별 값", verified: "wiki", source: "S3",
+    body: "시세는 기준가의 1/4배에서 4배까지 움직입니다. 기본 농장 특급을 1로 보면 기본 상급은 0.6배, 친환경 상급은 1배, 친환경 특급은 1.8배, 무농약은 4배, 유기농은 6배입니다. 시세가 바뀌는 간격과 극상 등급의 배율은 아직 확인하지 못했습니다." },
+  { title: "게임 속 시간", verified: "wiki", source: "S4",
+    body: "현실 1분이 게임 속 하루입니다. 현실 1시간이면 약 두 달, 6시간 5분(윤년은 6시간 6분)이면 1년이 지납니다. 현실 약 30분이 게임 속 한 달이니, 심기 전에 게임 속 달을 확인하세요." },
   { title: "철 맞춰 심기", verified: "official", source: "S1·S3",
-    body: "날씨는 실제 지역 기록을 바탕으로 하므로 달마다 노지에서 키울 수 있는 작물이 다릅니다. 작물표의 '노지 시기'와 '적정 온도'를 보세요. 철이 아닐 때는 온실이나 터널을 씁니다." },
+    body: "날씨는 실제 지역 기록을 바탕으로 하므로 달마다 노지에서 키울 수 있는 작물이 다릅니다. 작물표의 '심는 때'와 '적정 온도'를 보세요. 철이 아닐 때는 온실이나 터널을 씁니다." },
+  { title: "초기화 시각", verified: "official", source: "S19·S20",
+    body: "광산 일일 미션과 잔치 게임의 '오늘 참여한 횟수'는 매일 0시에 초기화됩니다. 광산 탐사 기록과 월간 미션은 매월 1일 0시에 초기화되며, 첫 초기화는 2027년 2월 1일입니다(1월 1일에는 그대로)." },
   { title: "하루 할 일", verified: "wiki", source: "S4",
-    body: "품앗이는 하루 5번이고 밤 0시에 다시 채워집니다. 일일 퀘스트는 받은 때로부터 24시간마다 새로 나옵니다. 도전 퀘스트는 6시간마다 3개씩 나옵니다. 알림 화면에 등록해 두면 놓치지 않습니다." },
+    body: "품앗이는 하루 5번이고 밤 0시에 다시 채워집니다. 일일 퀘스트는 받은 때로부터 24시간마다 새로 나오고, 점검이 있으면 그만큼 늦어집니다. 도전 퀘스트는 6시간마다 3개씩 나오는데, 3개가 다 차 있으면 새로 나오지 않습니다. 알림 화면에 등록해 두면 놓치지 않습니다." },
   { title: "두레(길드)", verified: "wiki", source: "S4",
     body: "두레를 만들려면 Lv 40 이상, 기본농장 달인 작물 10종 이상, 품앗이 포인트 7000 이상이 필요합니다. 두레 연구소 채종포에서 10세대까지 육종하면 찰벼, 흑미벼, 모시풀, 목화, 닥나무 모종을 얻습니다." },
   { title: "이벤트", verified: "official", source: "S1",
@@ -61,12 +106,12 @@ export const guide = [
 
 // 출처. 값마다 source에 이 기호를 남긴다(여러 개면 ·). author·date(글 날짜)·checked(우리가 확인한 날)·license·changed(우리가 바꾼 것)
 // kind: wiki 위키, official 공식/공공, community 카페·블로그 글, calculator 남의 계산기(공식만 참고, 코드·글·화면은 가져오지 않음)
-const C = "2026-12-23";
+const C = "2026-12-23", C2 = "2026-12-24";
 export const sources = {
   S1: { name: "App Store 레알팜 소개", author: "네오게임즈(개발사)", date: null, checked: C, url: "https://apps.apple.com/kr/app/id1067716366", license: "저작권 개발사", changed: "사실만 우리 말로 요약", kind: "official" },
   S2: { name: "한국콘텐츠진흥원 WelCon 레알팜", author: "한국콘텐츠진흥원", date: null, checked: C, url: "https://welcon.kocca.kr/en/directory/content/real-farm--799", license: "표기 없음", changed: "사실만 우리 말로 요약", kind: "official" },
-  S3: { name: "읽기전용위키 레알팜/작물", author: "위키 기여자", date: "2020년 무렵", checked: C, url: "https://readonly.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C/%EC%9E%91%EB%AC%BC", license: "CC BY-NC-SA 2.0 KR", changed: "작물표를 골라 옮기고 단위를 분으로 통일", kind: "wiki" },
-  S4: { name: "읽기전용위키 레알팜", author: "위키 기여자", date: "2020년 무렵", checked: C, url: "https://readonly.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "사실만 우리 말로 요약", kind: "wiki" },
+  S3: { name: "읽기전용위키 레알팜/작물", author: "위키 기여자", date: "2020년 무렵", checked: C2, url: "https://readonly.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C/%EC%9E%91%EB%AC%BC", license: "CC BY-NC-SA 2.0 KR", changed: "작물표를 골라 옮기고 단위를 분으로 통일", kind: "wiki" },
+  S4: { name: "읽기전용위키 레알팜", author: "위키 기여자", date: "2020년 무렵", checked: C2, url: "https://readonly.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "사실만 우리 말로 요약", kind: "wiki" },
   S6: { name: "우만위키 레알팜", author: "위키 기여자", date: "2017-01-30", checked: C, url: "https://tcatmon.com/wiki/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "배율·규칙 수치만 옮김", kind: "wiki" },
   S7: { name: "헝그리앱 「입자가속기, 타임리프 정보」", author: "헝그리앱 이용자", date: "2012-10-03", checked: C, url: "http://www.hungryapp.co.kr/bbs/bbs_view.php?pid=92902&bcode=realfarm", license: "표기 없음", changed: "재료 수와 시간(사실)만 우리 말로", kind: "community" },
   S8: { name: "레알팜_수익계산기_단축시간최종(엑셀, 사용자 제공)", author: "지금이양 님(레알팜 네이버 카페)", date: "2026-12-01(파일 수정일)", checked: C, url: null, license: "표기 없음, 사용자가 받아 전달", changed: "공식을 참고해 우리 코드로 새로 만듦. 작물 308종의 시간·기준가·단축 요구기술 수치만 옮김. 파일은 공개하지 않음", kind: "calculator" },
@@ -79,6 +124,8 @@ export const sources = {
   S15: { name: "ken8990 블로그 레알팜 제조 수익 계산기", author: "ken8990(블로그)", date: "2018-05-09(2021-10-30 고침)", checked: C, url: "https://ken8990.blogspot.com/2018/05/blog-post_9.html", license: "표기 없음", changed: "레시피 19개 중 이름이 확인된 12개의 재료 수와 가동비, 계산 순서만 참고(코드·글·화면은 가져오지 않음)", kind: "calculator" },
   S17: { name: "Farmformation 강화 도우미·제조 수익", author: "Farmformation(ba4sung, 깃허브)", date: "2026-08-06(마지막 커밋)", checked: C, url: "https://ba4sung.github.io/", license: "© Farmformation, 라이선스 파일 없음(코드 재사용 안 함)", changed: "강화 단계별 성공률 표와 계산 방식만 참고", kind: "calculator" },
   S18: { name: "분충 님 의상시뮬레이션(S8 엑셀의 「의상 시뮬레이션」 시트가 출처로 적음)", author: "분충 님", date: null, checked: null, url: null, license: "표기 없음", changed: "S8 엑셀을 거쳐 의상별 체력·기술, 강화·옵션·세트 표와 계산 방식만 참고해 우리 코드로 새로 만듦. 원본은 우리가 직접 보지 못함", kind: "calculator" },
+  S19: { name: "공식 라운지 「12/17(목) 정기점검 및 클라이언트 패치 안내」", author: "네오게임즈(GM금동이)", date: "2026-12-16", checked: C2, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/8590850", license: "저작권 개발사", changed: "초기화 시각만 우리 말로 요약", kind: "official" },
+  S20: { name: "공식 라운지 「광산 FAQ」", author: "네오게임즈(GM금동이)", date: "2026-12-16", checked: C2, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/8590851", license: "저작권 개발사", changed: "초기화 시각만 우리 말로 요약", kind: "official" },
 };
 
 // 데이터 라이선스(앱 정보 화면에 보임)
@@ -118,4 +165,4 @@ export const reminderPresets = [
 ];
 
 // 엑셀 계산기의 상수(입자가속기 단계표, 고옷 기대 개수, 보따 공식)는 core/realfarm.js에 있고 출처는 calcSources를 따른다.
-export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15", guide: "S1·S2·S3·S4·S8", enhance: "S17", costume: "S8·S18", recipes: "S15·S17·S7" };
+export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15", guide: "S1·S2·S3·S4·S8·S19·S20", enhance: "S17", costume: "S8·S18", recipes: "S15·S17·S7" };
