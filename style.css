@@ -279,11 +279,11 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
   #c-fac,#c-stock { grid-template-columns:minmax(0,1fr) }
   .side { position:sticky; top:calc(var(--head) + 12px) }
   /* 눕힌 태블릿(세로 744px)에서도 결과가 한눈에 들어오게 촘촘히 */
-  .side > .card { padding-block:12px }
+  .side > .card { padding-block:10px }
   #pane .stat { padding:7px 12px }
   #pane .stat b { margin-top:0 }
   #pane .stat-grid { gap:8px; margin:0 0 8px }
-  .side > .result-hero { background:white; border:1px solid var(--line); border-radius:19px; box-shadow:0 5px 16px #27588309; padding:12px; margin-bottom:12px }
+  .side > .result-hero { background:white; border:1px solid var(--line); border-radius:19px; box-shadow:0 5px 16px #27588309; padding:10px 12px; margin-bottom:10px }
   .side .rh-num { font-size:2.1rem; margin:0 }
   #view:has(.man) { max-width:720px; margin-inline:auto }
   #u-err:empty { display:none }

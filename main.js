@@ -42,7 +42,7 @@ function confirmBox(title, body, yes = "지우기", look = "danger", no = "취�
 }
 
 // 제보 안내: 문장을 만들어 복사만 한다. 보내기는 이용자가 게임에서 직접 한다
-const NAME_LABEL = { crops: "작물", trees: "나무", recipes: "레시피" };
+const NAME_LABEL = { crops: "작물", trees: "나무", recipes: "레시피", enhance: "장비나 보호제", costume: "의상이나 옵션", make: "공장이나 레시피" };
 async function askBox(key) {
   const [kind, id, item] = key.split(":");
   if (kind === "trees" && !G.treeMonths) return toast("자료를 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요");
@@ -52,7 +52,7 @@ async function askBox(key) {
   d.innerHTML = `<h2 id="k-title">본 값을 알려 주세요</h2>
     <p id="k-why">아직 확인하지 못한 값입니다. 보셨다면 게임 안에서 <b>설화S2</b>에게 팜쪽지로 알려 주세요.</p>
     ${many ? `<label class="f" for="k-name">${NAME_LABEL[kind]}</label><select id="k-name"><option value="">고르세요</option>${facts.map(([n], i) => `<option value="${i}"${n === id ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>` : ""}
-    <label class="f" for="k-item">어떤 값</label><select id="k-item">${facts[0][1].map(([n], i) => `<option value="${i}"${n === item ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
+    <label class="f" for="k-item">어떤 값</label><select id="k-item"></select>
     <label class="f" for="k-text">보낼 문장</label><textarea id="k-text" rows="3" readonly aria-describedby="k-how"></textarea>
     <p class="muted notice" id="k-how">설화봇에서 바로 보낼 수는 없습니다. 복사한 문장을 게임의 팜쪽지에 직접 붙여 넣고, 맨 끝에 본 값을 적어 보내세요.</p>
     <p id="k-msg" role="status"></p>
@@ -60,8 +60,10 @@ async function askBox(key) {
   document.body.append(d);
   const box = $("#k-text"), msg = $("#k-msg");
   const draw = () => {
-    const i = many ? $("#k-name").value : 0;
-    box.value = i === "" ? "" : reportText(facts[i][0], facts[i][1][$("#k-item").value]);
+    const i = many ? $("#k-name").value : 0, pick = $("#k-item"), was = pick.selectedOptions[0]?.textContent ?? item;
+    pick.innerHTML = i === "" ? "" : facts[i][1].map(([n], x) => `<option value="${x}"${n === was ? " selected" : ""}>${esc(n)}</option>`).join(""); // 이름마다 고를 값이 다르다. 같은 항목이 있으면 그대로 둔다
+    pick.disabled = i === "";
+    box.value = i === "" ? "" : reportText(facts[i][0], facts[i][1][pick.value]);
     box.placeholder = `${NAME_LABEL[kind]}부터 고르세요`;
     $("#k-copy").disabled = i === ""; msg.textContent = "";
   };
@@ -507,7 +509,7 @@ function makePane(pane) {
       <div class="stat"><span>재료비</span><b id="m-mat">—</b></div><div class="stat"><span>알바비</span><b id="m-wages">—</b></div>
       <div class="stat"><span>제조비</span><b id="m-run">—</b></div><div class="stat"><span>총 비용</span><b id="m-cost">—</b></div><div class="stat"><span>1개당 원가</span><b id="m-unit">—</b></div><div class="stat"><span>396개 원가</span><b id="m-bulk">—</b></div><div class="stat"><span>비용 대비 수익률</span><b id="m-roi">—</b></div></div>
       <p class="muted" id="m-hour"></p>
-      <p class="muted notice">재료비는 기본 생산량에만 듭니다. 레시피의 '골드'는 1개당 제조비입니다. 여러 단계 재료는 <a href="#craft">제작</a>에서 봅니다.</p></section>`;
+      <p class="muted notice">재료비는 기본 생산량에만 듭니다. 레시피의 '골드'는 1개당 제조비입니다. 여러 단계 재료는 <a href="#craft">제작</a>에서 봅니다. ${ask("unverified", "make", "공장 규칙과 재료 개수")}</p></section>`;
   const drawMats = () => {
     const item = $("#m-item").value, r = b[item], saved = store.get("calc"), price = $("#m-price"), min = $("#m-min");
     price.dataset.k = `mPrice:${item}`; min.dataset.k = `mMin:${item}`; // 품목마다 값과 시간을 따로 둔다
@@ -572,7 +574,7 @@ function enhancePane(pane) {
     + `<section class="card" aria-live="polite"><div class="stat-grid">
       <div class="stat"><span>성공 확률</span><b id="e-succ">—</b></div><div class="stat"><span>한 번 도전 비용</span><b id="e-cost">—</b></div>
       <div class="stat"><span>성공 1개당 순이익</span><b id="e-ps">—</b></div><div class="stat"><span>손익분기 판매가</span><b id="e-be">—</b></div></div>
-      <p class="muted notice">실패는 하락과 파괴를 가리지 않고 '돌려받는 값'으로 봅니다.</p></section>`;
+      <p class="muted notice">실패는 하락과 파괴를 가리지 않고 '돌려받는 값'으로 봅니다. ${ask("unverified", "enhance", "강화 성공률")}</p></section>`;
   persist(pane, "calc");
   const eok = (x) => `${(Math.round(x * 100) / 100).toLocaleString("ko-KR")}억`;
   const calc = () => {
@@ -591,7 +593,7 @@ function boddaPane(pane) {
     + step(1, "보따와 레알", field("b-have", "가진 보따", `<input id="b-have" data-k="bHave" ${numIn(100)}>`, "개")
       + field("b-goal", "목표 보따", `<input id="b-goal" data-k="bGoal" type="number" min="1" value="365" inputmode="numeric">`, "개")
       + field("b-other", "보따 말고 하루 레알", `<input id="b-other" data-k="bOther" type="number" min="0" value="15" inputmode="decimal">`, "개")
-      + `<p class="muted notice">보따 1개가 하루 1레알을 주고, 365레알마다 1개 더 산다고 보고 계산합니다. 다른 레알 예: 금동이(15 또는 25), 퀘스트, 현조, 복박(100개당 8레알), 결제.</p>`, true);
+      + `<p class="muted notice">보따 1개가 하루 1레알을 주고, 365레알마다 1개 더 산다고 보고 계산합니다. 다른 레알 예: 금동이(15 또는 25), 퀘스트, 현조, 복박(100개당 8레알), 결제. ${ask("unverified", "bodda", "보따와 레알 수")}</p>`, true);
   persist(pane, "calc");
   const calc = () => {
     const d = rf.boddaDays(v("#b-have") ?? 0, v("#b-goal") ?? 0, v("#b-other") ?? 0);
@@ -632,7 +634,7 @@ function costumePane(pane) {
   pane.innerHTML = hero("u-new-hp", "바꾼 뒤 체력", `바꾼 뒤 기술 <b id="u-new-sk">—</b>`) + `<p id="u-err"></p>`
     + step(1, "지금 내 스탯", field("u-hp", "체력", `<input id="u-hp" data-k="u-hp" ${numIn(1850)}>`) + field("u-sk", "기술", `<input id="u-sk" data-k="u-sk" ${numIn(539)}>`), true)
     + step(2, "지금 입은 의상", side("c"), true) + step(3, "바꿀 의상", side("n"), true)
-    + `<section class="card"><p class="muted notice">옵션(추체·추기·향추체·향추기)은 5강부터 붙습니다. 향추는 머리장식·장갑·부츠 계열과 메카닉·고마초 의상에만 붙습니다. 세 벌의 세트 번호가 같으면 가장 낮은 강화로 세트 옵션 단계(1·5·7·9·10)를 정합니다.</p></section>`;
+    + `<section class="card"><p class="muted notice">옵션(추체·추기·향추체·향추기)은 5강부터 붙습니다. 향추는 머리장식·장갑·부츠 계열과 메카닉·고마초 의상에만 붙습니다. 세 벌의 세트 번호가 같으면 가장 낮은 강화로 세트 옵션 단계(1·5·7·9·10)를 정합니다. ${ask("unverified", "costume", "의상의 체력과 기술")}</p></section>`;
   persist(pane, "calc");
   const read = (w) => rf.COSTUME_SLOTS.map((s) => ({ name: $(`#u-${w}-${s}`).value, lv: num($(`#u-${w}-${s}-lv`).value), opt: $(`#u-${w}-${s}-opt`).value }));
   const calc = () => {
@@ -982,7 +984,7 @@ function renderSources(view, focus) {
   const fromExcel = (k) => keysOf(G.calcSources[k]).some((x) => ["S8", "S9", "S10"].includes(x));
   const body = {
     calc: () => `<p class="notice">${EXCEL} (${Object.keys(CALC_NAMES).filter(fromExcel).map((k) => CALC_NAMES[k]).join(", ")})</p>
-      <p class="muted notice">공식과 게임 수치(사실)만 참고해 우리 코드로 새로 만들었습니다. 값은 모두 확인 필요입니다.</p>
+      <p class="muted notice">공식과 게임 수치(사실)만 참고해 우리 코드로 새로 만들었습니다. 알바 한 사람이 기계 5대까지 돕는 것 말고는 앱에 들어 있는 계산 값과 규칙이 모두 확인 필요입니다.</p>
       <section class="card" id="src-report"><h3>틀린 값 알려 주기</h3><p>게임에서 본 값이 다르면 '확인 필요' 표시를 눌러 문장을 복사한 뒤, 게임에서 <b>설화S2</b>에게 팜쪽지로 보내 주세요. 표시가 없는 값은 화면 이름과 본 값을 적어 보내면 됩니다.</p><p class="muted notice">운영자가 게임에서 직접 확인했거나, 서로 다른 두 사람이 같은 값을 알려 줬을 때 고칩니다.</p></section>`
       + `<div class="duo">` + Object.entries(CALC_NAMES).map(([k, n]) => fold(n, `${k === "costume" ? `<p class="muted notice">원래 엑셀은 상의 향추체를 검사할 때 모자 칸을 보는 실수가 있어, 이 앱은 상의 칸을 봅니다.</p>` : ""}<ul class="src-links">${keysOf(G.calcSources[k]).map((x) => `<li><a href="#sources?all-${x}"><b>${x}</b><span>${esc(G.sources[x].name)} · ${esc(G.sources[x].author)}</span></a></li>`).join("")}</ul>`, `자료 ${keysOf(G.calcSources[k]).length}개`, ` id="src-${k}" tabindex="-1"`)).join("") + "</div>",
     all: () => `<section class="card"><ul class="plain src-list">${Object.keys(G.sources).map(sourceItem).join("")}</ul>
