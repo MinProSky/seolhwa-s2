@@ -129,8 +129,8 @@ summary::marker { color:var(--blue) }
 .step-body { border-top:1px solid var(--line); padding:8px 0 14px }
 .field { display:flex; gap:8px; align-items:center; min-height:56px; font-size:.92rem }
 .field label { flex:1 }
-.field :is(input,select,.seg) { flex:0 1 48%; margin:0 }
-.field select { flex:0 1 60% }
+.field :is(input,.seg) { flex:0 1 48%; margin:0 }
+.field select { flex:0 1 60%; margin:0 }
 .unit { color:var(--muted); font-size:.85rem }
 .field .unit { flex:0 0 3.6em } /* 단위 폭을 같게 해 입력칸 끝선을 맞춘다 */
 
@@ -140,6 +140,7 @@ input:not([type=checkbox],[type=radio]),select,textarea {
   display:block; width:100%; min-height:44px; padding:8px 10px; background:#fbfdff;
   border:1px solid #8196ae; border-radius:10px; font-size:1rem;
 }
+select { appearance:none; padding-right:30px; background:#fbfdff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23102a4c' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 10px center/11px } /* 사파리는 회색 칸으로 그려서 화살표까지 직접 그린다 */
 input,textarea { accent-color:var(--blue) }
 input[type=number],input[inputmode=numeric] { text-align:right; appearance:textfield }
 input[type=number]::-webkit-inner-spin-button { appearance:none }
@@ -241,6 +242,7 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
 @media (max-width:360px) {
   :root { --gap:11px }
   .chips button { padding-inline:8px }
+  #screen-name { font-size:1.05rem }
   .field,.row { gap:5px }
 }
 @media (min-width:900px) {
