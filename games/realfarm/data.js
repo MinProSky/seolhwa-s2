@@ -94,8 +94,8 @@ export const guide = [
     body: "현실 1분이 게임 속 하루입니다. 현실 1시간이면 약 두 달, 6시간 5분(윤년은 6시간 6분)이면 1년이 지납니다. 현실 약 30분이 게임 속 한 달이니, 심기 전에 게임 속 달을 확인하세요." },
   { title: "철 맞춰 심기", verified: "official", source: "S1·S3",
     body: "날씨는 실제 지역 기록을 바탕으로 하므로 달마다 노지에서 키울 수 있는 작물이 다릅니다. 작물표의 '심는 때'와 '적정 온도'를 보세요. 철이 아닐 때는 온실이나 터널을 씁니다." },
-  { title: "초기화 시각", verified: "official", source: "S19·S20",
-    body: "광산 일일 미션과 잔치 게임의 '오늘 참여한 횟수'는 매일 0시에 초기화됩니다. 광산 탐사 기록과 월간 미션은 매월 1일 0시에 초기화되며, 첫 초기화는 2027년 2월 1일입니다(1월 1일에는 그대로)." },
+  { title: "초기화 시각", verified: "official", source: "S19·S20·S23",
+    body: "광산 일일 미션과 잔치 게임의 '오늘 참여한 횟수'는 매일 0시에 초기화됩니다. 일일 퀘스트도 0시를 기준으로 하루 한 번 새로 나옵니다. 광산 탐사 기록과 월간 미션은 매월 1일 0시에 초기화되며, 첫 초기화는 2027년 2월 1일입니다(1월 1일에는 그대로)." },
   { title: "두레(길드)", verified: "wiki", source: "S4",
     body: "두레를 만들려면 Lv 40 이상, 기본농장 달인 작물 10종 이상, 품앗이 포인트 7000 이상이 필요합니다. 두레 연구소 채종포에서 10세대까지 육종하면 찰벼, 흑미벼, 모시풀, 목화, 닥나무 모종을 얻습니다." },
 ];
@@ -105,8 +105,8 @@ export const todos = [
   { id: "mine", name: "광산 일일 미션", daily: true, verified: "official", source: "S19·S20", note: "" },
   { id: "party", name: "잔치 게임 참여", daily: true, verified: "official", source: "S19·S20", note: "잔치가 열릴 때만 있습니다." },
   { id: "pumasi", name: "품앗이 5번", verified: "wiki", source: "S4", note: "0시에 다시 채워진다고 합니다." },
-  { id: "quest", name: "일일 퀘스트", verified: "wiki", source: "S4", note: "받은 때로부터 24시간마다 새로 나온다고 합니다. 점검이 있으면 늦어집니다." },
-  { id: "challenge", name: "도전 퀘스트", verified: "wiki", source: "S4", note: "6시간마다 3개씩 나오고, 3개가 다 차 있으면 새로 나오지 않는다고 합니다." },
+  { id: "quest", name: "일일 퀘스트", daily: true, verified: "official", source: "S23", note: "어제 받은 것은 끝내면 바로, 오늘 받은 것은 끝낸 뒤 내일 다시 들어오면 새로 나옵니다." },
+  { id: "challenge", name: "도전 퀘스트", verified: "wiki", source: "S4·S24", note: "3개까지, 일반 레벨 70부터는 5개까지 합니다. 6시간마다 새로 나온다고 합니다." },
 ];
 
 // 이벤트 달력. 공식 공지로 확인한 일정만 넣는다. end는 끝난 바로 그 시각(23:59까지면 다음 날 0시), 시각은 한국 시간.
@@ -124,7 +124,7 @@ export const events = [
 
 // 출처. 값마다 source에 이 기호를 남긴다(여러 개면 ·). author·date(글 날짜)·checked(우리가 확인한 날)·license·changed(우리가 바꾼 것)
 // kind: wiki 위키, official 공식/공공, community 카페·블로그 글, calculator 남의 계산기(공식만 참고, 코드·글·화면은 가져오지 않음)
-const C = "2026-12-23", C2 = "2026-12-24";
+const C = "2026-12-23", C2 = "2026-12-24", C3 = "2026-12-25";
 export const sources = {
   S1: { name: "App Store 레알팜 소개", author: "네오게임즈(개발사)", date: null, checked: C, url: "https://apps.apple.com/kr/app/id1067716366", license: "저작권 개발사", changed: "사실만 우리 말로 요약", kind: "official" },
   S2: { name: "한국콘텐츠진흥원 WelCon 레알팜", author: "한국콘텐츠진흥원", date: null, checked: C, url: "https://welcon.kocca.kr/en/directory/content/real-farm--799", license: "표기 없음", changed: "사실만 우리 말로 요약", kind: "official" },
@@ -145,7 +145,10 @@ export const sources = {
   S19: { name: "공식 라운지 「12/17(목) 정기점검 및 클라이언트 패치 안내」", author: "네오게임즈(GM금동이)", date: "2026-12-16", checked: C2, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/8590850", license: "저작권 개발사", changed: "초기화 시각과 잔치 기간만 우리 말로 요약", kind: "official" },
   S20: { name: "공식 라운지 「광산 FAQ」", author: "네오게임즈(GM금동이)", date: "2026-12-16", checked: C2, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/8590851", license: "저작권 개발사", changed: "초기화 시각만 우리 말로 요약", kind: "official" },
   S21: { name: "공식 라운지 「개발자노트 | 새로운 레알쿠폰 이벤트와 콘텐츠를 준비하고 있습니다!」", author: "네오게임즈(GM금동이)", date: "2026-10-02", checked: C2, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/8275649", license: "저작권 개발사", changed: "이벤트 기간과 조건만 우리 말로 요약", kind: "official" },
-  S22: { name: "나무위키 레알팜", author: "위키 기여자", date: null, checked: null, url: "https://namu.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "줄임말(보따·고옷·썬·헬)의 뜻만 우리 말로 요약. 문서를 직접 열지 못해 검색 결과로만 봄", kind: "wiki" },
+  S22: { name: "나무위키 레알팜", author: "위키 기여자", date: null, checked: null, url: "https://namu.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "줄임말(보따·고옷)의 뜻만 우리 말로 요약. 문서를 직접 열지 못해 검색 결과로만 봄", kind: "wiki" },
+  S23: { name: "공식 라운지 「05/22(목) 정기점검 및 클라이언트 패치 안내」", author: "네오게임즈(구GM금동이)", date: "2025-05-21", checked: C3, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/6059750", license: "저작권 개발사", changed: "일일 퀘스트가 새로 나오는 때만 우리 말로 요약", kind: "official" },
+  S24: { name: "공식 라운지 「10/27(목) 정기점검 및 클라이언트 패치 안내」", author: "네오게임즈(GM이영희)", date: "2022-10-26", checked: C3, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/1020677", license: "저작권 개발사", changed: "도전 퀘스트 개수만 우리 말로 요약", kind: "official" },
+  S25: { name: "라운지 공략 「장비와 추가옵션 줄임말 정리 개정판」", author: "카페 이용자의 글(운영자 계정이 옮겨 실음)", date: "2021-04-15", checked: C3, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/235009", license: "표기 없음", changed: "줄임말(썬·헬)의 뜻만 우리 말로 요약", kind: "community" },
 };
 
 // 데이터 라이선스(앱 정보 화면에 보임)
@@ -184,4 +187,4 @@ export const reminderPresets = [
 ];
 
 // 엑셀 계산기의 상수(입자가속기 단계표, 고옷 기대 개수, 보따 공식)는 core/realfarm.js에 있고 출처는 calcSources를 따른다.
-export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15", guide: "S1·S2·S3·S4·S8·S19·S20", events: "S19·S21", manual: "S4·S22", enhance: "S17", costume: "S8·S18", recipes: "S15·S17·S7" };
+export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15", guide: "S1·S2·S3·S4·S8·S19·S20·S23·S24", events: "S19·S21", manual: "S4·S22·S25", enhance: "S17", costume: "S8·S18", recipes: "S15·S17·S7" };
