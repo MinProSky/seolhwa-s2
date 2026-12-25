@@ -22,8 +22,10 @@ export function nextFire(r, now = new Date()) {
   return t;
 }
 
-export const load = () => JSON.parse(localStorage.getItem(KEY) || "[]");
-export const save = (list) => localStorage.setItem(KEY, JSON.stringify(list));
+// 저장값이 깨졌거나 칸이 빠진 알림은 버린다(하나 때문에 앱 전체가 안 열리지 않게)
+const valid = (r) => !!r?.id && (r.repeat === "once" ? !Number.isNaN(Date.parse(r.at)) : Object.hasOwn(STEP, r.repeat) && /^([01]?\d|2[0-3]):[0-5]\d$/.test(r.time));
+export const load = () => { try { const l = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(l) ? l.filter(valid) : []; } catch { return []; } };
+export const save = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch { return false; } }; // 저장하지 못하면 false
 
 const timers = new Map();
 
