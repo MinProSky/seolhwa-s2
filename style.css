@@ -125,6 +125,7 @@ summary::marker { color:var(--blue) }
 .step[open] > summary::after { transform:translateY(2px) rotate(225deg) }
 .num { flex:none; width:25px; text-align:center; line-height:25px; font-weight:700; border-radius:50%; background:var(--wash); color:var(--blue); font-size:.83rem }
 .st-title { font-weight:700 }
+h3.st-title { margin:0; font-size:inherit }
 .st-sum { margin-left:auto; text-align:right; max-width:50% }
 .step-body { border-top:1px solid var(--line); padding:8px 0 14px }
 .field { display:flex; gap:8px; align-items:center; min-height:56px; font-size:.92rem }
@@ -159,6 +160,9 @@ textarea { min-height:96px; resize:vertical }
 .btn.ghost,.btn.danger { width:auto; background:white; color:var(--blue); border-color:#96b9df; font-size:.9rem }
 .btn.danger,.btn.del { color:var(--red); background:#fff6f7; border-color:#e5acb8 }
 .btn:disabled { color:var(--muted); background:#e9eff6; border-color:var(--line); cursor:not-allowed }
+.btn.reset { display:flex; margin:16px auto 0 }
+.recipe h3 { display:flex; align-items:center; gap:6px }
+.recipe h3 .btn { margin:0 0 0 auto; flex:none }
 .fav { font-size:1.375rem; color:var(--muted) }
 .fav[aria-pressed=true] { color:#865006; background:#fff3dd }
 .row,.split,.stat-grid { display:grid; gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end }
@@ -210,8 +214,7 @@ label.f > input, label.f > select { margin-top:5px }
 ul.plain { list-style:none; padding:0; margin:8px 0 0; display:grid; gap:10px }
 ul.plain li { padding:10px 12px; background:var(--paper); border:1px solid var(--line); border-radius:10px; overflow-wrap:anywhere }
 
-.src-calc { margin-top:16px; padding-top:14px; border-top:1px solid var(--line); border-radius:10px; scroll-margin-top:12px }
-.src-calc:focus { outline:2px solid var(--blue); outline-offset:4px; background:var(--paper) }
+.step[tabindex]:focus { outline:2px solid var(--blue); outline-offset:2px }
 .src-line { background:var(--paper); padding:10px 12px; border-radius:10px }
 .rank { list-style:none; padding:0; margin:10px 0 0; display:grid; gap:6px; counter-reset:r }
 .rank li { counter-increment:r; display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; padding:8px 12px; background:var(--paper); border:1px solid var(--line); border-radius:10px }
@@ -278,9 +281,7 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
 .src-list { list-style:none; padding:0; margin:0; display:grid; gap:10px }
 .src-item { padding:12px; border:1px solid var(--line, #d6e4f2); border-radius:12px; background:#fff; scroll-margin-top:72px }
 .src-item > b { color:var(--blue); margin-right:6px }
-.src-meta { display:grid; grid-template-columns:5.2em minmax(0,1fr); gap:4px 10px; margin:8px 0 0; font-size:.86rem }
-.src-meta dt { color:var(--muted, #4a5f78); font-weight:600 }
-.src-meta dd { margin:0; overflow-wrap:anywhere }
-.src-calc { scroll-margin-top:72px }
+.src-meta { margin:6px 0 0; font-size:.86rem; color:var(--muted); overflow-wrap:anywhere }
+.step[tabindex] { scroll-margin-top:72px }
 .step[open] .st-sum { visibility:hidden }
 input[readonly] { background:var(--wash); color:#2f4d6d; border-color:#6f8aa8; border-style:dashed; cursor:default }

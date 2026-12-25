@@ -39,12 +39,12 @@ function confirmBox(title, body, yes = "지우기", look = "danger", no = "취�
   });
 }
 
-const resetBtn = (label, note = "이 화면에 넣은 값을 처음 상태로 되돌립니다. 다른 화면은 그대로입니다.") => `<section class="card"><button class="btn danger" id="reset" type="button">${label}</button>
-  <p class="muted notice">${note}</p></section>`;
-function onReset(section, rerender, what) {
+const resetBtn = (label) => `<button class="btn danger reset" id="reset" type="button">${label}</button>`;
+const fold = (name, body, sum = "", attr = "") => `<details class="step"${attr}><summary><h3 class="st-title">${name}</h3><span class="st-sum">${sum}</span></summary><div class="step-body">${body}</div></details>`;
+function onReset(section, rerender, what, ask = `${what}에 저장된 값을 모두 지울까요?`) {
   const btn = $("#reset");
   btn.onclick = async () => {
-    if (!(await confirmBox(`${what} 초기화`, `${what}에 저장된 값을 모두 지울까요? 되돌릴 수 없습니다.`))) return;
+    if (!(await confirmBox(`${what} 초기화`, `${ask} 되돌릴 수 없습니다.`))) return;
     if (section === "alarms") { rem.save([]); rem.schedule([], fire); } else store.reset(section);
     toast(`${what} 초기화를 마쳤습니다`);
     if (btn.isConnected) rerender(); // 확인 창이 열린 사이 뒤로 가기 등으로 화면이 바뀌었으면 다시 그리지 않는다
@@ -118,7 +118,7 @@ function renderGuide(view, focus) {
   ({ guide: guidePage, crops: cropsPage, events: eventsPage, prices: pricesPage })[tab]($("#page"));
 }
 function guidePage(view) {
-  view.innerHTML = `<section class="card" id="todo"></section>` + G.guide.map((g) => `<section class="card"><h3>${g.title}${badge(g.verified)}</h3><p>${g.body}</p></section>`).join("");
+  view.innerHTML = `<section class="card" id="todo"></section>` + G.guide.map((g) => fold(g.title, `<p>${g.body}</p>`, badge(g.verified))).join("");
   todoCard($("#todo"));
 }
 
@@ -134,7 +134,7 @@ function todoCard(box) {
       return `<li><label class="check"><input type="checkbox" data-todo="${t.id}"${on ? " checked" : ""}${note ? ` aria-describedby="todo-${t.id}"` : ""}> <span>${t.name}</span>${badge(t.verified)}</label>${note ? `<p class="muted notice" id="todo-${t.id}">${note}</p>` : ""}</li>`;
     };
     const html = `<h3>하루 할 일</h3>${show.length ? `<ul class="todo">${show.map(row).join("")}</ul>` : `<p class="muted">모든 항목을 숨겼습니다.</p>`}
-      <p class="muted notice">'공식 확인'은 매일 0시(한국 시간)에 저절로 비웁니다. 나머지는 초기화 시각이 확인되지 않아 직접 풀어야 합니다.</p>
+      <p class="muted notice">'공식 확인' 표시가 붙은 일은 한국 시간 0시에 체크가 저절로 풀립니다. 나머지는 직접 풀어 주세요.</p>
       <details${open ? " open" : ""}><summary>보일 항목 고르기</summary>${G.todos.map((t) => `<label class="check"><input type="checkbox" data-show="${t.id}"${hide.includes(t.id) ? "" : " checked"}> ${t.name}</label>`).join("")}</details>`;
     if (html === last) return;
     const el = document.activeElement, f = el?.dataset ?? {}, sel = box.contains(el) && el.matches("summary") ? "summary" : f.todo ? `[data-todo="${f.todo}"]` : f.show ? `[data-show="${f.show}"]` : null;
@@ -164,9 +164,8 @@ function eventsPage(view) {
       || `<section class="card"><p>지금 확인된 일정이 없습니다.</p></section>`;
     if (html !== last) view.innerHTML = last = html;
   };
-  view.insertAdjacentHTML("afterend", `<p class="muted notice">${G.eventsChecked}에 공식 공지에서 확인한 일정입니다. 그 뒤에 나온 잔치는 게임 안 공지에서 확인하세요.</p>
-    <p class="muted notice">마감 알림은 설화봇이 열려 있을 때만 울립니다. 닫혀 있었다면 마감 전에 다시 열 때 알려 줍니다.</p>
-    <p class="muted notice">휴대폰 달력에 넣으면 설화봇이 닫혀 있어도 달력이 알려 줍니다. 만들어진 파일을 열어 넣으세요. 알림 시각은 달력 앱에 따라 다를 수 있습니다.</p>`);
+  view.insertAdjacentHTML("afterend", `<p class="muted notice">${G.eventsChecked} 공식 공지 기준입니다. 그 뒤 소식은 게임 안 공지에서 확인하세요.</p>
+    <p class="muted notice">마감 알림은 설화봇이 열려 있을 때만 울립니다. 닫아 둘 거면 휴대폰 달력에 넣으세요.</p>`);
   view.onclick = async (e) => {
     const cal = G.events.find((x) => x.id === e.target.dataset.cal);
     if (cal) {
@@ -191,8 +190,8 @@ function pricesPage(view) {
   view.innerHTML = `<form class="card" id="p-form"><h3>시세 적기</h3>
       <label class="f" for="p-name">품목</label><input id="p-name" list="p-list" maxlength="40" autocomplete="off" required placeholder="예: 수박"><datalist id="p-list"></datalist>
       <label class="f" for="p-price">값(골드)</label><input id="p-price" type="number" min="0.01" step="0.01" inputmode="decimal" required aria-describedby="p-help">
-      <p class="muted notice" id="p-help">1개 값으로 적으세요. '수박 특'처럼 등급도 적으면 탐작에서 바로 쓰기 좋습니다. 이 기기에만 저장됩니다.</p>
-      <button class="btn" type="submit">적기</button></form><div id="p-items"></div>` + resetBtn("시세 기록 모두 지우기", `적어 둔 시세를 모두 지웁니다. 남겨 두려면 먼저 <a href="#sources?about">다른 기기로 옮기기</a>에서 내보내세요.`);
+      <p class="muted notice" id="p-help">1개 값으로 적으세요. '수박 특'처럼 등급도 적으면 탐작에서 바로 쓰기 좋습니다. 이 기기에만 저장됩니다. <a href="#sources?about">다른 기기로 옮기기</a></p>
+      <button class="btn" type="submit">적기</button></form><div id="p-items"></div>` + resetBtn("시세 기록 모두 지우기");
   const spark = (rows) => {
     const pts = sparkPoints(rows, 88, 28), [x, y] = pts.at(-1);
     return `<svg class="spark" viewBox="-5 -5 98 38" aria-hidden="true"><polyline points="${pts.join(" ")}"/><circle cx="${x}" cy="${y}" r="4"/></svg>`;
@@ -223,7 +222,7 @@ function pricesPage(view) {
     draw();
     ([...view.querySelectorAll("#p-items details")].find((d) => d.dataset.name === n)?.querySelector("summary") ?? $("#p-name")).focus(); // 지운 뒤에도 키보드 위치를 잃지 않게
   };
-  onReset("prices", () => pricesPage(view), "시세 기록");
+  onReset("prices", () => pricesPage(view), "시세 기록", "적어 둔 시세를 모두 지울까요? 남겨 두려면 먼저 출처의 '앱 정보'에서 내보내세요.");
   draw();
 }
 
@@ -334,12 +333,12 @@ function renderCalc(view, focus) {
   const c = calcOf(focus);
   if (!c) {
     view.innerHTML = `<section class="card"><h2 class="list-title">계산기 고르기</h2><ul class="calc-list">${CALCS.map(([k, n, d]) => `<li><a class="calc-item" href="#calc?${k}"><img class="ci-icon" src="icons/calc-${k}.svg" alt=""><span class="ci-text"><b>${n}</b><small>${d}</small></span><span class="ci-go" aria-hidden="true">›</span></a></li>`).join("")}</ul></section>`
-      + resetBtn("모든 계산기 초기화", "계산기 6개에 넣은 값을 모두 처음 상태로 되돌립니다.");
+      + resetBtn("모든 계산기 초기화");
     onReset("calc", () => renderCalc(view), "모든 계산기");
     return;
   }
   const [k, , , pane, excel] = c;
-  view.innerHTML = `<div id="pane" data-calc="${k}"></div>` + resetBtn("이 계산기 초기화", "이 계산기에 넣은 값만 처음 상태로 되돌립니다.");
+  view.innerHTML = `<div id="pane" data-calc="${k}"></div>` + resetBtn("이 계산기 초기화");
   const el = $("#pane");
   const render = () => { pane(el); sumSteps(el); el.addEventListener("input", () => sumSteps(el)); };
   excel ? withExcel(el, render) : render();
@@ -458,7 +457,7 @@ function makePane(pane) {
       <div class="stat"><span>재료비</span><b id="m-mat">—</b></div><div class="stat"><span>알바비</span><b id="m-wages">—</b></div>
       <div class="stat"><span>제조비</span><b id="m-run">—</b></div><div class="stat"><span>총 비용</span><b id="m-cost">—</b></div><div class="stat"><span>1개당 원가</span><b id="m-unit">—</b></div><div class="stat"><span>396개 원가</span><b id="m-bulk">—</b></div><div class="stat"><span>비용 대비 수익률</span><b id="m-roi">—</b></div></div>
       <p class="muted" id="m-hour"></p>
-      <p class="muted notice">재료비는 기본 생산량에만 듭니다. 레시피의 '골드'는 생산품 1개당 제조비로 씁니다. 여러 단계 재료의 양과 시간표는 <a href="#craft">제작</a> 탭에서 봅니다.</p></section>`;
+      <p class="muted notice">재료비는 기본 생산량에만 듭니다. 레시피의 '골드'는 1개당 제조비입니다. 여러 단계 재료는 <a href="#craft">제작</a>에서 봅니다.</p></section>`;
   const drawMats = () => {
     const item = $("#m-item").value, r = b[item], saved = store.get("calc"), price = $("#m-price"), min = $("#m-min");
     price.dataset.k = `mPrice:${item}`; min.dataset.k = `mMin:${item}`; // 품목마다 값과 시간을 따로 둔다
@@ -541,8 +540,7 @@ function boddaPane(pane) {
     + step(1, "보따와 레알", field("b-have", "가진 보따", `<input id="b-have" data-k="bHave" ${numIn(100)}>`, "개")
       + field("b-goal", "목표 보따", `<input id="b-goal" data-k="bGoal" type="number" min="1" value="365" inputmode="numeric">`, "개")
       + field("b-other", "보따 말고 하루 레알", `<input id="b-other" data-k="bOther" type="number" min="0" value="15" inputmode="decimal">`, "개")
-      + `<p class="muted notice">보따 말고 받는 레알 예: 금동이(15 또는 25), 일일·도전 퀘스트, 현조, 복박(100개당 8레알), 직접 결제.</p>`, true)
-    + `<section class="card"><p class="muted notice">보따 1개가 하루 1레알을 주고, 레알 365개가 모일 때마다 보따를 1개 더 산다고 보고 계산합니다.</p></section>`;
+      + `<p class="muted notice">보따 1개가 하루 1레알을 주고, 365레알마다 1개 더 산다고 보고 계산합니다. 다른 레알 예: 금동이(15 또는 25), 퀘스트, 현조, 복박(100개당 8레알), 결제.</p>`, true);
   persist(pane, "calc");
   const calc = () => {
     const d = rf.boddaDays(v("#b-have") ?? 0, v("#b-goal") ?? 0, v("#b-other") ?? 0);
@@ -609,26 +607,24 @@ function renderRecipes(view) {
   const favs = new Set(st.favs ?? []);
   let q = st.q ?? "", onlyFav = !!st.onlyFav, editing = null;
   view.innerHTML = `<section class="card"><h3>레시피 책</h3>
-      <p class="muted notice">제조 시간은 기술에 따라 달라 비워 두었습니다. '고치기'로 내 값을 넣으세요. 이 기기에만 저장되고, 재료 시세와 손익은 계산 › 공장 1회 손익에서 넣습니다. 아래 '내보내기'로 다른 사람과 나눌 수 있습니다. 모든 값을 옮기려면 <a href="#sources?about">다른 기기로 옮기기</a>를 쓰세요.</p>
+      <p class="muted notice">제조 시간은 기술마다 달라 비워 두었습니다. '고치기'로 내 값을 넣으세요. 기본 레시피의 재료와 개수는 아직 확인하지 못한 값입니다.</p>
       <input id="r-q" type="search" placeholder="레시피 검색" aria-label="레시피 검색" value="${esc(q)}">
       <div class="chips"><button id="r-fav" aria-pressed="${onlyFav}">★ 즐겨찾기만</button><button id="r-new" class="accent">+ 레시피 추가</button></div></section>
     <div id="r-form"></div><div id="r-list"></div>
-    <section class="card"><h3>내보내기 · 가져오기</h3>
-      <button class="btn ghost" id="r-export" type="button">내보내기(글자 복사)</button>
+    ${fold("다른 사람과 나누기", `<button class="btn ghost" id="r-export" type="button">내보내기(글자 복사)</button>
       <label class="f" for="r-json">가져올 글자를 붙여 넣으세요</label><textarea id="r-json" rows="4" placeholder='{"품목": {"facility": "...", "minutes": 20, "inputs": {"재료": 1}}}'></textarea>
-      <button class="btn" id="r-import" type="button">가져오기</button></section>`
-    + resetBtn("레시피 책 초기화", "내가 넣거나 고친 레시피와 즐겨찾기를 지우고 기본 레시피로 되돌립니다.");
+      <button class="btn" id="r-import" type="button">가져오기</button>`)}`
+    + resetBtn("레시피 책 초기화");
   const save = () => store.patch("recipes", { favs: [...favs], q, onlyFav });
   const draw = () => {
     const b = book();
     const names = Object.keys(b).filter((n) => n.includes(q) && (!onlyFav || favs.has(n))).sort((x, y) => favs.has(y) - favs.has(x) || x.localeCompare(y, "ko"));
     $("#r-list").innerHTML = names.map((n) => {
       const r = b[n];
-      return `<section class="card recipe"><h3><button class="fav" type="button" data-fav="${esc(n)}" aria-pressed="${favs.has(n)}" aria-label="${esc(n)} 즐겨찾기">★</button> ${esc(n)} ${badge(r.mine ? "mine" : r.verified ?? "mine")}</h3>
+      return `<section class="card recipe"><h3><button class="fav" type="button" data-fav="${esc(n)}" aria-pressed="${favs.has(n)}" aria-label="${esc(n)} 즐겨찾기">★</button> ${esc(n)} ${r.verified === "unverified" ? "" : badge(r.mine ? "mine" : r.verified ?? "mine")}<button class="btn ghost" data-edit="${esc(n)}" type="button" aria-label="${esc(n)} 고치기">고치기</button></h3>
         <p>${esc(r.facility || "시설 비어 있음")} · ${r.minutes ? dur(r.minutes) : "<b class=\"short\">시간 비어 있음</b>"}${r.price != null ? ` · 개당 ${fmt(r.price)} G` : ""}</p>
         <p class="muted">재료(1개당): ${Object.entries(r.inputs ?? {}).map(([m, k]) => `${esc(m)} ${fmt(k)}`).join(", ") || "없음"}</p>
-        ${r.note ? `<p class="muted notice">${esc(r.note)}</p>` : ""}
-        <div class="row"><button class="btn ghost" data-edit="${esc(n)}" type="button">고치기</button><button class="btn ghost del" data-del="${esc(n)}" type="button">지우기</button></div></section>`;
+        ${r.note ? `<p class="muted notice">${esc(r.note)}</p>` : ""}</section>`;
     }).join("") || `<section class="card"><p class="muted">${onlyFav ? "즐겨찾기한 레시피가 없습니다." : "맞는 레시피가 없습니다. '+ 레시피 추가'로 넣어 보세요."}</p></section>`;
   };
   const form = (name) => {
@@ -642,10 +638,14 @@ function renderRecipes(view) {
       <label class="f" for="f-price">완성품 개당 값(공장 1회 손익의 기본값, 모르면 비움)</label><input id="f-price" type="number" min="0" inputmode="numeric" value="${r.price ?? ""}">
       <span class="f">재료(완성품 1개당)</span><div id="f-inputs">${(rows.length ? rows : [["", 1]]).map(([m, k]) => inputRow(m, k)).join("")}</div>
       <button class="btn ghost" id="f-add" type="button">+ 재료 줄</button>
-      <div class="row"><button class="btn ghost" id="f-cancel" type="button">취소</button><button class="btn accent" id="f-save" type="button">저장</button></div></section>`;
+      <div class="row"><button class="btn ghost" id="f-cancel" type="button">취소</button><button class="btn accent" id="f-save" type="button">저장</button></div>${name ? `<button class="btn ghost del" id="f-del" type="button">이 레시피 지우기</button>` : ""}</section>`;
     $("#f-add").onclick = () => $("#f-inputs").insertAdjacentHTML("beforeend", inputRow("", 1));
     $("#f-inputs").onclick = (e) => { if (e.target.dataset.rm != null) e.target.closest(".row").remove(); };
     $("#f-cancel").onclick = () => { $("#r-form").innerHTML = ""; editing = null; };
+    if (name) $("#f-del").onclick = async () => {
+      if (!(await confirmBox("레시피 지우기", `'${name}' 레시피를 지울까요?`)) || !view.isConnected) return;
+      const b = book(); delete b[name]; saveBook(b); $("#r-form").innerHTML = ""; editing = null; draw(); $("#r-new").focus();
+    };
     $("#f-save").onclick = () => {
       const n = $("#f-name").value.trim();
       if (!n || n === "__proto__") return toast("완성품 이름을 넣어 주세요");
@@ -672,11 +672,10 @@ function renderRecipes(view) {
   $("#r-q").oninput = (e) => { q = e.target.value.trim(); save(); draw(); };
   $("#r-fav").onclick = (e) => { onlyFav = !onlyFav; e.target.setAttribute("aria-pressed", onlyFav); save(); draw(); };
   $("#r-new").onclick = () => form(null);
-  $("#r-list").onclick = async (e) => {
-    const { fav, edit, del } = e.target.dataset;
+  $("#r-list").onclick = (e) => {
+    const { fav, edit } = e.target.dataset;
     if (fav) { favs.has(fav) ? favs.delete(fav) : favs.add(fav); save(); draw(); }
     if (edit) form(edit);
-    if (del && (await confirmBox("레시피 지우기", `'${del}' 레시피를 지울까요?`))) { const b = book(); delete b[del]; saveBook(b); draw(); }
   };
   $("#r-export").onclick = async () => {
     const text = JSON.stringify(book(), null, 1);
@@ -690,7 +689,7 @@ function renderRecipes(view) {
     if (!(await confirmBox("레시피 가져오기", `${n}개를 가져옵니다. 같은 이름은 덮어씁니다.`, "가져오기", "accent"))) return;
     saveBook({ ...book(), ...got }); $("#r-json").value = ""; toast(`${n}개를 가져왔습니다`); draw();
   };
-  onReset("recipes", () => renderRecipes(view), "레시피 책");
+  onReset("recipes", () => renderRecipes(view), "레시피 책", "내가 넣거나 고친 레시피와 즐겨찾기를 지우고 기본 레시피만 남길까요?");
   draw();
 }
 
@@ -710,10 +709,9 @@ function renderCraft(view) {
   const facilities = st.facilities ?? {}, stock = st.stock ?? {};
   let buy = new Set(st.buy ?? []);
   const save = () => store.patch("craft", { targets, facilities, stock, buy: [...buy] });
-  view.innerHTML = `<section class="card"><h3>제작 계획</h3><p class="muted pane-desc">여러 단계 재료를 모으려면 무엇을 얼마나 구해야 하는지, 공장 시간표와 끝나는 시각을 봅니다. 손익은 계산하지 않습니다.</p></section>
-    <section class="card"><h3>만들 것</h3><div id="c-targets"></div><button class="btn ghost" id="c-add" type="button">+ 만들 것 추가</button></section>
-    <section class="card"><h3>공장 설정</h3><p class="muted notice">건물당 칸(기본 5, 레알 업그레이드 최대 10)은 재료를 쓰고, 품앗이·고양이로 늘어난 개수는 재료 없이 더 나옵니다(위키 규칙, 확인 필요). 계획은 확실한 개수로 세우고 고양이는 범위로만 보여 줍니다. 그래서 공장 1회 손익의 예상 개수(내 기술·확률 반영)와 다를 수 있습니다.</p><div id="c-fac"></div></section>
-    <section class="card"><h3>창고 보유량</h3><p class="muted notice">가진 만큼 빼고 계산합니다. 중간 재료를 사서 쓸 거면 '사서 씀'을 켜세요.</p><div id="c-stock"></div></section>
+  view.innerHTML = `<section class="card"><h3>만들 것</h3><div id="c-targets"></div><button class="btn ghost" id="c-add" type="button">+ 만들 것 추가</button></section>
+    <section class="card"><h3>공장 설정</h3><p class="muted notice">건물당 칸만 재료를 쓰고, 품앗이와 고양이로 늘어난 개수는 재료 없이 더 나옵니다(확인 필요). 고양이처럼 운에 달린 개수는 계획에 넣지 않습니다.</p><div id="c-fac"></div></section>
+    <section class="card"><h3>창고 보유량</h3><p class="muted notice">중간 재료를 사서 쓸 거면 '사서 씀'을 켜세요.</p><div id="c-stock"></div></section>
     <section class="card" aria-live="polite"><h3>결과</h3><div id="c-out"></div></section>` + resetBtn("제작 화면 초기화");
   const drawTargets = () => {
     $("#c-targets").innerHTML = targets.map(([n, k], i) => `<div class="row target"><select data-ti="${i}" aria-label="만들 것">${names.map((x) => `<option ${x === n ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
@@ -788,7 +786,7 @@ function renderCraft(view) {
       <h3>공장 시간표</h3><ul class="plan">${Object.entries(sch.items).map(([n, t]) => `<li><b>${esc(n)}</b> ${esc(eff[n].facility)} · ${fmt(plan.runs[n])}번 · ${t.minutes ? `${hm(t.start)} → ${hm(t.end)}` : "시간 비어 있음"}</li>`).join("")}</ul>
       ${Object.keys(plan.leftover).length ? `<p class="muted">남는 것: ${Object.entries(plan.leftover).map(([n, k]) => `${esc(n)} ${fmt(k)}`).join(", ")}</p>` : ""}
       <button class="btn accent" id="c-alarm" type="button" ${noTime.length || !sch.minutes ? "disabled" : ""}>끝나면 알림</button>
-      <p class="muted notice">같은 시설에서 다른 품목을 기다리는 시간은 계산하지 않았습니다. 시설마다 한 품목씩 돌릴 때 맞습니다.</p>
+      <p class="muted notice">같은 시설에서 다른 품목을 기다리는 시간은 빠져 있습니다.</p>
       <a class="pane-link" id="c-tomake" href="#calc?make">${esc(Object.keys(goal)[0] ?? "")} 공장 1회 손익 보기</a>`;
     $("#c-tomake").onclick = () => store.patch("calc", { mItem: Object.keys(goal)[0] });
     $("#c-alarm").onclick = () => { addAlarm({ label: `${Object.keys(goal).join("·")} 제작 끝`, repeat: "once", at: sch.end.toISOString() }, "알림에 등록했습니다"); };
@@ -843,17 +841,16 @@ function renderAlarms(view) {
   const ready = !("serviceWorker" in navigator) || !!navigator.serviceWorker.controller;
   const permText = { granted: ready ? "브라우저 알림이 켜져 있습니다." : "알림은 허용됐지만 앱 준비가 덜 됐습니다. 앱을 한 번 닫았다 다시 열면 휴대폰 알림이 뜹니다.", denied: "브라우저 알림이 막혀 있습니다. 브라우저 설정에서 이 사이트의 알림을 허용하세요. 그동안은 화면 안 알림만 뜹니다.", default: "", unsupported: "이 브라우저는 알림을 지원하지 않아 화면 안 알림만 뜹니다." }[perm];
   view.innerHTML = `<section class="card"><h3>알림은 설화봇이 열려 있을 때만 울립니다</h3>
-    <p class="muted">앱을 닫거나 휴대폰 화면이 꺼지면 울리지 않고, 다른 앱을 쓰는 동안에는 늦거나 멈출 수 있으니 중요한 일정은 휴대폰 시계 알람도 함께 맞춰 두세요.</p>
+    <p class="muted">화면이 꺼지면 울리지 않고, 다른 앱을 쓰는 동안에는 늦거나 멈출 수 있습니다. 중요한 일은 휴대폰 시계 알람도 맞춰 두세요.</p>
     ${ios && !installed ? `<p class="notice">아이폰·아이패드: Safari 공유 버튼 → '홈 화면에 추가' 뒤, 홈 화면의 설화봇에서 알림을 켤 수 있습니다(iOS 16.4 이상).</p>`
-      : perm === "default" ? `<button class="btn" id="perm" type="button">브라우저 알림 켜기</button>` : `<p>${permText}</p>`}
-    ${installed || ios ? "" : `<p class="muted notice">안드로이드: 크롬 메뉴(⋮) → '홈 화면에 추가' 또는 '앱 설치'.</p>`}</section>
+      : perm === "default" ? `<button class="btn" id="perm" type="button">브라우저 알림 켜기</button>` : `<p>${permText}</p>`}</section>
   <section class="card"><h3>새 알림</h3>
     <label class="f" for="a-label">이름</label><input id="a-label" placeholder="예: 품앗이 다시 채워짐">
     <div class="row"><div><label class="f" for="a-time">시각</label><input id="a-time" type="time" value="00:00"></div>
     <div><label class="f" for="a-rep">반복</label><select id="a-rep"><option value="once">한 번</option><option value="daily">매일</option><option value="every6h">6시간마다</option></select></div></div>
     <button class="btn" id="a-add" type="button">추가</button>
     <div class="chips" id="presets">${G.reminderPresets.map((p, i) => `<button data-i="${i}" type="button">+ ${p.label}</button>`).join("")}</div></section>
-  <section class="card"><h3>알림 · 타이머 목록</h3><div id="a-list"></div></section>` + resetBtn("알림 모두 지우기", "등록한 알림과 타이머를 모두 지웁니다.");
+  <section class="card"><h3>알림 · 타이머 목록</h3><div id="a-list"></div></section>` + resetBtn("알림 모두 지우기");
   const left = (t) => { const m = Math.max(0, Math.round((t - Date.now()) / 60000)); return `${dur(m)} 남음`; };
   const draw = () => {
     if (!$("#a-list")) return clearInterval(alarmTick);
@@ -863,7 +860,7 @@ function renderAlarms(view) {
       const rep = { once: "한 번", daily: "매일", every6h: "6시간마다" }[r.repeat];
       return `<div class="alarm row-box"><div><b>${esc(r.label)}</b><br><span class="muted">${rep} · ${n ? `다음 ${hm(n)} · ${r.on ? "켜짐" : "꺼짐"}` : "끝남"}</span>${n && r.on ? `<br><span class="timer" data-at="${n.toISOString()}">${left(n)}</span>` : ""}</div>
         ${n ? `<button class="btn ghost" type="button" data-toggle="${esc(r.id)}" aria-label="${esc(r.label)} ${r.on ? "끄기" : "켜기"}">${r.on ? "끄기" : "켜기"}</button>` : ""}<button class="btn ghost del" type="button" data-del="${esc(r.id)}" aria-label="${esc(r.label)} 삭제">삭제</button></div>`;
-    }).join("") : `<p class="muted">등록한 알림이 없습니다. 탐작 계산기의 '수확 알림'이나 제작의 '끝나면 알림'을 눌러도 여기에 생깁니다.</p>`;
+    }).join("") : `<p class="muted">등록한 알림이 없습니다. 탐작, 제작, 이벤트에서 켠 알림도 여기에 모입니다.</p>`;
   };
   clearInterval(alarmTick);
   alarmTick = setInterval(() => {
@@ -890,7 +887,7 @@ function renderAlarms(view) {
     rem.save(list); rem.schedule(list, fire); draw();
     (tid ? $(`[data-toggle="${CSS.escape(tid)}"]`) : $("#a-add"))?.focus(); // 삭제 뒤에도 키보드 위치를 잃지 않게
   };
-  onReset("alarms", () => renderAlarms(view), "알림");
+  onReset("alarms", () => renderAlarms(view), "알림", "등록한 알림과 타이머를 모두 지울까요?");
   draw();
 }
 
@@ -903,18 +900,19 @@ function sourceItem(k) {
   const s = G.sources[k];
   const link = s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name);
   return `<li class="src-item" id="src-all-${k}" tabindex="-1"><b>${k}</b> ${link}
-    <dl class="src-meta"><dt>작성자</dt><dd>${esc(s.author)}</dd><dt>글 날짜</dt><dd>${esc(s.date ?? "모름")}</dd><dt>확인한 날</dt><dd>${esc(s.checked ?? "직접 열지 않음")}</dd><dt>라이선스</dt><dd>${esc(s.license)}</dd><dt>바꾼 것</dt><dd>${esc(s.changed)}</dd></dl></li>`;
+    <p class="src-meta">${esc(s.author)} · 글 날짜 ${esc(s.date ?? "모름")} · ${s.checked ? `확인한 날 ${esc(s.checked)}` : "직접 열지 않음"}<br>라이선스: ${esc(s.license)}<br>바꾼 것: ${esc(s.changed)}</p></li>`;
 }
 function renderSources(view, focus) {
   const tab = SRC_TABS.some(([k]) => k === focus) ? focus : focus?.startsWith("all-") ? "all" : "calc";
+  const fromExcel = (k) => keysOf(G.calcSources[k]).some((x) => ["S8", "S9", "S10"].includes(x));
   const body = {
-    calc: () => `<p class="muted notice">공식과 게임 수치(사실)만 참고해 우리 코드로 새로 만들었습니다. 남의 코드·화면·글은 가져오지 않았고, 엑셀 원본 파일은 공개하지 않습니다. 값은 모두 확인 필요입니다.</p>`
-      + Object.entries(CALC_NAMES).map(([k, n]) => `<section class="card src-calc" id="src-${k}" tabindex="-1"><h3>${n}</h3>
-        ${keysOf(G.calcSources[k]).some((x) => ["S8", "S9", "S10"].includes(x)) ? `<p class="notice">[${EXCEL}]</p>` : ""}${k === "costume" ? `<p class="muted notice">원래 엑셀은 상의 향추체를 검사할 때 모자 칸을 보는 실수가 있어, 이 앱은 상의 칸을 봅니다.</p>` : ""}<ul class="src-links">${keysOf(G.calcSources[k]).map((x) => `<li><a href="#sources?all-${x}"><b>${x}</b><span>${esc(G.sources[x].name)} · ${esc(G.sources[x].author)}</span></a></li>`).join("")}</ul></section>`).join(""),
+    calc: () => `<p class="notice">${EXCEL} (${Object.keys(CALC_NAMES).filter(fromExcel).map((k) => CALC_NAMES[k]).join(", ")})</p>
+      <p class="muted notice">공식과 게임 수치(사실)만 참고해 우리 코드로 새로 만들었습니다. 값은 모두 확인 필요입니다.</p>`
+      + Object.entries(CALC_NAMES).map(([k, n]) => fold(n, `${k === "costume" ? `<p class="muted notice">원래 엑셀은 상의 향추체를 검사할 때 모자 칸을 보는 실수가 있어, 이 앱은 상의 칸을 봅니다.</p>` : ""}<ul class="src-links">${keysOf(G.calcSources[k]).map((x) => `<li><a href="#sources?all-${x}"><b>${x}</b><span>${esc(G.sources[x].name)} · ${esc(G.sources[x].author)}</span></a></li>`).join("")}</ul>`, `자료 ${keysOf(G.calcSources[k]).length}개`, ` id="src-${k}" tabindex="-1"`)).join(""),
     all: () => `<section class="card"><ul class="plain src-list">${Object.keys(G.sources).map(sourceItem).join("")}</ul>
       <p class="muted notice">아이디어만 본 공개 계산기(코드는 가져오지 않음): Stardew Profits, MineCalc, MatCraft, FactorioLab, Craft Calc(MIT), Factorio Calculator(Apache-2.0), ResourceCalculator(GPL-3.0), Hay Day 계산기 2종(라이선스 없음).</p></section>`,
     about: () => `<section class="card"><h3>설화봇</h3><p>레알팜 이용자를 위한 <b>비공식 팬 도구</b>입니다. 개발사 네오게임즈와 관계가 없고, 게임 그림·로고는 쓰지 않습니다. 광고와 유료 기능은 없습니다.</p>
-      <p class="muted notice">입력한 값·시세 기록·레시피·알림은 이 기기의 브라우저에만 저장되고 밖으로 나가지 않습니다. '확인 필요'는 우리가 게임에서 확인하지 못한 값, '사용자 입력'은 직접 넣은 값입니다.</p></section>
+      <p class="muted notice">넣은 값은 이 기기의 브라우저에만 저장되고 밖으로 나가지 않습니다.</p></section>
       <section class="card"><h3>다른 기기로 옮기기</h3>
       <p class="muted notice" id="x-io">시세 기록, 즐겨찾기, 레시피, 계산 입력값, 제작 계획, 하루 할 일, 알림을 파일 하나에 담습니다. 그 파일을 다른 기기의 설화봇에서 가져오세요. 겹치는 값은 파일 것으로 바뀝니다.</p>
       <div class="row"><button class="btn" id="x-export" type="button" aria-describedby="x-io">내보내기</button><button class="btn" id="x-import" type="button" aria-describedby="x-io">가져오기</button></div>
@@ -924,15 +922,14 @@ function renderSources(view, focus) {
       <li><b>앱 코드</b>: MIT 라이선스, © 2026 MinProSky</li>
       <li><b>데이터</b>: 커뮤니티 위키에서 가져온 수치와 그것을 바꾼 부분은 <a href="${G.dataLicense.url}" target="_blank" rel="noopener">${G.dataLicense.name}</a>로 공개합니다(원 저작자: 각 위키 기여자). ${esc(G.dataLicense.note)}</li>
       <li><b>설화 그림</b>(사용자 그림): 모든 권리 보유, 이 앱 안에서만 사용합니다.</li></ul></section>
-      <section class="card"><h3>모든 저장값 지우기</h3><p class="muted notice">공략 즐겨찾기, 시세 기록, 계산·제작 입력값, 레시피 책, 알림을 모두 지우고 처음 상태로 돌립니다.</p>
-      <button class="btn danger" id="reset-all" type="button">전체 초기화</button></section>`,
+      <button class="btn danger reset" id="reset-all" type="button">전체 초기화</button>`,
   }[tab];
   view.innerHTML = subtabs("출처 쪽", SRC_TABS, tab) + body();
   onSubtabs("sources");
   if (tab === "about") transfer(view);
   const all = $("#reset-all");
   if (all) all.onclick = async () => {
-    if (!(await confirmBox("전체 초기화", "모든 화면의 입력값, 레시피 책, 알림을 지울까요? 되돌릴 수 없습니다."))) return;
+    if (!(await confirmBox("전체 초기화", "즐겨찾기, 시세 기록, 모든 입력값, 레시피, 할 일, 알림을 모두 지울까요? 남겨 두려면 먼저 내보내세요. 되돌릴 수 없습니다."))) return;
     store.resetAll([rem.KEY]); rem.schedule([], fire);
     toast("모두 초기화했습니다");
     location.hash = "#guide";
@@ -1005,7 +1002,7 @@ function route() {
   $(".hero").hidden = !((id === "guide" && (!focus || focus === "guide")) || (id === "calc" && !sub));
   screens[id].render(view, focus);
   const target = focus && document.getElementById(`src-${focus}`);
-  if (target) { target.scrollIntoView({ block: "start" }); target.focus(); } else scrollTo(0, 0);
+  if (target) { if (target.tagName === "DETAILS") target.open = true; target.scrollIntoView({ block: "start" }); target.focus(); } else scrollTo(0, 0);
 }
 
 $("#up-open").onclick = () => $("#updates").showModal();
