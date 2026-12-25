@@ -210,11 +210,11 @@ function cropsPage(view) {
   const st = store.get("guide");
   const favs = new Set(st.favs ?? []);
   const cats = ["전체", "★ 즐겨찾기", ...new Set(G.crops.map((c) => c.category))];
-  let cat = cats.includes(st.cat) ? st.cat : "전체", q = st.q ?? "", sortKey = null;
+  let q = st.q ?? "", cat = !q && cats.includes(st.cat) ? st.cat : "전체", sortKey = null; // 찾기와 종류는 한 번에 하나만: 다른 종류에 있는 작물을 못 찾는 일이 없게
   view.innerHTML = `<section class="card"><h3>작물표${badge("wiki")}</h3><p class="muted">${G.meta.note}</p>
-      <div class="chips" id="cats">${cats.map((c) => `<button aria-pressed="${c === cat}">${c}</button>`).join("")}</div>
       <input id="q" type="search" placeholder="작물 이름 검색" aria-label="작물 이름 검색" value="${esc(q)}">
-      <div class="table-wrap"><table><thead><tr><th>★</th>
+      <div class="chips" id="cats">${cats.map((c) => `<button aria-pressed="${c === cat}">${c}</button>`).join("")}</div>
+      <div class="table-wrap"><table class="crops"><thead><tr><th>★</th>
       ${[["name","작물"],["seedMin","재배 시간"],["seedlingMin","모종"],["priceHigh","상급가"],["priceTop","특급가"]].map(([k, t]) => `<th data-k="${k}"><button type="button" class="sort">${t}</button></th>`).join("")}<th>심는 때</th><th>적정 온도</th>
       </tr></thead><tbody id="rows"></tbody></table></div></section>`
     + `<section class="card"><h3>나무 심는 달${badge("unverified")}</h3><div class="table-wrap"><table><thead><tr><th>달</th><th>심는 나무</th></tr></thead><tbody id="trees"></tbody></table></div></section>`
@@ -233,14 +233,15 @@ function cropsPage(view) {
     treeObserver.observe(trees.closest("section"));
   } else showTrees();
   const save = () => store.set("guide", { favs: [...favs], cat, q });
+  const pick = (c) => { cat = c; $("#cats").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.textContent === c)); };
   const draw = () => {
-    let list = G.crops.filter((c) => (cat === "전체" || (cat === "★ 즐겨찾기" ? favs.has(c.name) : c.category === cat)) && c.name.includes(q));
+    let list = G.crops.filter((c) => (cat === "전체" || (cat === "★ 즐겨찾기" ? favs.has(c.name) : c.category === cat)) && c.name.includes(q.replace(/\s/g, "")));
     if (sortKey) list = [...list].sort((a, b) => (a[sortKey] == null) - (b[sortKey] == null) || (sortKey === "name" ? a.name.localeCompare(b.name, "ko") : a[sortKey] - b[sortKey]));
     $("#rows").innerHTML = list.map((c) => `<tr><td><button class="fav" type="button" data-fav="${esc(c.name)}" aria-pressed="${favs.has(c.name)}" aria-label="${esc(c.name)} 즐겨찾기">★</button></td><td>${c.name}${c.by ? ` <small class="muted">${c.by}</small>` : ""}</td><td>${dur(c.seedMin)}</td><td>${dur(c.seedlingMin)}</td><td>${fmt(c.priceHigh)}</td><td>${fmt(c.priceTop)}</td><td>${c.season}</td><td>${c.temp}</td></tr>`).join("")
       || `<tr><td colspan="8" class="muted">${cat === "★ 즐겨찾기" ? "★를 눌러 즐겨찾기를 만드세요." : "맞는 작물이 없습니다."}</td></tr>`;
   };
-  $("#cats").onclick = (e) => { if (e.target.tagName !== "BUTTON") return; cat = e.target.textContent; $("#cats").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b === e.target)); save(); draw(); };
-  $("#q").oninput = (e) => { q = e.target.value.trim(); save(); draw(); };
+  $("#cats").onclick = (e) => { if (e.target.tagName !== "BUTTON") return; pick(e.target.textContent); $("#q").value = q = ""; save(); draw(); };
+  $("#q").oninput = (e) => { q = e.target.value.trim(); if (q) pick("전체"); save(); draw(); };
   $("#rows").onclick = (e) => { const n = e.target.dataset.fav; if (!n) return; favs.has(n) ? favs.delete(n) : favs.add(n); save(); draw(); };
   const heads = view.querySelectorAll("th[data-k]");
   heads.forEach((th) => (th.querySelector("button").onclick = () => { sortKey = th.dataset.k; heads.forEach((h) => h.toggleAttribute("aria-sort", false)); th.setAttribute("aria-sort", "ascending"); draw(); }));

@@ -169,6 +169,10 @@ table { width:100%; border-collapse:collapse; font-size:.875rem; background:whit
 th,td { padding:8px; text-align:left; white-space:nowrap; border-bottom:1px solid var(--line) }
 th { background:var(--wash); color:var(--ink) }
 th button.sort { min-height:44px; margin:-8px 0 }
+.crops tbody td { padding-block:2px }
+.crops :is(th,td):nth-child(2) { position:sticky; left:0; background:inherit; box-shadow:1px 0 var(--line) } /* 옆으로 밀어도 이름은 남는다 */
+.crops tr { background:white }
+.crops thead tr { background:var(--wash) }
 th[aria-sort=ascending] button::after { content:" ↑"; color:var(--blue) }
 tbody tr:nth-child(even) { background:var(--paper) }
 .target,#f-inputs .row { grid-template-columns:minmax(0,1fr) minmax(70px,26%) 46px; align-items:center; gap:8px; margin-top:8px }
