@@ -149,6 +149,8 @@ export const sources = {
   S23: { name: "공식 라운지 「05/22(목) 정기점검 및 클라이언트 패치 안내」", author: "네오게임즈(구GM금동이)", date: "2025-05-21", checked: C3, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/6059750", license: "저작권 개발사", changed: "일일 퀘스트가 새로 나오는 때만 우리 말로 요약", kind: "official" },
   S24: { name: "공식 라운지 「10/27(목) 정기점검 및 클라이언트 패치 안내」", author: "네오게임즈(GM이영희)", date: "2022-10-26", checked: C3, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/1020677", license: "저작권 개발사", changed: "도전 퀘스트 개수만 우리 말로 요약", kind: "official" },
   S25: { name: "라운지 공략 「장비와 추가옵션 줄임말 정리 개정판」", author: "카페 이용자의 글(운영자 계정이 옮겨 실음)", date: "2021-04-15", checked: C3, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/235009", license: "표기 없음", changed: "줄임말(썬·헬)의 뜻만 우리 말로 요약", kind: "community" },
+  S26: { name: "알바·품앗이 한 사람이 맡는 수(5개까지)", author: "주인이 게임에서 확인한 값", date: "2026-12-25", checked: C3, url: null, license: "해당 없음", changed: "5개를 기계 5대를 한 번씩 돕는 것으로 봄. S4·S27의 설명과 S15·S17의 계산도 같음. 공식 자료는 찾지 못함", kind: "owner" },
+  S27: { name: "라운지 글 「초보일때 알아두면 좋은 것들」", author: "라운지 이용자", date: "2021-07-16", checked: C3, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/297075", license: "표기 없음", changed: "알바는 품을 5회 해 준다는 뜻만 우리 말로 요약", kind: "community" },
 };
 
 // 데이터 라이선스(앱 정보 화면에 보임)
@@ -187,4 +189,4 @@ export const reminderPresets = [
 ];
 
 // 엑셀 계산기의 상수(입자가속기 단계표, 고옷 기대 개수, 보따 공식)는 core/realfarm.js에 있고 출처는 calcSources를 따른다.
-export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15", guide: "S1·S2·S3·S4·S8·S19·S20·S23·S24", events: "S19·S21", manual: "S4·S22·S25", enhance: "S17", costume: "S8·S18", recipes: "S15·S17·S7" };
+export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8·S15·S17·S26·S27", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15·S26·S27", guide: "S1·S2·S3·S4·S8·S19·S20·S23·S24", events: "S19·S21", manual: "S4·S22·S25·S26", enhance: "S17", costume: "S8·S18", recipes: "S15·S17·S7" };

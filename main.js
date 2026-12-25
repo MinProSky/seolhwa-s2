@@ -1,7 +1,7 @@
 import { games } from "./games/index.js";
 import { manual, manualFirst, manualWords } from "./games/realfarm/manual.js";
 import { expand, schedule } from "./core/craft.js";
-import { perRun, effectiveRecipes, machinesOf } from "./core/factory.js";
+import { perRun, pumasiLack, effectiveRecipes, machinesOf } from "./core/factory.js";
 import * as rem from "./core/reminders.js";
 import { createStore } from "./core/store.js";
 import * as rf from "./core/realfarm.js";
@@ -448,7 +448,7 @@ function makePane(pane) {
       + `<label class="check"><input type="checkbox" id="m-nowage" data-k="mNoWage"> 맞품(알바비 0)</label>`
       + `<label class="check"><input type="checkbox" id="m-sync" data-k="mSync" aria-describedby="m-sync-help"> 알바 수를 기계 대수에 맞추기</label>`
       + field("m-workers", "알바 수", `<input id="m-workers" data-k="mWorkers" type="number" min="0" step="1" inputmode="numeric" aria-describedby="m-sync-help">`, "명")
-      + `<p class="muted notice" id="m-sync-help">켜면 기계 대수대로 자동 입력됩니다. 끄고 비워 두면 내 기술의 손 수대로 알바비만 계산합니다.</p>`
+      + `<p class="muted notice" id="m-sync-help">한 사람이 기계 5대까지 돕습니다(6대면 2명). 맞추기를 켜거나 알바 수를 비워 두면 저절로 계산합니다.</p>`
       + `<div class="step-sep"></div>` + field("m-p1", "추가 생산 확률 합", `<input id="m-p1" data-k="mP1" type="number" min="0" value="0" inputmode="decimal">`, "%")
       + `<p class="muted notice">의상·물뿌리개·조경의 제조+1 확률을 더해 넣습니다.</p>`)
     + `<section class="card" aria-live="polite"><div class="stat-grid">
@@ -472,11 +472,11 @@ function makePane(pane) {
     for (const o of [5, 6, 7, 8, 9, 10]) { const n = num(pane.querySelector(`[data-k="mM${o}"]`).value); if (n > 0) machines[o] = Math.floor(n); }
     const wk = $("#m-workers"), sync = $("#m-sync").checked;
     wk.readOnly = sync;
-    if (sync) wk.value = Object.values(machines).reduce((s, n) => s + n, 0); // 저장값(mWorkers)은 그대로 두어 끄면 돌아온다
-    wk.placeholder = `자동 ${rf.hands(v("#m-skill") ?? 0)}`;
     const matEach = Object.entries(r.inputs ?? {}).filter(([m]) => m !== "골드").reduce((s, [m, k]) => s + k * (num(pane.querySelector(`[data-k="mMat:${CSS.escape(m)}"]`)?.value) ?? 0) * MAN / rf.BULK, 0);
     const res = rf.makeProfit({ skill: v("#m-skill") ?? 0, machines, price: v("#m-price") != null ? v("#m-price") * MAN / rf.BULK : r.price ?? 0, matEach, feeEach: r.inputs?.["골드"] ?? 0,
-      wage: (v("#m-wage") ?? 0) * MAN, noWage: $("#m-nowage").checked, workers: v("#m-workers"), extraPcts: [v("#m-p1") ?? 0], minutes: v("#m-min") ?? 0 });
+      wage: (v("#m-wage") ?? 0) * MAN, noWage: $("#m-nowage").checked, workers: sync ? null : v("#m-workers"), extraPcts: [v("#m-p1") ?? 0], minutes: v("#m-min") ?? 0 });
+    if (sync) wk.value = res.workers; // 저장값(mWorkers)은 그대로 두어 끄면 돌아온다
+    wk.placeholder = `자동 ${res.needed}`;
     const noPrice = v("#m-price") == null && r.price == null;
     setNum("#m-net", noPrice ? "—" : gold(res.net), !noPrice && res.net < 0);
     $("#m-net-sub").textContent = noPrice ? "완성품 값을 넣으면 순이익이 나옵니다" : res.perHour == null ? "제조 시간을 넣으면 시간당 순이익이 나옵니다" : `시간당 ${gold(res.perHour)}`;
@@ -486,7 +486,8 @@ function makePane(pane) {
     const unit = res.total > 0 ? res.cost / res.total : null; // 알바비·제조비까지 넣은 원가
     $("#m-unit").textContent = unit == null ? "생산량 0" : gold(unit); $("#m-bulk").textContent = unit == null ? "—" : gold(unit * rf.BULK);
     const emptyMat = [...pane.querySelectorAll('[data-k^="mMat:"]')].filter((el) => el.value === "").map((el) => el.dataset.k.slice(5));
-    $("#m-hour").textContent = emptyMat.length ? `재료 값이 비어 0으로 계산: ${emptyMat.join(", ")}.` : "";
+    $("#m-hour").textContent = [emptyMat.length && `재료 값이 비어 0으로 계산: ${emptyMat.join(", ")}.`,
+      res.workers < res.needed && `사람이 모자라 돕지 못한 기계는 품앗이를 뺐습니다. 기계 ${fmt(res.machines)}대에는 ${fmt(res.needed)}명이 필요합니다.`].filter(Boolean).join(" ");
   };
   fill(pane, "calc");
   if (!b[$("#m-item").value]) $("#m-item").value = b["타임리프"] ? "타임리프" : names[0] ?? ""; // 저장된 품목이 레시피 책에서 지워졌으면 기본값
@@ -784,6 +785,10 @@ function planPage(view) {
     });
     if (plan.cycle) { $("#c-out").innerHTML = `<p class="short">레시피가 돌고 돕니다: ${plan.cycle.map(esc).join(" → ")}. 한 품목을 '사서 씀'으로 바꾸거나 레시피를 고치세요.</p>`; return; }
     const noTime = Object.keys(plan.runs).filter((n) => !(eff[n]?.minutes > 0));
+    const lack = Object.entries(facOpt).map(([f, o]) => {
+      const runs = Object.entries(plan.runs).reduce((s, [n, k]) => s + (eff[n]?.facility === f ? k : 0), 0), need = pumasiLack(o, runs);
+      return need ? `${esc(f)} ${fmt(runs)}번에 ${need.hand}손(기술 ${(need.hand - 1) * 100 + 1} 이상) 이웃 ${fmt(need.people)}명` : "";
+    }).filter(Boolean);
     const start = new Date();
     const sch = schedule(eff, plan.runs, machinesOf(facOpt), start);
     const tree = (n, depth = 0) => {
@@ -799,6 +804,7 @@ function planPage(view) {
         <div class="stat"><span>공장 가동</span><b>${fmt(Object.values(plan.runs).reduce((a, k) => a + k, 0))}번</b></div>
         <div class="stat"><span>구해야 할 재료</span><b>${toGet.length}종</b></div></div>
       ${noTime.length ? `<p class="short">제조 시간이 비어 있는 레시피: ${noTime.map(esc).join(", ")}. <a href="#craft?recipes">레시피 책</a>에서 넣으세요.</p>` : ""}
+      ${lack.length ? `<p class="short">품앗이 이웃이 모자랄 수 있습니다. 한 사람은 기계 돌리기를 5번까지만 돕습니다. ${lack.join(", ")}이면 이 결과대로 만들 수 있습니다.</p>` : ""}
       <h3>구해야 할 재료</h3>${toGet.length ? `<ul class="shortage">${toGet.map(([m, k]) => `<li><span class="short">${m === "골드" ? `골드(제조비 합계) ${fmt(k)} G` : `${esc(m)} ${fmt(k)}`}</span></li>`).join("")}</ul>` : `<p class="ok">창고에 다 있습니다.</p>`}
       <h3>재료 트리</h3><ul class="tree">${Object.keys(goal).map((n) => tree(n)).join("")}</ul>
       <h3>공장 시간표</h3><ul class="plan">${Object.entries(sch.items).map(([n, t]) => `<li><b>${esc(n)}</b> ${esc(eff[n].facility)} · ${fmt(plan.runs[n])}번 · ${t.minutes ? `${hm(t.start)} → ${hm(t.end)}` : "시간 비어 있음"}</li>`).join("")}</ul>

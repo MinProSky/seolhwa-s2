@@ -1,5 +1,6 @@
 // 레알팜 전용 계산. 공식은 지금이양 님(레알팜 네이버 카페)의 엑셀 계산기(사용자 제공)를 참고해 우리 코드로 새로 썼다.
 // 엑셀과 같은 입력이면 같은 값이 나오는지 tests/realfarm.test.mjs가 견준다.
+import { helpersNeeded } from "./factory.js";
 
 export const BULK = 396; // 대량 거래 한 묶음 개수(엑셀 기준)
 const xround = (x) => Math.round(Number(x.toPrecision(15))); // 엑셀 ROUND처럼 소수 끝 오차를 먼저 지운다
@@ -64,22 +65,26 @@ export const ACCEL_STAGES = { 1: [5, 900], 2: [5, 900], 3: [6, 1080], 4: [7, 126
 // 품앗이 손 수: 기술 100마다 1손, 최대 10손 (S8 엑셀)
 export const hands = (skill) => (skill > 0 ? Math.min(10, Math.floor((skill - 1) / 100) + 1) : 0);
 
-// 공장 1회 손익(지금이양 님 엑셀 S8 방식): 알바비 = 알바 수(비우면 손 수) × 1인당, 추가 생산은 기대값, 제조비 = 생산품 1개당 비용 × 기본 생산량
+// 공장 1회 손익(지금이양 님 엑셀 S8 방식): 알바비 = 알바 수(비우면 기계 5대에 1명, 엑셀은 손 수) × 1인당, 알바가 모자라면 돕지 못한 기계는 품앗이를 뺀다. 추가 생산은 기대값, 제조비 = 생산품 1개당 비용 × 기본 생산량
 export function makeProfit({ skill = 0, machines, price, matEach, feeEach = 0, wage = 0, extraPcts = [], minutes = 0, noWage = false, workers = null }) {
   const h = hands(skill);
   let count = 0, base = 0, pumasi = 0;
+  const gains = [];
   for (const [out, n] of Object.entries(machines)) {
-    count += n; base += Number(out) * n; pumasi += n * Math.min(Number(out), h); // 품앗이는 기계의 기본 생산 개수를 넘지 못한다
+    count += n; base += Number(out) * n; gains.push([Math.min(Number(out), h), n]); // 품앗이는 기계의 기본 생산 개수를 넘지 못한다
   }
+  const needed = h ? helpersNeeded(count) : 0;
+  const w = workers == null ? needed : Math.max(0, Math.floor(workers));
+  let helped = w * 5; // 맞품도 사람 수는 같다. 많이 늘어나는 기계부터 돕는다
+  for (const [gain, n] of gains.sort((a, b) => b[0] - a[0])) { const k = Math.min(n, helped); pumasi += k * gain; helped -= k; }
   const extra = count * extraPcts.reduce((s, p) => s + Math.max(p, 0), 0) / 100;
   const total = base + pumasi + extra;
   const revenue = total * price;
   const material = base * matEach; // 재료는 기본 생산량에만 든다
-  const w = workers == null ? h : Math.max(0, Math.floor(workers));
   const wages = noWage ? 0 : w * wage;
   const run = base * feeEach;
   const cost = material + wages + run, net = revenue - cost;
-  return { hands: h, workers: w, machines: count, base, pumasi, extra, total, revenue, material, wages, run, cost, net,
+  return { hands: h, workers: w, needed, machines: count, base, pumasi, extra, total, revenue, material, wages, run, cost, net,
     perHour: minutes > 0 ? net / minutes * 60 : null, onRevenue: revenue ? net / revenue : null, onCost: cost ? net / cost : null };
 }
 
