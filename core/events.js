@@ -28,3 +28,21 @@ export const syncEvents = (list, events) => list.map((r) => {
 });
 // 알림 시각은 지났고 마감은 남았는데 아직 알리지 않은 것
 export const dueEvents = (list, events, now = new Date()) => events.filter((e) => remindAt(e) <= now && now < deadline(e) && list.some((r) => r.event === e.name && r.on && !r.done));
+
+// 휴대폰 달력에 넣을 파일(.ics). 시각을 UTC로 적어 어느 시간대 기기에서도 같은 순간이다.
+// 일정을 알림 시각에 시작해 마감에 끝나게 둔다: 파일 속 알림을 무시하는 달력도 기본 알림이 그 무렵 울린다.
+const utc = (d) => d.toISOString().replace(/[-:]|\.\d{3}/g, "");
+const text = (s) => s.replace(/[\\;,]/g, "\\$&").replace(/\r?\n/g, "\\n");
+const bytes = (s) => new TextEncoder().encode(s).length;
+function fold(line) { // 한 줄은 75바이트까지. 글자 중간을 자르지 않는다
+  let out = "", n = 0;
+  for (const c of line) { if (n + bytes(c) > 75) { out += "\r\n "; n = 1; } out += c; n += bytes(c); }
+  return out;
+}
+export function icsText(e, now = new Date()) {
+  const title = `${e.oneDay ? `내일(${deadline(e).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" })})` : "오늘 마감"}: ${e.name}`;
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Seolhwabot//Events//KO", "CALSCALE:GREGORIAN",
+    "BEGIN:VEVENT", `UID:${e.id}@seolhwa-s2`, `DTSTAMP:${utc(now)}`, `SEQUENCE:${Math.floor(now / 6e4)}`, // UID는 고정, 순번은 늘 커져서 다시 넣으면 새 날짜로 바뀐다
+    `DTSTART:${utc(remindAt(e))}`, `DTEND:${utc(deadline(e))}`, `SUMMARY:${text(title)}`, `DESCRIPTION:${text(`${e.period}\n${e.note}`)}`, "TRANSP:TRANSPARENT",
+    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${text(title)}`, "TRIGGER:PT0S", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
+}

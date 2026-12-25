@@ -4,7 +4,7 @@ import { perRun, effectiveRecipes, machinesOf } from "./core/factory.js";
 import * as rem from "./core/reminders.js";
 import { createStore } from "./core/store.js";
 import * as rf from "./core/realfarm.js";
-import { deadline, dueEvents, remindAt, syncEvents, upcoming } from "./core/events.js";
+import { deadline, dueEvents, icsText, remindAt, syncEvents, upcoming } from "./core/events.js";
 import { MAX_FILE, cleanLog, exportText, newRows, parseFile, priceItems, sparkPoints } from "./core/prices.js";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -71,6 +71,19 @@ function onSubtabs(screen) {
 
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
+const isInstalled = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+// 기기 안에서 만든 파일을 건넨다. share면 공유 창을 먼저 쓴다(아이폰의 홈 화면 앱은 내려받기가 잘 안 됨)
+async function handFile(file, share) {
+  if (share && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return "shared"; }
+    catch (e) { if (e.name === "AbortError") return "cancelled"; }
+  }
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: file.name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  return "saved";
+}
+
 const screens = {
   guide: { name: "공략", render: renderGuide },
   calc: { name: "계산", render: renderCalc },
@@ -108,7 +121,7 @@ function guidePage(view) {
 let eventTick;
 function eventsPage(view) {
   const alarmOf = (name) => rem.load().find((r) => r.event === name && r.on);
-  const alarm = (e) => (remindAt(e) <= Date.now() ? "" : `${alarmOf(e.name) ? `<p>${hm(remindAt(e))}에 알립니다.</p>` : ""}<button class="btn ghost" type="button" data-ev="${esc(e.name)}" aria-label="${esc(e.name)} 마감 알림 ${alarmOf(e.name) ? "끄기" : "켜기"}">마감 알림 ${alarmOf(e.name) ? "끄기" : "켜기"}</button>`);
+  const alarm = (e) => (remindAt(e) <= Date.now() ? "" : `${alarmOf(e.name) ? `<p>${hm(remindAt(e))}에 알립니다.</p>` : ""}<div class="row"><button class="btn ghost" type="button" data-ev="${esc(e.name)}" aria-label="${esc(e.name)} 마감 알림 ${alarmOf(e.name) ? "끄기" : "켜기"}">마감 알림 ${alarmOf(e.name) ? "끄기" : "켜기"}</button><button class="btn ghost" type="button" data-cal="${esc(e.id)}" aria-label="${esc(e.name)} 휴대폰 달력에 넣기">휴대폰 달력에 넣기</button></div>`);
   const card = (e) => `<section class="card event"><h3>${esc(e.name)} <span class="badge ${e.state === "now" ? "official" : ""}">${e.left}</span></h3><p>${esc(e.period)}</p><p class="muted">${esc(e.note)}</p>${alarm(e)}</section>`;
   let last;
   const draw = () => {
@@ -118,8 +131,14 @@ function eventsPage(view) {
     if (html !== last) view.innerHTML = last = html;
   };
   view.insertAdjacentHTML("afterend", `<p class="muted notice">${G.eventsChecked}에 공식 공지에서 확인한 일정입니다. 그 뒤에 나온 잔치는 게임 안 공지에서 확인하세요.</p>
-    <p class="muted notice">마감 알림은 설화봇이 열려 있을 때만 울립니다. 닫혀 있었다면 마감 전에 다시 열 때 알려 줍니다. 꼭 챙길 이벤트는 휴대폰 달력에도 적어 두세요.</p>`);
-  view.onclick = (e) => {
+    <p class="muted notice">마감 알림은 설화봇이 열려 있을 때만 울립니다. 닫혀 있었다면 마감 전에 다시 열 때 알려 줍니다.</p>
+    <p class="muted notice">휴대폰 달력에 넣으면 설화봇이 닫혀 있어도 달력이 알려 줍니다. 만들어진 파일을 열어 넣으세요. 알림 시각은 달력 앱에 따라 다를 수 있습니다.</p>`);
+  view.onclick = async (e) => {
+    const cal = G.events.find((x) => x.id === e.target.dataset.cal);
+    if (cal) {
+      const how = await handFile(new File([icsText(cal)], `설화봇-${cal.name.replace(/\s/g, "-")}.ics`, { type: "text/calendar" }), isIOS() && isInstalled());
+      return toast({ shared: "달력 파일을 넘겼습니다. 달력에 들어갔는지 확인하세요", cancelled: "달력에 넣기를 취소했습니다", saved: "달력 파일을 만들었습니다. 내려받은 파일을 열어 달력에 넣으세요" }[how]);
+    }
     const name = e.target.dataset.ev, ev = G.events.find((x) => x.name === name);
     if (!ev) return;
     const had = alarmOf(name), list = rem.load().filter((r) => r.event !== name);
@@ -181,15 +200,7 @@ function pricesPage(view) {
     if (!l.length) return msg("내보낼 시세 기록이 없습니다. 먼저 위에서 시세를 적어 주세요.");
     const d = nowLocal().slice(0, 10), file = new File([exportText(l)], `설화봇-시세-${d}.json`, { type: "application/json" });
     if (file.size > MAX_FILE) return msg("기록이 너무 많아 한 파일에 담지 못합니다. 안 보는 기록을 지운 뒤 다시 해 주세요.", true);
-    // 아이폰의 홈 화면 앱은 내려받기가 잘 안 되어 공유 창의 '파일에 저장'을 쓴다
-    if (isIOS() && navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); return msg(`기록 ${fmt(l.length)}개를 내보냈습니다.`); }
-      catch (e) { if (e.name === "AbortError") return msg("내보내기를 취소했습니다."); }
-    }
-    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: file.name });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    msg(`기록 ${fmt(l.length)}개를 파일로 만들었습니다. 다운로드 폴더에서 '설화봇-시세'를 찾으세요.`);
+    msg({ shared: `기록 ${fmt(l.length)}개를 내보냈습니다.`, cancelled: "내보내기를 취소했습니다.", saved: `기록 ${fmt(l.length)}개를 파일로 만들었습니다. 다운로드 폴더에서 '설화봇-시세'를 찾으세요.` }[await handFile(file, isIOS())]);
   };
   $("#p-import").onclick = () => $("#p-file").click();
   $("#p-file").onchange = async (e) => {
@@ -836,7 +847,7 @@ async function remindEvents(system) {
 function renderAlarms(view) {
   const perm = "Notification" in window ? Notification.permission : "unsupported";
   const ios = isIOS();
-  const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const installed = isInstalled();
   const ready = !("serviceWorker" in navigator) || !!navigator.serviceWorker.controller;
   const permText = { granted: ready ? "브라우저 알림이 켜져 있습니다." : "알림은 허용됐지만 앱 준비가 덜 됐습니다. 앱을 한 번 닫았다 다시 열면 휴대폰 알림이 뜹니다.", denied: "브라우저 알림이 막혀 있습니다. 브라우저 설정에서 이 사이트의 알림을 허용하세요. 그동안은 화면 안 알림만 뜹니다.", default: "", unsupported: "이 브라우저는 알림을 지원하지 않아 화면 안 알림만 뜹니다." }[perm];
   view.innerHTML = `<section class="card"><h3>알림은 설화봇이 열려 있을 때만 울립니다</h3>
