@@ -1,0 +1,66 @@
+// 푸시 알림 켜고 끄기. 서버에는 알림 주소, 구독 키, 켠 종류만 보낸다.
+import { PUSH } from "./push-config.js";
+export const KEY = "gc.push";
+export const KINDS = ["event", "notice", "update"];
+
+export const ready = () => !!(PUSH.url && PUSH.key);
+export const supported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+// 허락이 풀려 있으면 알림이 오지 않으므로 꺼진 것으로 본다
+export const shown = () => (supported() && Notification.permission === "granted" ? saved().kinds : []);
+export const saved = () => { try { const p = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(p?.kinds) ? p : { kinds: [] }; } catch { return { kinds: [] }; } };
+const write = (p) => { try { localStorage.setItem(KEY, JSON.stringify(p)); return true; } catch { return false; } };
+const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+
+async function post(op, sub, kinds) {
+  const { endpoint, keys } = sub.toJSON(), bare = (s) => s.replace(/=+$/, "");
+  // text/plain: 구글 Apps Script는 브라우저의 사전 확인(OPTIONS)에 답하지 못한다
+  const r = await fetch(PUSH.url, { method: "POST", headers: { "Content-Type": "text/plain" }, credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({ op, endpoint, p256dh: bare(keys.p256dh), auth: bare(keys.auth), kinds }) });
+  const a = await r.json();
+  if (!a?.ok) throw new Error(a?.error);
+}
+
+// 명단에서 지우고 이 기기의 주소도 없앤다. 둘 중 하나만 돼도 알림은 더 오지 않는다(없앤 주소는 다음에 보낼 때 명단에서 지워진다)
+async function drop(sub) {
+  const told = await post("off", sub).then(() => true, () => false);
+  return await sub.unsubscribe().catch(() => false) || told;
+}
+
+// 창 두 개에서 함께 눌러도 차례로, 그때의 저장값에서 바꾼다
+// shortcut: 다른 창이 방금 저장한 값은 조금 늦게 보여서 0.2초 기다렸다 읽는다, 그래도 어긋나면 저장을 IndexedDB로 옮기기
+const alone = (run) => (navigator.locks ? navigator.locks.request(KEY, () => new Promise((ok) => setTimeout(ok, 200)).then(run)) : run());
+export const change = (kind, on) => alone(() => apply(KINDS.filter((k) => (k === kind ? on : shown().includes(k)))));
+export const off = () => alone(() => apply([]));
+
+// 켠 종류를 kinds로 맞춘다. 답: ok, full(자리 없음), fail
+async function apply(kinds) {
+  const reg = await navigator.serviceWorker.getRegistration();
+  let sub = await reg?.pushManager.getSubscription();
+  if (!kinds.length) {
+    if (sub && !(await drop(sub))) return "fail";
+    return write({ kinds: [] }) ? "ok" : "fail";
+  }
+  if (!reg) return "fail";
+  if (sub && saved().key !== PUSH.key) { if (!(await drop(sub))) return "fail"; sub = null; } // 공개 키가 바뀌면 옛 주소로는 보낼 수 없다
+  const fresh = !sub;
+  try {
+    sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(PUSH.key) });
+    await post("set", sub, kinds);
+  } catch (e) {
+    // 답만 잃어버렸을 수도 있다. 처음 켠 것은 명단에서도 지우고, 쓰던 것은 다음에 열 때 화면에 보이는 대로 다시 맞춘다
+    if (!fresh) write({ ...saved(), broken: true }); else if (sub) await drop(sub);
+    return e.message === "full" ? "full" : "fail";
+  }
+  if (write({ kinds, key: PUSH.key, endpoint: sub.endpoint })) return "ok";
+  await drop(sub); // 켠 것을 기억하지 못하면 끌 수도 없다
+  return "fail";
+}
+
+// 앱을 열 때: 브라우저가 주소를 바꿨거나, 공개 키가 바뀌었거나, 지난번에 답을 못 받았으면 다시 등록한다
+export const sync = () => alone(async () => {
+  const p = saved();
+  if (!p.kinds.length || !ready() || !supported() || Notification.permission !== "granted") return;
+  const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+  if (sub?.endpoint === p.endpoint && p.key === PUSH.key && !p.broken) return;
+  if (await apply(p.kinds) !== "ok") write({ ...p, broken: true });
+});

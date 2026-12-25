@@ -42,10 +42,20 @@ function fold(line) { // 한 줄은 75바이트까지. 글자 중간을 자르�
   for (const c of line) { if (n + bytes(c) > 75) { out += "\r\n "; n = 1; } out += c; n += bytes(c); }
   return out;
 }
+const ics = (items, now) => ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Seolhwabot//Events//KO", "CALSCALE:GREGORIAN",
+  ...items.flatMap(({ uid, start, end, title, note, rule }) => ["BEGIN:VEVENT", `UID:${uid}@seolhwa-s2`, `DTSTAMP:${utc(now)}`, `SEQUENCE:${Math.floor(now / 6e4)}`, // UID는 고정, 순번은 늘 커져서 다시 넣으면 새 날짜로 바뀐다
+    `DTSTART:${start}`, `DTEND:${end}`, ...(rule ? [rule] : []), `SUMMARY:${text(title)}`, ...(note ? [`DESCRIPTION:${text(note)}`] : []), "TRANSP:TRANSPARENT",
+    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${text(title)}`, "TRIGGER:PT0S", "END:VALARM", "END:VEVENT"]), "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
 export function icsText(e, now = new Date()) {
   const title = `${e.oneDay ? `내일(${deadline(e).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" })})` : "오늘 마감"}: ${e.name}`;
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Seolhwabot//Events//KO", "CALSCALE:GREGORIAN",
-    "BEGIN:VEVENT", `UID:${e.id}@seolhwa-s2`, `DTSTAMP:${utc(now)}`, `SEQUENCE:${Math.floor(now / 6e4)}`, // UID는 고정, 순번은 늘 커져서 다시 넣으면 새 날짜로 바뀐다
-    `DTSTART:${utc(remindAt(e))}`, `DTEND:${utc(deadline(e))}`, `SUMMARY:${text(title)}`, `DESCRIPTION:${text(`${e.period}\n${e.note}`)}`, "TRANSP:TRANSPARENT",
-    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${text(title)}`, "TRIGGER:PT0S", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
+  return ics([{ uid: e.id, start: utc(remindAt(e)), end: utc(deadline(e)), title, note: `${e.period}\n${e.note}` }], now);
+}
+// 이용자가 직접 정한 알림. first는 다음 울릴 시각. 반복은 시간대 없는 벽시계 시각으로 적는다.
+export function alarmIcs(r, first, now = new Date()) {
+  const wall = (d) => utc(new Date(d - d.getTimezoneOffset() * 6e4)).replace("Z", ""), once = r.repeat === "once", at = once ? utc : wall;
+  // 6시간마다는 매일 울리는 일정 넷으로 나눈다(시간 단위 반복을 모르는 달력이 많다)
+  return ics((r.repeat === "every6h" ? [0, 6, 12, 18] : [0]).map((h) => {
+    const t = new Date(+first + h * 36e5);
+    return { uid: `${r.id}-${h}`, start: at(t), end: at(new Date(+t + 6e5)), title: r.label, rule: once ? "" : "RRULE:FREQ=DAILY" };
+  }), now);
 }

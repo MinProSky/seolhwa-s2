@@ -1,11 +1,11 @@
 // 설화봇 오프라인용 서비스 워커. 앱 파일을 고쳐 배포할 때 VERSION을 올리고, index.html의 업데이트 내역에도 적는다.
 // 같은 계정의 다른 Pages 앱과 캐시 저장소를 같이 쓰므로, 이 앱 주소(scope)를 이름에 넣고 자기 캐시만 지운다.
-const VERSION = "v31";
+const VERSION = "v32";
 const PREFIX = `s2:${self.registration.scope}:`;
 const CACHE = PREFIX + VERSION;
 const FILES = [
   "./", "index.html", "style.css", "main.js", "manifest.webmanifest",
-  "core/craft.js", "core/events.js", "core/factory.js", "core/prices.js", "core/realfarm.js", "core/reminders.js", "core/report.js", "core/store.js", "core/transfer.js",
+  "core/craft.js", "core/events.js", "core/factory.js", "core/prices.js", "core/push.js", "core/push-config.js", "core/realfarm.js", "core/reminders.js", "core/report.js", "core/store.js", "core/transfer.js",
   "games/index.js", "games/realfarm/data.js", "games/realfarm/excel.js", "games/realfarm/manual.js",
   "icons/brand.webp", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png",
   "icons/back.svg", "icons/tab-sources.svg", "icons/calc-tamjak.svg", "icons/calc-make.svg", "icons/calc-enhance.svg", "icons/calc-bodda.svg", "icons/calc-goot.svg", "icons/calc-costume.svg",
@@ -37,8 +37,23 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(fetch(req, { cache: "no-cache" }).then((res) => (res.status >= 500 ? fromCache(res) : res)).catch(() => fromCache()));
 });
 
-// 알림을 누르면 열려 있는 앱 창으로 간다.
+// 푸시 알림. 아이폰은 받고도 알림을 띄우지 않으면 허락을 거두므로, 내용을 못 읽어도 꼭 띄운다.
+self.addEventListener("push", (e) => {
+  let m; try { m = e.data.json(); } catch { /* 아래 기본 글 */ }
+  const text = (s, or) => (typeof s === "string" && s ? s : or);
+  e.waitUntil(self.registration.showNotification(text(m?.title, "설화봇 알림"), { body: text(m?.body, "눌러서 확인하세요."), icon: "icons/icon-192.png", tag: text(m?.tag, "push"), data: text(m?.url, "") }));
+});
+
+// 알림을 누르면 열려 있는 앱 창으로 간다. 푸시는 그 화면이나 공식 라운지 글을 연다.
+const LOUNGE = "https://game.naver.com/lounge/REAL_FARM/";
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: "window" }).then((list) => (list[0] ? list[0].focus() : self.clients.openWindow("./#alarms"))));
+  const to = typeof e.notification.data === "string" ? e.notification.data : "";
+  if (URL.canParse(to) && new URL(to).href.startsWith(LOUNGE)) return e.waitUntil(self.clients.openWindow(to)); // ../로 라운지 밖을 가리키는 주소를 막는다
+  const page = new URL(to.startsWith("#") ? to : "#alarms", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window" }).then(async ([w]) => {
+    if (!w) return self.clients.openWindow(page);
+    if (to.startsWith("#")) await w.navigate(page).catch(() => {}); // 못 옮겨도 창은 앞으로 가져온다
+    return w.focus();
+  }));
 });
