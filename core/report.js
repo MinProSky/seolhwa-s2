@@ -1,4 +1,5 @@
 // '확인 필요' 표시를 눌렀을 때 고를 값과, 게임에서 보낼 짧은 문장을 만든다. 보내거나 저장하지 않는다.
+import { CATS, TOWERS } from "./factory.js";
 import { COSTUME_SLOTS, ENHANCE, GOOT, cutMinutes } from "./realfarm.js";
 
 export const dur = (min, m = Math.round(min)) => (min == null ? "—" : m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ""}` : `${m}분`);
@@ -19,9 +20,12 @@ const FACTS = {
     const c = G.tamjakCrops.find((x) => x.name === name), m = cutMinutes(c);
     return [[name, [["특 기준가", won(c.price)], ["기준 시간", time(m.base)], ["3단축 시간", time(m.t3)], ["3단축 요구기술", c.req3 ?? null], ["6단축 시간", time(m.t6)], ["6단축 요구기술", c.req6 ?? null], ["레벨", c.lv ?? null]]]];
   },
+  leaf: (G) => [["", G.timeleafBrackets.map(([from, to, n]) => [`재배 ${dur(from)}~${dur(to)} 타임`, `${n}개`])]],
   goot: () => [["", [["sun", "썬"], ["shirt", "셔츠"], ["pants", "바지"], ["helm", "헬"], ["shoes", "슛"], ["jjol", "쫄"]].map(([k, n]) => [`레알 ${GOOT.reals / 10000}만 개로 나오는 튼${n}`, `평균 ${GOOT.expect[k]}개`])
     .concat([[`레알 ${GOOT.reals / 10000}만 개에 드는 고옷`, `${GOOT.gootUsed.toLocaleString("ko-KR")}개`]])]],
-  craft: () => [["", [["공장에서 재료가 드는 개수", "건물 칸만큼"], ["품앗이로 늘어난 개수의 재료", "안 듦"], ["고양이로 늘어난 개수의 재료", "안 듦"]]]],
+  craft: () => [["", [["공장에서 재료가 드는 개수", "건물 칸만큼"], ["품앗이로 늘어난 개수의 재료", "안 듦"], ["고양이로 늘어난 개수의 재료", "안 듦"],
+    ...[["siamese", "샴"], ["russian", "러시안 블루"], ["persian", "페르시안"]].map(([k, n]) => [`${n} 고양이가 한 번에 더 주는 개수`, `${CATS[k].join("~")}개`]),
+    ...[["tower", "캣타워"], ["luxury", "럭셔리 캣타워"]].map(([k, n]) => [`${n}가 한 번에 더 주는 개수`, `${TOWERS[k].join("~")}개`])]]],
   recipes: (G) => Object.entries(G.defaultRecipes).map(([n, r]) => [n, [["재료(1개당)", Object.entries(r.inputs).map(([m, k]) => `${m} ${k}`).join(", ")], ["제조 시설", r.facility]]]),
   enhance: () => [["일반 장비", ENHANCE.normal, 10], ["튼튼 장비", ENHANCE.tough, 12]].map(([n, rates, life]) => [n, [...rates.map((p, i) => [`${i + 1}강 성공률`, `${p}%`]), ["내구", String(life)]]])
     .concat([["보호제", [["한 번 쓸 때 더해지는 성공률", `${ENHANCE.protectBonus}%p`]]]]),

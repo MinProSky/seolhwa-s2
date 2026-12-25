@@ -427,7 +427,7 @@ function tamjakPane(pane) {
       <div class="stat"><span>손익분기 특 시세</span><b id="t-be">—</b></div><div class="stat"><span>수익률</span><b id="t-rate">—</b></div></div>
       <p id="t-warn"></p><p id="t-tip"></p>
       <p class="muted" id="t-wait"></p><button class="btn ghost" id="t-alarm" type="button">타임 안 쓰고 기다릴 때 수확 알림</button>
-      <p class="muted notice">씨앗·상토·회복제 등 다른 비용은 넣지 않았습니다. 재배시간 구간표(1~17개)를 넘는 작물은 '더 보기'에서 타임 수를 직접 넣으세요.</p></section>`;
+      <p class="muted notice">씨앗·상토·회복제 등 다른 비용은 넣지 않았습니다. 재배시간 구간표(1~17개)를 넘는 작물은 '더 보기'에서 타임 수를 직접 넣으세요. ${ask("unverified", "leaf", "재배 시간별 타임 개수")}</p></section>`;
   const { tPrice, ...rest } = store.get("calc");
   const was = tPrice != null && findCrop(rest.tCrop ?? "연수");
   if (was) store.set("calc", { ...rest, [`tPrice:${was.name}`]: tPrice }); // 옛 판의 하나뿐인 시세를 그 작물 것으로 옮긴다
@@ -782,7 +782,7 @@ function planPage(view) {
   let buy = new Set(st.buy ?? []);
   const save = () => store.patch("craft", { targets, facilities, stock, buy: [...buy] });
   view.innerHTML = `<div class="duo"><div><section class="card"><h3>만들 것</h3><div id="c-targets"></div><button class="btn ghost" id="c-add" type="button">+ 만들 것 추가</button></section>
-    <section class="card"><h3>공장 설정</h3><p class="muted notice">건물당 칸만 재료를 쓰고, 품앗이와 고양이로 늘어난 개수는 재료 없이 더 나옵니다. 고양이처럼 운에 달린 개수는 계획에 넣지 않습니다. ${ask("unverified", "craft", "공장에서 재료가 드는 규칙")}</p><div id="c-fac"></div></section>
+    <section class="card"><h3>공장 설정</h3><p class="muted notice">건물당 칸만 재료를 쓰고, 품앗이와 고양이로 늘어난 개수는 재료 없이 더 나옵니다. 고양이처럼 운에 달린 개수는 계획에 넣지 않습니다. ${ask("unverified", "craft", "재료가 드는 규칙과 고양이·캣타워 개수")}</p><div id="c-fac"></div></section>
     <section class="card"><h3>창고 보유량</h3><p class="muted notice">중간 재료를 사서 쓸 거면 '사서 씀'을 켜세요.</p><div id="c-stock"></div></section></div>
     <section class="card side" aria-live="polite"><h3>결과</h3><div id="c-out"></div></section></div>` + resetBtn("제작 계획 초기화");
   const drawTargets = () => {
