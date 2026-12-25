@@ -31,6 +31,8 @@ async function drop(sub) {
 const alone = (run) => (navigator.locks ? navigator.locks.request(KEY, () => new Promise((ok) => setTimeout(ok, 200)).then(run)) : run());
 export const change = (kind, on) => alone(() => apply(KINDS.filter((k) => (k === kind ? on : shown().includes(k)))));
 export const off = () => alone(() => apply([]));
+// 허락이 풀린 동안 꺼진 것으로 보였던 종류가, 하나를 켤 때 함께 살아나지 않게 한다
+export const forget = () => write({ kinds: [] });
 
 // 켠 종류를 kinds로 맞춘다. 답: ok, full(자리 없음), fail
 async function apply(kinds) {
@@ -41,14 +43,15 @@ async function apply(kinds) {
     return write({ kinds: [] }) ? "ok" : "fail";
   }
   if (!reg) return "fail";
-  if (sub && saved().key !== PUSH.key) { if (!(await drop(sub))) return "fail"; sub = null; } // 공개 키가 바뀌면 옛 주소로는 보낼 수 없다
+  if (sub && saved().key !== PUSH.key) { await drop(sub); if (await reg.pushManager.getSubscription()) return "fail"; sub = null; } // 공개 키가 바뀌면 옛 주소로는 보낼 수 없다
   const fresh = !sub;
   try {
     sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(PUSH.key) });
     await post("set", sub, kinds);
   } catch (e) {
     // 답만 잃어버렸을 수도 있다. 처음 켠 것은 명단에서도 지우고, 쓰던 것은 다음에 열 때 화면에 보이는 대로 다시 맞춘다
-    if (!fresh) write({ ...saved(), broken: true }); else if (sub) await drop(sub);
+    if (!fresh) write({ ...saved(), broken: true });
+    else if (sub && !(await drop(sub))) write({ kinds, key: PUSH.key, endpoint: sub.endpoint, broken: true }); // 되돌리지도 못했으면 켜진 것으로 보여 끌 수 있게
     return e.message === "full" ? "full" : "fail";
   }
   if (write({ kinds, key: PUSH.key, endpoint: sub.endpoint })) return "ok";
@@ -60,7 +63,9 @@ async function apply(kinds) {
 export const sync = () => alone(async () => {
   const p = saved();
   if (!p.kinds.length || !ready() || !supported() || Notification.permission !== "granted") return;
-  const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+  const reg = await navigator.serviceWorker.getRegistration(); // ready는 등록이 없으면 끝나지 않아 끄기까지 막는다
+  if (!reg) return;
+  const sub = await reg.pushManager.getSubscription();
   if (sub?.endpoint === p.endpoint && p.key === PUSH.key && !p.broken) return;
   if (await apply(p.kinds) !== "ok") write({ ...p, broken: true });
 });

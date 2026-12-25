@@ -1,6 +1,6 @@
 // 설화봇 오프라인용 서비스 워커. 앱 파일을 고쳐 배포할 때 VERSION을 올리고, index.html의 업데이트 내역에도 적는다.
 // 같은 계정의 다른 Pages 앱과 캐시 저장소를 같이 쓰므로, 이 앱 주소(scope)를 이름에 넣고 자기 캐시만 지운다.
-const VERSION = "v32";
+const VERSION = "v33";
 const PREFIX = `s2:${self.registration.scope}:`;
 const CACHE = PREFIX + VERSION;
 const FILES = [
@@ -49,7 +49,8 @@ const LOUNGE = "https://game.naver.com/lounge/REAL_FARM/";
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const to = typeof e.notification.data === "string" ? e.notification.data : "";
-  if (URL.canParse(to) && new URL(to).href.startsWith(LOUNGE)) return e.waitUntil(self.clients.openWindow(to)); // ../로 라운지 밖을 가리키는 주소를 막는다
+  let out = ""; try { out = new URL(to).href; } catch { /* 앱 안의 화면 */ } // ../로 라운지 밖을 가리키는 주소를 막으려고 풀어서 본다
+  if (out.startsWith(LOUNGE)) return e.waitUntil(self.clients.openWindow(out));
   const page = new URL(to.startsWith("#") ? to : "#alarms", self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: "window" }).then(async ([w]) => {
     if (!w) return self.clients.openWindow(page);
