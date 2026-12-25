@@ -1,6 +1,6 @@
 // 설화봇 오프라인용 서비스 워커. 앱 파일을 고쳐 배포할 때 VERSION을 올린다.
 // 같은 계정의 다른 Pages 앱과 캐시 저장소를 같이 쓰므로, 이 앱 주소(scope)를 이름에 넣고 자기 캐시만 지운다.
-const VERSION = "v12";
+const VERSION = "v13";
 const PREFIX = `s2:${self.registration.scope}:`;
 const CACHE = PREFIX + VERSION;
 const FILES = [

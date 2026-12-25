@@ -5,7 +5,7 @@ import * as rem from "./core/reminders.js";
 import { createStore } from "./core/store.js";
 import * as rf from "./core/realfarm.js";
 import { upcoming } from "./core/events.js";
-import { cleanLog, priceItems, sparkPoints } from "./core/prices.js";
+import { MAX_FILE, cleanLog, exportText, newRows, parseFile, priceItems, sparkPoints } from "./core/prices.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -23,12 +23,12 @@ let warned = false;
 const checkSaved = () => { if (!store.saved && !warned) { warned = true; toast("이 기기에 저장되지 않습니다. 창을 닫으면 넣은 값이 사라집니다."); } };
 let G; // 레알팜 자료
 
-// 실수로 지우지 않게 확인 창을 띄운다
-function confirmBox(title, body) {
+// 되돌릴 수 없는 일 앞에 확인 창을 띄운다
+function confirmBox(title, body, yes = "지우기", look = "danger") {
   return new Promise((done) => {
     const d = document.createElement("dialog");
     d.className = "confirm";
-    d.innerHTML = `<h3>${esc(title)}</h3><p>${esc(body)}</p><div class="row"><button class="btn ghost" value="no">취소</button><button class="btn danger" value="yes">지우기</button></div>`;
+    d.innerHTML = `<h3>${esc(title)}</h3><p>${esc(body)}</p><div class="row"><button class="btn ghost" value="no">취소</button><button class="btn ${look}" value="yes">${esc(yes)}</button></div>`;
     document.body.append(d);
     d.addEventListener("click", (e) => { if (e.target.value) d.close(e.target.value); });
     d.addEventListener("close", () => { done(d.returnValue === "yes"); d.remove(); });
@@ -67,6 +67,8 @@ function onSubtabs(screen) {
   if (subFocus) { $(`.subtabs [data-st="${subFocus}"]`)?.focus(); subFocus = null; }
   $(".subtabs").onclick = (e) => { const t = e.target.dataset.st; if (t && e.target.ariaPressed !== "true") { subFocus = t; location.hash = `#${screen}?${t}`; } };
 }
+
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 const screens = {
   guide: { name: "공략", render: renderGuide },
@@ -120,12 +122,17 @@ function eventsPage(view) {
 // 시세 기록: 내가 본 값을 적어 두고 앞 기록과 견준다
 function pricesPage(view) {
   const log = () => cleanLog(store.get("prices").log);
-  const save = (l, done) => toast(store.set("prices", { log: l }) ? done : "이 기기에 저장하지 못했습니다. 창을 닫으면 사라집니다.");
+  const save = (l, done) => { const saved = store.set("prices", { log: l }); toast(saved ? done : "이 기기에 저장하지 못했습니다. 창을 닫으면 사라집니다."); return saved; };
   view.innerHTML = `<form class="card" id="p-form"><h3>시세 적기</h3>
       <label class="f" for="p-name">품목</label><input id="p-name" list="p-list" maxlength="40" autocomplete="off" required placeholder="예: 수박"><datalist id="p-list"></datalist>
       <label class="f" for="p-price">값(골드)</label><input id="p-price" type="number" min="0.01" step="0.01" inputmode="decimal" required aria-describedby="p-help">
       <p class="muted notice" id="p-help">한 품목은 늘 같은 기준(1개 값이나 묶음 값)으로 적어야 변화가 맞습니다. 이 기기에만 저장됩니다.</p>
-      <button class="btn" type="submit">적기</button></form><div id="p-items"></div>` + resetBtn("시세 기록 모두 지우기");
+      <button class="btn" type="submit">적기</button></form><div id="p-items"></div>
+    <section class="card"><h3>다른 기기로 옮기기</h3>
+      <p class="muted notice" id="p-io">내보낸 파일을 다른 기기의 설화봇에서 가져오세요. 가져와도 지금 기록은 남습니다.</p>
+      <div class="row"><button class="btn" id="p-export" type="button" aria-describedby="p-io">내보내기</button><button class="btn" id="p-import" type="button" aria-describedby="p-io">가져오기</button></div>
+      <input id="p-file" type="file" accept=".json,application/json,text/plain,application/octet-stream" hidden aria-label="시세 파일">
+      <p id="p-msg" role="status"></p></section>` + resetBtn("시세 기록 모두 지우기");
   const spark = (rows) => {
     const pts = sparkPoints(rows, 88, 28), [x, y] = pts.at(-1);
     return `<svg class="spark" viewBox="-5 -5 98 38" aria-hidden="true"><polyline points="${pts.join(" ")}"/><circle cx="${x}" cy="${y}" r="4"/></svg>`;
@@ -155,6 +162,44 @@ function pricesPage(view) {
     if (k >= 0) { l.splice(k, 1); save(l, "기록을 지웠습니다"); }
     draw();
     ([...view.querySelectorAll("#p-items details")].find((d) => d.dataset.name === n)?.querySelector("summary") ?? $("#p-name")).focus(); // 지운 뒤에도 키보드 위치를 잃지 않게
+  };
+  const msg = (text, bad = false) => { const m = $("#p-msg", view); m.textContent = text; m.classList.toggle("short", bad); };
+  $("#p-export").onclick = async () => {
+    const l = log();
+    if (!l.length) return msg("내보낼 시세 기록이 없습니다. 먼저 위에서 시세를 적어 주세요.");
+    const d = nowLocal().slice(0, 10), file = new File([exportText(l)], `설화봇-시세-${d}.json`, { type: "application/json" });
+    if (file.size > MAX_FILE) return msg("기록이 너무 많아 한 파일에 담지 못합니다. 안 보는 기록을 지운 뒤 다시 해 주세요.", true);
+    // 아이폰의 홈 화면 앱은 내려받기가 잘 안 되어 공유 창의 '파일에 저장'을 쓴다
+    if (isIOS() && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return msg(`기록 ${fmt(l.length)}개를 내보냈습니다.`); }
+      catch (e) { if (e.name === "AbortError") return msg("내보내기를 취소했습니다."); }
+    }
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: file.name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    msg(`기록 ${fmt(l.length)}개를 파일로 만들었습니다. 다운로드 폴더에서 '설화봇-시세'를 찾으세요.`);
+  };
+  $("#p-import").onclick = () => $("#p-file").click();
+  $("#p-file").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const keep = " 지금 기록은 그대로입니다.";
+    let got;
+    try {
+      if (file.size > MAX_FILE) throw new Error("파일이 너무 큽니다. 2MB보다 작은 파일을 골라 주세요.");
+      got = parseFile(await file.text().catch(() => { throw new Error("파일을 읽지 못했습니다."); }));
+    } catch (err) { return msg(err.message + keep, true); }
+    finally { e.target.value = ""; } // 같은 파일을 다시 골라도 반응하게
+    if (!view.isConnected) return;
+    const n = newRows(log(), got).length;
+    if (!n) return msg("새로 넣을 기록이 없습니다." + keep);
+    const same = got.length - n;
+    if (!(await confirmBox("시세 가져오기", `새 기록 ${fmt(n)}개를 넣습니다.${same ? ` 겹치는 ${fmt(same)}개는 건너뜁니다.` : ""} 지금 기록은 지워지지 않습니다.`, "가져오기", "accent"))) return msg("가져오기를 취소했습니다." + keep);
+    const now = log(), add = newRows(now, got); // 확인하는 사이 다른 창에서 바뀌었을 수 있어 다시 견준다
+    const saved = save([...now, ...add], `새 기록 ${fmt(add.length)}개를 가져왔습니다`);
+    if (!view.isConnected) return;
+    msg(saved ? `새 기록 ${fmt(add.length)}개를 넣었습니다.` : "이 기기에 저장하지 못했습니다. 가져온 기록은 이 창에만 보입니다.", !saved);
+    draw();
   };
   onReset("prices", () => pricesPage(view), "시세 기록");
   draw();
@@ -575,7 +620,7 @@ function renderRecipes(view) {
     let got;
     try { got = parseBook($("#r-json").value); } catch (err) { return toast(`가져오지 못했습니다: ${err.message}`); }
     const n = Object.keys(got).length;
-    if (!(await confirmBox("레시피 가져오기", `${n}개를 가져옵니다. 같은 이름은 덮어씁니다.`))) return;
+    if (!(await confirmBox("레시피 가져오기", `${n}개를 가져옵니다. 같은 이름은 덮어씁니다.`, "가져오기", "accent"))) return;
     saveBook({ ...book(), ...got }); $("#r-json").value = ""; toast(`${n}개를 가져왔습니다`); draw();
   };
   onReset("recipes", () => renderRecipes(view), "레시피 책");
@@ -740,7 +785,7 @@ function fire(r) { toast(rem.notify(r)); }
 
 function renderAlarms(view) {
   const perm = "Notification" in window ? Notification.permission : "unsupported";
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const ios = isIOS();
   const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const ready = !("serviceWorker" in navigator) || !!navigator.serviceWorker.controller;
   const permText = { granted: ready ? "브라우저 알림이 켜져 있습니다." : "알림은 허용됐지만 앱 준비가 덜 됐습니다. 앱을 한 번 닫았다 다시 열면 휴대폰 알림이 뜹니다.", denied: "브라우저 알림이 막혀 있습니다. 브라우저 설정에서 이 사이트의 알림을 허용하세요. 그동안은 화면 안 알림만 뜹니다.", default: "", unsupported: "이 브라우저는 알림을 지원하지 않아 화면 안 알림만 뜹니다." }[perm];
