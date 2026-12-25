@@ -3,6 +3,7 @@ import { PUSH } from "./push-config.js";
 export const KEY = "gc.push";
 export const KINDS = ["event", "notice", "update"];
 
+export const prep = () => !!PUSH.prep;
 export const ready = () => !!(PUSH.url && PUSH.key);
 export const supported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 // 허락이 풀려 있으면 알림이 오지 않으므로 꺼진 것으로 본다
