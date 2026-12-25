@@ -964,7 +964,18 @@ function renderSources(view, focus) {
   };
 }
 
+// 켜 둔 앱에도 새 판이 들어가게: 앱으로 돌아올 때 새 판을 확인하고, 받았으면 다음에 화면을 옮길 때 새로 연다(쓰던 칸은 건드리지 않음)
+let stale = false;
+function watchUpdates() {
+  const sw = navigator.serviceWorker;
+  let had = !!sw.controller; // 처음 설치될 때는 새로 열 필요가 없다
+  sw.addEventListener("controllerchange", () => { stale = had; had = true; });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) sw.getRegistration().then((r) => r?.update()).catch(() => {}); });
+  sw.register("sw.js").catch(() => {}); // 오프라인용, 실패해도 앱은 동작
+}
+
 function route() {
+  if (stale) return location.reload();
   let [hash, focus] = location.hash.slice(1).split("?");
   if (hash === "info") hash = "sources"; // 옛 주소
   const id = Object.hasOwn(screens, hash) ? hash : "guide";
@@ -994,7 +1005,7 @@ async function start() {
     const item = kept.mItem ?? "타임리프";
     store.set("calc", { ...kept, ...(mPrice != null && { [`mPrice:${item}`]: mPrice }), ...(mMin != null && { [`mMin:${item}`]: mMin }) });
   }
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); // 오프라인용, 실패해도 앱은 동작
+  if ("serviceWorker" in navigator) watchUpdates();
   window.addEventListener("hashchange", route);
   const old = rem.load(), list = syncEvents(old, G.events);
   if (list.some((r, i) => r !== old[i])) rem.save(list);
