@@ -91,7 +91,6 @@ const screens = {
   manual: { name: "설명서", render: renderManual },
   calc: { name: "계산", render: renderCalc },
   craft: { name: "제작", render: renderCraft },
-  recipes: { name: "레시피 책", render: renderRecipes },
   alarms: { name: "알림", render: renderAlarms },
   sources: { name: "출처", render: renderSources },
 };
@@ -437,7 +436,7 @@ function makePane(pane) {
     const { mP2, mP3, mRule, ...rest } = old;
     store.set("calc", { ...rest, mP1: String((num(old.mP1) ?? 0) + (num(mP2) ?? 0) + (num(mP3) ?? 0)) });
   }
-  if (!names.length) { pane.innerHTML = `<section class="card"><p>먼저 <a href="#recipes">레시피 책</a>에 만들 것을 넣어 주세요.</p></section>`; return; }
+  if (!names.length) { pane.innerHTML = `<section class="card"><p>먼저 <a href="#craft?recipes">레시피 책</a>에 만들 것을 넣어 주세요.</p></section>`; return; }
   pane.innerHTML = hero("m-net", "한 번 순이익")
     + step(1, "만들 것·기계", field("m-item", "만들 것", `<select id="m-item" data-k="mItem">${names.map((n) => `<option ${n === "타임리프" ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>`)
       + field("m-skill", "내 기술", `<input id="m-skill" data-k="mSkill" ${numIn(401)}>`)
@@ -598,22 +597,31 @@ function costumePane(pane) {
   pane.addEventListener("input", calc); calc();
 }
 
+// ---------- 제작(제작 계획 + 레시피 책) ----------
+const CRAFT_TABS = [["plan", "제작 계획"], ["recipes", "레시피 책"]];
+function renderCraft(view, focus) {
+  const tab = focus === "recipes" ? focus : "plan";
+  view.innerHTML = subtabs("제작 쪽", CRAFT_TABS, tab) + `<div id="page"></div>`;
+  onSubtabs("craft");
+  ({ plan: planPage, recipes: recipesPage })[tab]($("#page"));
+}
+
 // ---------- 레시피 책 ----------
+let draft = null, shareText = ""; // 저장 전 레시피 칸과 붙여 넣은 글자. 제작 계획을 보고 와도 남는다(창을 닫으면 사라짐)
 const book = () => store.get("recipes").book ?? structuredClone(G.defaultRecipes);
 const saveBook = (b) => store.patch("recipes", { book: b });
 
-function renderRecipes(view) {
+function recipesPage(view) {
   const st = store.get("recipes");
   const favs = new Set(st.favs ?? []);
   let q = st.q ?? "", onlyFav = !!st.onlyFav, editing = null;
-  view.innerHTML = `<section class="card"><h3>레시피 책</h3>
-      <p class="muted notice">제조 시간은 기술마다 달라 비워 두었습니다. '고치기'로 내 값을 넣으세요. 기본 레시피의 재료와 개수는 아직 확인하지 못한 값입니다.</p>
+  view.innerHTML = `<section class="card"><p class="muted notice">제조 시간은 기술마다 달라 비워 두었습니다. '고치기'로 내 값을 넣으세요. 기본 레시피의 재료와 개수는 아직 확인하지 못한 값입니다.</p>
       <input id="r-q" type="search" placeholder="레시피 검색" aria-label="레시피 검색" value="${esc(q)}">
       <div class="chips"><button id="r-fav" aria-pressed="${onlyFav}">★ 즐겨찾기만</button><button id="r-new" class="accent">+ 레시피 추가</button></div></section>
     <div id="r-form"></div><div id="r-list"></div>
     ${fold("다른 사람과 나누기", `<button class="btn ghost" id="r-export" type="button">내보내기(글자 복사)</button>
-      <label class="f" for="r-json">가져올 글자를 붙여 넣으세요</label><textarea id="r-json" rows="4" placeholder='{"품목": {"facility": "...", "minutes": 20, "inputs": {"재료": 1}}}'></textarea>
-      <button class="btn" id="r-import" type="button">가져오기</button>`)}`
+      <label class="f" for="r-json">가져올 글자를 붙여 넣으세요</label><textarea id="r-json" rows="4" placeholder='{"품목": {"facility": "...", "minutes": 20, "inputs": {"재료": 1}}}'>${esc(shareText)}</textarea>
+      <button class="btn" id="r-import" type="button">가져오기</button>`, "", shareText ? " open" : "")}`
     + resetBtn("레시피 책 초기화");
   const save = () => store.patch("recipes", { favs: [...favs], q, onlyFav });
   const draw = () => {
@@ -627,24 +635,29 @@ function renderRecipes(view) {
         ${r.note ? `<p class="muted notice">${esc(r.note)}</p>` : ""}</section>`;
     }).join("") || `<section class="card"><p class="muted">${onlyFav ? "즐겨찾기한 레시피가 없습니다." : "맞는 레시피가 없습니다. '+ 레시피 추가'로 넣어 보세요."}</p></section>`;
   };
-  const form = (name) => {
-    editing = name;
-    const r = name ? book()[name] : { facility: "", minutes: null, inputs: { "": 1 }, price: null };
-    const rows = Object.entries(r.inputs ?? {});
+  const keep = () => {
+    draft = { editing, name: $("#f-name").value, facility: $("#f-fac").value, minutes: $("#f-min").value, price: $("#f-price").value,
+      rows: [...$("#f-inputs").querySelectorAll(".row")].map((row) => [$("input", row).value, $("input[type=number]", row).value]) };
+  };
+  const close = () => { $("#r-form").innerHTML = ""; editing = draft = null; };
+  const form = (name, kept = null) => {
+    editing = name; draft = kept;
+    const r = kept ?? (name ? book()[name] : { facility: "", minutes: null, inputs: { "": 1 }, price: null });
+    const rows = kept?.rows ?? Object.entries(r.inputs ?? {});
     $("#r-form").innerHTML = `<section class="card"><h3>${name ? "레시피 고치기" : "새 레시피"}</h3>
-      <label class="f" for="f-name">완성품 이름</label><input id="f-name" maxlength="40" value="${esc(name ?? "")}" required>
+      <label class="f" for="f-name">완성품 이름</label><input id="f-name" maxlength="40" value="${esc(kept?.name ?? name ?? "")}" required>
       <div class="row"><div><label class="f" for="f-fac">제조 시설</label><input id="f-fac" maxlength="40" value="${esc(r.facility)}" placeholder="예: 입자가속기"></div>
       <div><label class="f" for="f-min">한 번 제조 시간(분)</label><input id="f-min" type="number" min="0" inputmode="numeric" value="${r.minutes ?? ""}"></div></div>
       <label class="f" for="f-price">완성품 개당 값(공장 1회 손익의 기본값, 모르면 비움)</label><input id="f-price" type="number" min="0" inputmode="numeric" value="${r.price ?? ""}">
-      <span class="f">재료(완성품 1개당)</span><div id="f-inputs">${(rows.length ? rows : [["", 1]]).map(([m, k]) => inputRow(m, k)).join("")}</div>
+      <span class="f">재료(완성품 1개당)</span><div id="f-inputs">${(kept || rows.length ? rows : [["", 1]]).map(([m, k]) => inputRow(m, k)).join("")}</div>
       <button class="btn ghost" id="f-add" type="button">+ 재료 줄</button>
       <div class="row"><button class="btn ghost" id="f-cancel" type="button">취소</button><button class="btn accent" id="f-save" type="button">저장</button></div>${name ? `<button class="btn ghost del" id="f-del" type="button">이 레시피 지우기</button>` : ""}</section>`;
-    $("#f-add").onclick = () => $("#f-inputs").insertAdjacentHTML("beforeend", inputRow("", 1));
-    $("#f-inputs").onclick = (e) => { if (e.target.dataset.rm != null) e.target.closest(".row").remove(); };
-    $("#f-cancel").onclick = () => { $("#r-form").innerHTML = ""; editing = null; };
+    $("#f-add").onclick = () => { $("#f-inputs").insertAdjacentHTML("beforeend", inputRow("", 1)); keep(); };
+    $("#f-inputs").onclick = (e) => { if (e.target.dataset.rm != null) { e.target.closest(".row").remove(); keep(); } };
+    $("#f-cancel").onclick = close;
     if (name) $("#f-del").onclick = async () => {
       if (!(await confirmBox("레시피 지우기", `'${name}' 레시피를 지울까요?`)) || !view.isConnected) return;
-      const b = book(); delete b[name]; saveBook(b); $("#r-form").innerHTML = ""; editing = null; draw(); $("#r-new").focus();
+      const b = book(); delete b[name]; saveBook(b); close(); draw(); $("#r-new").focus();
     };
     $("#f-save").onclick = () => {
       const n = $("#f-name").value.trim();
@@ -662,12 +675,15 @@ function renderRecipes(view) {
       if (editing && editing !== n) { delete b[editing]; if (favs.delete(editing)) { favs.add(n); save(); }
         const c = store.get("calc"), move = (k) => (c[`${k}:${editing}`] != null ? { [`${k}:${n}`]: c[`${k}:${editing}`] } : {});
         store.patch("calc", { ...move("mPrice"), ...move("mMin") }); // 공장에 넣어 둔 값도 새 이름으로
+        const { targets, stock = {} } = store.get("craft"); // 제작 계획도. 옛 이름은 다른 레시피의 재료일 수 있어 보유량을 지우지 않고 베낀다
+        if (targets) store.patch("craft", { targets: targets.map(([x, k]) => [x === editing ? n : x, k]), stock: stock[editing] != null ? { [n]: stock[editing], ...stock } : stock });
       }
       b[n] = { facility: $("#f-fac").value.trim(), minutes: num($("#f-min").value), price: num($("#f-price").value), inputs, mine: true };
-      saveBook(b); $("#r-form").innerHTML = ""; editing = null; toast("저장했습니다"); draw();
+      saveBook(b); close(); toast("저장했습니다"); draw();
     };
-    $("#f-name").focus();
+    if (!kept) $("#f-name").focus();
   };
+  $("#r-form").oninput = keep;
   const inputRow = (m, k) => `<div class="row"><input aria-label="재료 이름" placeholder="재료 이름" value="${esc(m)}"><input type="number" min="0" inputmode="numeric" aria-label="개수" value="${k ?? ""}"><button class="btn ghost" type="button" data-rm aria-label="이 재료 줄 지우기">×</button></div>`;
   $("#r-q").oninput = (e) => { q = e.target.value.trim(); save(); draw(); };
   $("#r-fav").onclick = (e) => { onlyFav = !onlyFav; e.target.setAttribute("aria-pressed", onlyFav); save(); draw(); };
@@ -682,25 +698,27 @@ function renderRecipes(view) {
     $("#r-json").value = text;
     try { await navigator.clipboard.writeText(text); toast("복사했습니다. 메신저에 붙여 넣어 나누세요"); } catch { toast("아래 칸의 글자를 길게 눌러 복사하세요"); }
   };
+  $("#r-json").oninput = (e) => { shareText = e.target.value; };
   $("#r-import").onclick = async () => {
     let got;
     try { got = parseBook($("#r-json").value); } catch (err) { return toast(`가져오지 못했습니다: ${err.message}`); }
     const n = Object.keys(got).length;
     if (!(await confirmBox("레시피 가져오기", `${n}개를 가져옵니다. 같은 이름은 덮어씁니다.`, "가져오기", "accent"))) return;
-    saveBook({ ...book(), ...got }); $("#r-json").value = ""; toast(`${n}개를 가져왔습니다`); draw();
+    saveBook({ ...book(), ...got }); $("#r-json").value = shareText = ""; toast(`${n}개를 가져왔습니다`); draw();
   };
-  onReset("recipes", () => renderRecipes(view), "레시피 책", "내가 넣거나 고친 레시피와 즐겨찾기를 지우고 기본 레시피만 남길까요?");
+  onReset("recipes", () => { draft = null; recipesPage(view); }, "레시피 책", "내가 넣거나 고친 레시피와 즐겨찾기를 지우고 기본 레시피만 남길까요?");
   draw();
+  if (draft && (!draft.editing || Object.hasOwn(book(), draft.editing))) form(draft.editing, draft);
 }
 
 
-// ---------- 제작(공장 제조 계산기) ----------
-function renderCraft(view) {
+// ---------- 제작 계획(공장 제조 계산기) ----------
+function planPage(view) {
   const b = book();
   const names = Object.keys(b).sort((x, y) => x.localeCompare(y, "ko"));
   if (!names.length) {
-    view.innerHTML = `<section class="card"><h3>제작 계획</h3><p>먼저 <a href="#recipes">레시피 책</a>에 만들 것을 넣어 주세요.</p></section>` + resetBtn("제작 화면 초기화");
-    onReset("craft", () => renderCraft(view), "제작 화면");
+    view.innerHTML = `<section class="card"><h3>제작 계획</h3><p>먼저 <a href="#craft?recipes">레시피 책</a>에 만들 것을 넣어 주세요.</p></section>` + resetBtn("제작 계획 초기화");
+    onReset("craft", () => planPage(view), "제작 계획");
     return;
   }
   const st = store.get("craft");
@@ -712,7 +730,7 @@ function renderCraft(view) {
   view.innerHTML = `<section class="card"><h3>만들 것</h3><div id="c-targets"></div><button class="btn ghost" id="c-add" type="button">+ 만들 것 추가</button></section>
     <section class="card"><h3>공장 설정</h3><p class="muted notice">건물당 칸만 재료를 쓰고, 품앗이와 고양이로 늘어난 개수는 재료 없이 더 나옵니다(확인 필요). 고양이처럼 운에 달린 개수는 계획에 넣지 않습니다.</p><div id="c-fac"></div></section>
     <section class="card"><h3>창고 보유량</h3><p class="muted notice">중간 재료를 사서 쓸 거면 '사서 씀'을 켜세요.</p><div id="c-stock"></div></section>
-    <section class="card" aria-live="polite"><h3>결과</h3><div id="c-out"></div></section>` + resetBtn("제작 화면 초기화");
+    <section class="card" aria-live="polite"><h3>결과</h3><div id="c-out"></div></section>` + resetBtn("제작 계획 초기화");
   const drawTargets = () => {
     $("#c-targets").innerHTML = targets.map(([n, k], i) => `<div class="row target"><select data-ti="${i}" aria-label="만들 것">${names.map((x) => `<option ${x === n ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
       <input type="number" min="1" inputmode="numeric" data-tq="${i}" value="${k}" aria-label="개수"><button class="btn ghost" type="button" data-trm="${i}" aria-label="이 줄 지우기">×</button></div>`).join("");
@@ -780,7 +798,7 @@ function renderCraft(view) {
         <div class="stat"><span>걸리는 시간</span><b>${noTime.length ? "—" : dur(sch.minutes)}</b></div>
         <div class="stat"><span>공장 가동</span><b>${fmt(Object.values(plan.runs).reduce((a, k) => a + k, 0))}번</b></div>
         <div class="stat"><span>구해야 할 재료</span><b>${toGet.length}종</b></div></div>
-      ${noTime.length ? `<p class="short">제조 시간이 비어 있는 레시피: ${noTime.map(esc).join(", ")}. <a href="#recipes">레시피 책</a>에서 넣으세요.</p>` : ""}
+      ${noTime.length ? `<p class="short">제조 시간이 비어 있는 레시피: ${noTime.map(esc).join(", ")}. <a href="#craft?recipes">레시피 책</a>에서 넣으세요.</p>` : ""}
       <h3>구해야 할 재료</h3>${toGet.length ? `<ul class="shortage">${toGet.map(([m, k]) => `<li><span class="short">${m === "골드" ? `골드(제조비 합계) ${fmt(k)} G` : `${esc(m)} ${fmt(k)}`}</span></li>`).join("")}</ul>` : `<p class="ok">창고에 다 있습니다.</p>`}
       <h3>재료 트리</h3><ul class="tree">${Object.keys(goal).map((n) => tree(n)).join("")}</ul>
       <h3>공장 시간표</h3><ul class="plan">${Object.entries(sch.items).map(([n, t]) => `<li><b>${esc(n)}</b> ${esc(eff[n].facility)} · ${fmt(plan.runs[n])}번 · ${t.minutes ? `${hm(t.start)} → ${hm(t.end)}` : "시간 비어 있음"}</li>`).join("")}</ul>
@@ -807,7 +825,7 @@ function renderCraft(view) {
     if (bb != null) { e.target.checked ? buy.add(bb) : buy.delete(bb); lastKeys = ""; }
     compute();
   };
-  onReset("craft", () => renderCraft(view), "제작 화면");
+  onReset("craft", () => planPage(view), "제작 계획");
   compute();
 }
 
@@ -930,7 +948,7 @@ function renderSources(view, focus) {
   const all = $("#reset-all");
   if (all) all.onclick = async () => {
     if (!(await confirmBox("전체 초기화", "즐겨찾기, 시세 기록, 모든 입력값, 레시피, 할 일, 알림을 모두 지울까요? 남겨 두려면 먼저 내보내세요. 되돌릴 수 없습니다."))) return;
-    store.resetAll([rem.KEY]); rem.schedule([], fire);
+    draft = null; store.resetAll([rem.KEY]); rem.schedule([], fire);
     toast("모두 초기화했습니다");
     location.hash = "#guide";
   };
@@ -987,6 +1005,7 @@ function route() {
   if (stale) return location.reload();
   let [hash, focus] = location.hash.slice(1).split("?");
   if (hash === "info") hash = "sources"; // 옛 주소
+  if (hash === "recipes") { hash = "craft"; focus = "recipes"; history.replaceState(null, "", "#craft?recipes"); } // 옛 주소. 바꿔 적어 뒤로 가기에 두 번 걸리지 않게
   const id = Object.hasOwn(screens, hash) ? hash : "guide";
   const sub = id === "calc" && calcOf(focus); // 계산기 하나를 연 하위 화면
   document.querySelectorAll(".tabs a").forEach((a) => (a.dataset.tab === id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
