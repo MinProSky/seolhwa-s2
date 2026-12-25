@@ -8,15 +8,17 @@ import * as rf from "./core/realfarm.js";
 import { deadline, dueEvents, icsText, remindAt, syncEvents, todoDone, upcoming } from "./core/events.js";
 import { cleanLog, priceItems, sparkPoints, topPrice } from "./core/prices.js";
 import { MAX_FILE, exportAll, mergeAll, parseAll, parseBook } from "./core/transfer.js";
+import { dur, factsOf, reportText } from "./core/report.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fmt = (n) => (n == null || Number.isNaN(n) ? "—" : Math.round(n).toLocaleString("ko-KR"));
 const hm = (d) => d.toLocaleString("ko-KR", { month: "numeric", day: "numeric", weekday: "short", hour: "numeric", minute: "2-digit" });
-const dur = (min, m = Math.round(min)) => (min == null ? "—" : m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ""}` : `${m}분`);
 const num = (v) => (v === "" || v == null || Number.isNaN(Number(v)) ? null : Number(v));
 const BADGE = { official: "공식 확인", wiki: "위키(확인 필요)", unverified: "확인 필요", mine: "사용자 입력" };
 const badge = (v) => `<span class="badge ${v}">${BADGE[v]}</span>`;
+// 누르면 제보 안내가 뜨는 '확인 필요' 표시. key는 종류:이름:항목(core/report.js), what은 화면 읽기에 들려줄 이름
+const ask = (v, key, what) => `<button class="ask" type="button" data-ask="${esc(key)}" aria-haspopup="dialog" aria-label="${esc(what)}, ${BADGE[v]}. 본 값 알려 주기">${badge(v)}</button>`;
 let toastTimer;
 const toast = (msg) => { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), Math.max(2500, msg.length * 110)); }; // 긴 글은 더 오래
 const nowLocal = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -38,6 +40,42 @@ function confirmBox(title, body, yes = "지우기", look = "danger", no = "취�
     d.showModal();
   });
 }
+
+// 제보 안내: 문장을 만들어 복사만 한다. 보내기는 이용자가 게임에서 직접 한다
+const NAME_LABEL = { crops: "작물", trees: "나무", recipes: "레시피" };
+async function askBox(key) {
+  const [kind, id, item] = key.split(":");
+  if (kind === "trees" && !G.treeMonths) return toast("자료를 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요");
+  const facts = factsOf(G, kind, id), many = facts.length > 1;
+  const d = document.createElement("dialog");
+  d.className = "report"; d.setAttribute("aria-labelledby", "k-title"); d.setAttribute("aria-describedby", "k-why");
+  d.innerHTML = `<h2 id="k-title">본 값을 알려 주세요</h2>
+    <p id="k-why">아직 확인하지 못한 값입니다. 보셨다면 게임 안에서 <b>설화S2</b>에게 팜쪽지로 알려 주세요.</p>
+    ${many ? `<label class="f" for="k-name">${NAME_LABEL[kind]}</label><select id="k-name"><option value="">고르세요</option>${facts.map(([n], i) => `<option value="${i}"${n === id ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>` : ""}
+    <label class="f" for="k-item">어떤 값</label><select id="k-item">${facts[0][1].map(([n], i) => `<option value="${i}"${n === item ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
+    <label class="f" for="k-text">보낼 문장</label><textarea id="k-text" rows="3" readonly aria-describedby="k-how"></textarea>
+    <p class="muted notice" id="k-how">설화봇에서 바로 보낼 수는 없습니다. 복사한 문장을 게임의 팜쪽지에 직접 붙여 넣고, 맨 끝에 본 값을 적어 보내세요.</p>
+    <p id="k-msg" role="status"></p>
+    <div class="row"><button class="btn ghost" id="k-close" type="button">닫기</button><button class="btn accent" id="k-copy" type="button">문장 복사</button></div>`;
+  document.body.append(d);
+  const box = $("#k-text"), msg = $("#k-msg");
+  const draw = () => {
+    const i = many ? $("#k-name").value : 0;
+    box.value = i === "" ? "" : reportText(facts[i][0], facts[i][1][$("#k-item").value]);
+    box.placeholder = `${NAME_LABEL[kind]}부터 고르세요`;
+    $("#k-copy").disabled = i === ""; msg.textContent = "";
+  };
+  d.onchange = draw; draw();
+  $("#k-copy").onclick = async () => {
+    const text = box.value, same = () => box.value === text; // 복사하는 사이 다른 값을 골랐으면 안내하지 않는다
+    try { await navigator.clipboard.writeText(text); if (same()) msg.textContent = "복사했습니다. 게임의 팜쪽지에 붙여 넣고, 맨 끝에 본 값을 적으세요."; }
+    catch { if (!same()) return; box.focus(); box.select(); msg.textContent = "자동으로 복사하지 못했습니다. 위 문장을 길게 눌러 직접 복사하세요."; }
+  };
+  $("#k-close").onclick = () => d.close();
+  d.onclose = () => { d.remove(); [...document.querySelectorAll("[data-ask]")].find((b) => b.dataset.ask === key)?.focus({ preventScroll: true }); }; // 뒤 화면이 다시 그려졌어도 누른 표시로
+  d.showModal();
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-ask]"); if (b) askBox(b.dataset.ask); });
 
 const resetBtn = (label) => `<button class="btn danger reset" id="reset" type="button">${label}</button>`;
 const fold = (name, body, sum = "", attr = "") => `<details class="step"${attr}><summary><h3 class="st-title">${name}</h3><span class="st-sum">${sum}</span></summary><div class="step-body">${body}</div></details>`;
@@ -117,7 +155,7 @@ function renderGuide(view, focus) {
   ({ guide: guidePage, crops: cropsPage, events: eventsPage, prices: pricesPage })[tab]($("#page"));
 }
 function guidePage(view) {
-  view.innerHTML = `<section class="card" id="todo"></section>` + G.guide.map((g) => fold(g.title, `<p>${g.body}</p>`, badge(g.verified))).join("");
+  view.innerHTML = `<section class="card" id="todo"></section>` + G.guide.map((g) => (g.facts ? `<div class="ask-step">${fold(g.title, `<p>${g.body}</p>`)}${ask(g.verified, `guide:${g.title}`, g.title)}</div>` : fold(g.title, `<p>${g.body}</p>`, badge(g.verified)))).join("");
   todoCard($("#todo"));
 }
 
@@ -130,13 +168,13 @@ function todoCard(box) {
     const row = (t) => {
       const on = todoDone(t, done[t.id]);
       const note = [t.note, on && !t.daily ? `${hm(new Date(done[t.id]))}에 표시함.` : ""].filter(Boolean).join(" ");
-      return `<li><label class="check"><input type="checkbox" data-todo="${t.id}"${on ? " checked" : ""}${note ? ` aria-describedby="todo-${t.id}"` : ""}> <span>${t.name}</span>${badge(t.verified)}</label>${note ? `<p class="muted notice" id="todo-${t.id}">${note}</p>` : ""}</li>`;
+      return `<li><div class="todo-row"><label class="check"><input type="checkbox" data-todo="${t.id}"${on ? " checked" : ""}${note ? ` aria-describedby="todo-${t.id}"` : ""}> <span>${t.name}</span>${t.facts ? "" : badge(t.verified)}</label>${t.facts ? ask(t.verified, `todo:${t.id}`, t.name) : ""}</div>${note ? `<p class="muted notice" id="todo-${t.id}">${note}</p>` : ""}</li>`;
     };
     const html = `<h3>하루 할 일</h3>${show.length ? `<ul class="todo">${show.map(row).join("")}</ul>` : `<p class="muted">모든 항목을 숨겼습니다.</p>`}
       <p class="muted notice">'공식 확인' 표시가 붙은 일은 한국 시간 0시에 체크가 저절로 풀립니다. 나머지는 직접 풀어 주세요.</p>
       <details${open ? " open" : ""}><summary>보일 항목 고르기</summary>${G.todos.map((t) => `<label class="check"><input type="checkbox" data-show="${t.id}"${hide.includes(t.id) ? "" : " checked"}> ${t.name}</label>`).join("")}</details>`;
     if (html === last) return;
-    const el = document.activeElement, f = el?.dataset ?? {}, sel = box.contains(el) && el.matches("summary") ? "summary" : f.todo ? `[data-todo="${f.todo}"]` : f.show ? `[data-show="${f.show}"]` : null;
+    const el = document.activeElement, f = el?.dataset ?? {}, sel = box.contains(el) && el.matches("summary") ? "summary" : f.todo ? `[data-todo="${f.todo}"]` : f.show ? `[data-show="${f.show}"]` : f.ask ? `[data-ask="${f.ask}"]` : null;
     box.innerHTML = last = html;
     if (sel) $(sel, box)?.focus(); // 다시 그려도 키보드 위치를 잃지 않게
   };
@@ -230,13 +268,13 @@ function cropsPage(view) {
   const favs = new Set(st.favs ?? []);
   const cats = ["전체", "★ 즐겨찾기", ...new Set(G.crops.map((c) => c.category))];
   let q = st.q ?? "", cat = !q && cats.includes(st.cat) ? st.cat : "전체", sortKey = null; // 찾기와 종류는 한 번에 하나만: 다른 종류에 있는 작물을 못 찾는 일이 없게
-  view.innerHTML = `<section class="card"><h3>작물표${badge("wiki")}</h3><p class="muted">${G.meta.note}</p>
+  view.innerHTML = `<section class="card"><h3>작물표${ask("wiki", "crops", "작물표")}</h3><p class="muted">${G.meta.note}</p>
       <input id="q" type="search" placeholder="작물 이름 검색" aria-label="작물 이름 검색" value="${esc(q)}">
       <div class="chips" id="cats">${cats.map((c) => `<button aria-pressed="${c === cat}">${c}</button>`).join("")}</div>
       <div class="table-wrap"><table class="crops"><thead><tr><th>★</th>
       ${[["name","작물"],["seedMin","재배 시간"],["seedlingMin","모종"],["priceHigh","상급가"],["priceTop","특급가"]].map(([k, t]) => `<th data-k="${k}"><button type="button" class="sort">${t}</button></th>`).join("")}<th>심는 때</th><th>적정 온도</th>
       </tr></thead><tbody id="rows"></tbody></table></div></section>`
-    + `<section class="card"><h3>나무 심는 달${badge("unverified")}</h3><div class="table-wrap"><table><thead><tr><th>달</th><th>심는 나무</th></tr></thead><tbody id="trees"></tbody></table></div></section>`
+    + `<section class="card"><h3>나무 심는 달${ask("unverified", "trees", "나무 심는 달")}</h3><div class="table-wrap"><table><thead><tr><th>달</th><th>심는 나무</th></tr></thead><tbody id="trees"></tbody></table></div></section>`
     + resetBtn("작물표 초기화(즐겨찾기·검색)");
   const trees = $("#trees");
   const showTrees = () => withExcel(trees, () => {
@@ -256,7 +294,7 @@ function cropsPage(view) {
   const draw = () => {
     let list = G.crops.filter((c) => (cat === "전체" || (cat === "★ 즐겨찾기" ? favs.has(c.name) : c.category === cat)) && c.name.includes(q.replace(/\s/g, "")));
     if (sortKey) list = [...list].sort((a, b) => (a[sortKey] == null) - (b[sortKey] == null) || (sortKey === "name" ? a.name.localeCompare(b.name, "ko") : a[sortKey] - b[sortKey]));
-    $("#rows").innerHTML = list.map((c) => `<tr><td><button class="fav" type="button" data-fav="${esc(c.name)}" aria-pressed="${favs.has(c.name)}" aria-label="${esc(c.name)} 즐겨찾기">★</button></td><td>${c.name}${c.by ? ` <small class="muted">${c.by}</small>` : ""}</td><td>${dur(c.seedMin)}</td><td>${dur(c.seedlingMin)}</td><td>${fmt(c.priceHigh)}</td><td>${fmt(c.priceTop)}</td><td>${c.season}</td><td>${c.temp}</td></tr>`).join("")
+    $("#rows").innerHTML = list.map((c) => `<tr><td><button class="fav" type="button" data-fav="${esc(c.name)}" aria-pressed="${favs.has(c.name)}" aria-label="${esc(c.name)} 즐겨찾기">★</button></td><td>${c.name}${c.by ? ` <small class="muted">${c.by}</small>` : ""}</td><td>${dur(c.seedMin)}</td><td>${dur(c.seedlingMin)}</td><td>${fmt(c.priceHigh)}</td><td>${fmt(c.priceTop)}</td><td>${c.season}</td><td>${c.temp ?? ask("unverified", `crops:${c.name}:적정 온도`, `${c.name} 적정 온도`)}</td></tr>`).join("")
       || `<tr><td colspan="8" class="muted">${cat === "★ 즐겨찾기" ? "★를 눌러 즐겨찾기를 만드세요." : "맞는 작물이 없습니다."}</td></tr>`;
   };
   $("#cats").onclick = (e) => { if (e.target.tagName !== "BUTTON") return; pick(e.target.textContent); $("#q").value = q = ""; save(); draw(); };
@@ -392,7 +430,7 @@ function tamjakPane(pane) {
     const reqText = (req) => (req == null ? "요구기술 자료 없음" : `요구기술 ${esc(req)}, ${rf.canCut(req, v("#t-skill") ?? 0)}`);
     const m = rf.cutMinutes(crop);
     $("#t-info").innerHTML = `<b>${esc(crop.name)}</b> · Lv ${crop.lv ?? "—"} · ${esc(crop.cat ?? "")} · 기준 ${dur(m.base)} · 특 기준가 ${fmt(crop.price)} G<br>
-      3단축 ${dur(m.t3)} (${reqText(crop.req3)}) · 6단축 ${dur(m.t6)} (${reqText(crop.req6)})${crop.note ? `<br>메모: ${esc(crop.note.replace("농촌진흥청 우리작물 / ", ""))}` : ""} ${badge("unverified")}`;
+      3단축 ${dur(m.t3)} (${reqText(crop.req3)}) · 6단축 ${dur(m.t6)} (${reqText(crop.req6)})${crop.note ? `<br>메모: ${esc(crop.note.replace("농촌진흥청 우리작물 / ", ""))}` : ""} ${ask("unverified", `tamjak:${crop.name}`, `${crop.name} 자료`)}`;
     const r = rf.tamjak({ crop, cut, skill: v("#t-skill") ?? 0, bulkPrice: (v("#t-bulk") ?? 0) * MAN, yieldPerField: v("#t-yield") ?? 0, price: v("#t-price") ?? 0, leaves: v("#t-force"), brackets: G.timeleafBrackets });
     const noPrice = v("#t-price") == null;
     setNum("#t-net", noPrice ? "—" : gold(r.net), !noPrice && r.net < 0);
@@ -558,7 +596,7 @@ function gootPane(pane) {
   pane.innerHTML = hero("g-val", "레알 1개의 가치")
     + step(1, "튼튼 의상 값", items.map(([k, n]) => field(`g-${k}`, n, `<input id="g-${k}" type="number" min="0" step="0.1" inputmode="decimal" data-k="g-${k}" value="${["sun", "shirt", "pants"].includes(k) ? 70 : 10}">`, "억")).join(""), true)
     + step(2, "고옷 값", field("g-goot", "고옷 1개", `<input id="g-goot" data-k="g-goot" type="number" min="0" step="0.01" value="0.75" inputmode="decimal">`, "억"), true)
-    + `<section class="card"><p class="muted notice">레알 ${fmt(rf.GOOT.reals)}개를 쓸 때 튼튼 의상이 썬·셔츠·바지 ${rf.GOOT.expect.sun}개씩, 헬 ${rf.GOOT.expect.helm}개, 슛·쫄 ${rf.GOOT.expect.shoes}개씩 나오고 고옷 ${fmt(rf.GOOT.gootUsed)}개가 든다고 보고 계산합니다(확인 필요).</p></section>`;
+    + `<section class="card"><p class="muted notice">레알 ${fmt(rf.GOOT.reals)}개를 쓸 때 튼튼 의상이 썬·셔츠·바지 ${rf.GOOT.expect.sun}개씩, 헬 ${rf.GOOT.expect.helm}개, 슛·쫄 ${rf.GOOT.expect.shoes}개씩 나오고 고옷 ${fmt(rf.GOOT.gootUsed)}개가 든다고 보고 계산합니다. ${ask("unverified", "goot", "고옷 도박에서 나오는 개수")}</p></section>`;
   persist(pane, "calc");
   const calc = () => {
     const prices = Object.fromEntries(items.map(([k]) => [k, num(pane.querySelector(`[data-k="g-${k}"]`).value) ?? 0]));
@@ -616,7 +654,7 @@ function recipesPage(view) {
   const st = store.get("recipes");
   const favs = new Set(st.favs ?? []);
   let q = st.q ?? "", onlyFav = !!st.onlyFav, editing = null;
-  view.innerHTML = `<section class="card"><p class="muted notice">제조 시간은 기술마다 달라 비워 두었습니다. '고치기'로 내 값을 넣으세요. 기본 레시피의 재료와 개수는 아직 확인하지 못한 값입니다.</p>
+  view.innerHTML = `<section class="card"><p class="muted notice">제조 시간은 기술마다 달라 비워 두었습니다. '고치기'로 내 값을 넣으세요. 기본 레시피의 재료와 개수는 아직 확인하지 못한 값입니다. ${ask("unverified", "recipes", "기본 레시피")}</p>
       <input id="r-q" type="search" placeholder="레시피 검색" aria-label="레시피 검색" value="${esc(q)}">
       <div class="chips"><button id="r-fav" aria-pressed="${onlyFav}">★ 즐겨찾기만</button><button id="r-new" class="accent">+ 레시피 추가</button></div></section>
     <div id="r-form"></div><div id="r-list"></div>
@@ -729,7 +767,7 @@ function planPage(view) {
   let buy = new Set(st.buy ?? []);
   const save = () => store.patch("craft", { targets, facilities, stock, buy: [...buy] });
   view.innerHTML = `<section class="card"><h3>만들 것</h3><div id="c-targets"></div><button class="btn ghost" id="c-add" type="button">+ 만들 것 추가</button></section>
-    <section class="card"><h3>공장 설정</h3><p class="muted notice">건물당 칸만 재료를 쓰고, 품앗이와 고양이로 늘어난 개수는 재료 없이 더 나옵니다(확인 필요). 고양이처럼 운에 달린 개수는 계획에 넣지 않습니다.</p><div id="c-fac"></div></section>
+    <section class="card"><h3>공장 설정</h3><p class="muted notice">건물당 칸만 재료를 쓰고, 품앗이와 고양이로 늘어난 개수는 재료 없이 더 나옵니다. 고양이처럼 운에 달린 개수는 계획에 넣지 않습니다. ${ask("unverified", "craft", "공장에서 재료가 드는 규칙")}</p><div id="c-fac"></div></section>
     <section class="card"><h3>창고 보유량</h3><p class="muted notice">중간 재료를 사서 쓸 거면 '사서 씀'을 켜세요.</p><div id="c-stock"></div></section>
     <section class="card" aria-live="polite"><h3>결과</h3><div id="c-out"></div></section>` + resetBtn("제작 계획 초기화");
   const drawTargets = () => {
@@ -931,7 +969,8 @@ function renderSources(view, focus) {
   const fromExcel = (k) => keysOf(G.calcSources[k]).some((x) => ["S8", "S9", "S10"].includes(x));
   const body = {
     calc: () => `<p class="notice">${EXCEL} (${Object.keys(CALC_NAMES).filter(fromExcel).map((k) => CALC_NAMES[k]).join(", ")})</p>
-      <p class="muted notice">공식과 게임 수치(사실)만 참고해 우리 코드로 새로 만들었습니다. 값은 모두 확인 필요입니다.</p>`
+      <p class="muted notice">공식과 게임 수치(사실)만 참고해 우리 코드로 새로 만들었습니다. 값은 모두 확인 필요입니다.</p>
+      <section class="card" id="src-report"><h3>틀린 값 알려 주기</h3><p>게임에서 본 값이 다르면 '확인 필요' 표시를 눌러 문장을 복사한 뒤, 게임에서 <b>설화S2</b>에게 팜쪽지로 보내 주세요. 표시가 없는 값은 화면 이름과 본 값을 적어 보내면 됩니다.</p><p class="muted notice">운영자가 게임에서 직접 확인했거나, 서로 다른 두 사람이 같은 값을 알려 줬을 때 고칩니다.</p></section>`
       + Object.entries(CALC_NAMES).map(([k, n]) => fold(n, `${k === "costume" ? `<p class="muted notice">원래 엑셀은 상의 향추체를 검사할 때 모자 칸을 보는 실수가 있어, 이 앱은 상의 칸을 봅니다.</p>` : ""}<ul class="src-links">${keysOf(G.calcSources[k]).map((x) => `<li><a href="#sources?all-${x}"><b>${x}</b><span>${esc(G.sources[x].name)} · ${esc(G.sources[x].author)}</span></a></li>`).join("")}</ul>`, `자료 ${keysOf(G.calcSources[k]).length}개`, ` id="src-${k}" tabindex="-1"`)).join(""),
     all: () => `<section class="card"><ul class="plain src-list">${Object.keys(G.sources).map(sourceItem).join("")}</ul>
       <p class="muted notice">아이디어만 본 공개 계산기(코드는 가져오지 않음): Stardew Profits, MineCalc, MatCraft, FactorioLab, Craft Calc(MIT), Factorio Calculator(Apache-2.0), ResourceCalculator(GPL-3.0), Hay Day 계산기 2종(라이선스 없음).</p></section>`,
