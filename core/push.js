@@ -59,6 +59,12 @@ async function apply(kinds) {
   return "fail";
 }
 
+// 시험 알림을 이 기기 한 대에만 보내려고 부르는 번호. 주소를 거꾸로 알아낼 수 없다(push/sender/send.mjs와 같은 계산)
+export async function code() {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(saved().endpoint)));
+  return String((h[0] * 65536 + h[1] * 256 + h[2]) % 1e6).padStart(6, "0");
+}
+
 // 앱을 열 때: 브라우저가 주소를 바꿨거나, 공개 키가 바뀌었거나, 지난번에 답을 못 받았으면 다시 등록한다
 export const sync = () => alone(async () => {
   const p = saved();

@@ -208,7 +208,7 @@ ul.tree { list-style:none; padding:0 }
 .tree li { padding:4px 0; position:relative }
 .tree li::before { content:""; width:8px; height:1px; position:absolute; top:1em; left:-12px; background:var(--line) }
 .alarm { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
-.alarm div { flex:1 1 260px; min-width:0 }
+.alarm div { flex:1; min-width:0 }
 .alarm .btn { margin:0 }
 dialog { margin:auto; width:min(92%,400px); background:white; padding:22px }
 .confirm p { white-space:pre-line; overflow-wrap:anywhere }
