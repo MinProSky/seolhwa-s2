@@ -155,7 +155,7 @@ function renderGuide(view, focus) {
   ({ guide: guidePage, crops: cropsPage, events: eventsPage, prices: pricesPage })[tab]($("#page"));
 }
 function guidePage(view) {
-  view.innerHTML = `<section class="card" id="todo"></section>` + G.guide.map((g) => (g.facts ? `<div class="ask-step">${fold(g.title, `<p>${g.body}</p>`)}${ask(g.verified, `guide:${g.title}`, g.title)}</div>` : fold(g.title, `<p>${g.body}</p>`, badge(g.verified)))).join("");
+  view.innerHTML = `<div class="duo"><section class="card" id="todo"></section><div>${G.guide.map((g) => (g.facts ? `<div class="ask-step">${fold(g.title, `<p>${g.body}</p>`)}${ask(g.verified, `guide:${g.title}`, g.title)}</div>` : fold(g.title, `<p>${g.body}</p>`, badge(g.verified)))).join("")}</div></div>`;
   todoCard($("#todo"));
 }
 
@@ -224,11 +224,11 @@ function eventsPage(view) {
 function pricesPage(view) {
   const log = () => cleanLog(store.get("prices").log);
   const save = (l, done) => { const saved = store.set("prices", { log: l }); toast(saved ? done : "이 기기에 저장하지 못했습니다. 창을 닫으면 사라집니다."); return saved; };
-  view.innerHTML = `<form class="card" id="p-form"><h3>시세 적기</h3>
+  view.innerHTML = `<div class="duo"><form class="card" id="p-form"><h3>시세 적기</h3>
       <label class="f" for="p-name">품목</label><input id="p-name" list="p-list" maxlength="40" autocomplete="off" required placeholder="예: 수박"><datalist id="p-list"></datalist>
       <label class="f" for="p-price">값(골드)</label><input id="p-price" type="number" min="0.01" step="0.01" inputmode="decimal" required aria-describedby="p-help">
       <p class="muted notice" id="p-help">1개 값으로 적으세요. '수박 특'처럼 등급도 적으면 탐작에서 바로 쓰기 좋습니다. 이 기기에만 저장됩니다. <a href="#sources?about">다른 기기로 옮기기</a></p>
-      <button class="btn" type="submit">적기</button></form><div id="p-items"></div>` + resetBtn("시세 기록 모두 지우기");
+      <button class="btn" type="submit">적기</button></form><div id="p-items"></div></div>` + resetBtn("시세 기록 모두 지우기");
   const spark = (rows) => {
     const pts = sparkPoints(rows, 88, 28), [x, y] = pts.at(-1);
     return `<svg class="spark" viewBox="-5 -5 98 38" aria-hidden="true"><polyline points="${pts.join(" ")}"/><circle cx="${x}" cy="${y}" r="4"/></svg>`;
@@ -344,6 +344,19 @@ const field = (id, label, attrs, unit = "") => `<div class="field"><label for="$
 const numIn = (val, extra = "") => `type="number" min="0" inputmode="numeric" value="${val}" ${extra}`;
 const step = (n, title, body, open = false) => `<details class="step"${open ? " open" : ""}><summary><span class="num">${n}</span><span class="st-title">${title}</span><span class="st-sum"></span></summary><div class="step-body">${body}</div></details>`;
 const hero = (id, label, sub = "") => `<section class="result-hero" aria-live="polite"><span class="rh-label">${label}</span><b class="rh-num" id="${id}">—</b><span class="rh-sub" id="${id}-sub">${sub}</span></section>`;
+// 태블릿에서는 입력 옆에 결과를 둔다. 조건은 style.css의 '태블릿'과 같아야 한다(기기 크기를 봐서 눕힌 휴대폰은 빼고, 화면 키보드가 떠도 배치가 안 바뀐다)
+const wide = matchMedia("(min-width:720px) and (min-device-width:600px) and (min-device-height:600px)");
+// 큰 결과 칸만 옮긴다: 휴대폰은 맨 위, 태블릿은 입력 다음. 입력칸은 그대로라 화면을 돌려도 값과 초점이 남는다
+const placeHero = (pane = $("#pane.duo")) => pane && (wide.matches ? $(".side", pane) : pane).prepend($(".result-hero", pane));
+wide.addEventListener("change", () => placeHero());
+function sideBySide(pane) {
+  if (!$(".result-hero", pane)) return;
+  const kids = [...pane.children].slice(1), cut = kids.indexOf([...pane.querySelectorAll(":scope > .step")].at(-1)) + 1;
+  const inputs = document.createElement("div"), side = document.createElement("div");
+  side.className = "side"; pane.classList.add("duo");
+  inputs.append(...kids.slice(0, cut)); side.append(...kids.slice(cut)); pane.append(inputs, side);
+  placeHero(pane);
+}
 // 닫힌 단계에 넣은 값을 짧게 보여 준다
 function sumSteps(pane) {
   pane.querySelectorAll("details.step").forEach((d) => {
@@ -377,7 +390,7 @@ function renderCalc(view, focus) {
   const [k, , , pane, excel] = c;
   view.innerHTML = `<div id="pane" data-calc="${k}"></div>` + resetBtn("이 계산기 초기화");
   const el = $("#pane");
-  const render = () => { pane(el); sumSteps(el); el.addEventListener("input", () => sumSteps(el)); };
+  const render = () => { pane(el); sideBySide(el); sumSteps(el); el.addEventListener("input", () => sumSteps(el)); };
   excel ? withExcel(el, render) : render();
   // 이 계산기의 칸만 지운다(다른 계산기 값은 남김)
   $("#reset").onclick = async () => {
@@ -766,10 +779,10 @@ function planPage(view) {
   const facilities = st.facilities ?? {}, stock = st.stock ?? {};
   let buy = new Set(st.buy ?? []);
   const save = () => store.patch("craft", { targets, facilities, stock, buy: [...buy] });
-  view.innerHTML = `<section class="card"><h3>만들 것</h3><div id="c-targets"></div><button class="btn ghost" id="c-add" type="button">+ 만들 것 추가</button></section>
+  view.innerHTML = `<div class="duo"><div><section class="card"><h3>만들 것</h3><div id="c-targets"></div><button class="btn ghost" id="c-add" type="button">+ 만들 것 추가</button></section>
     <section class="card"><h3>공장 설정</h3><p class="muted notice">건물당 칸만 재료를 쓰고, 품앗이와 고양이로 늘어난 개수는 재료 없이 더 나옵니다. 고양이처럼 운에 달린 개수는 계획에 넣지 않습니다. ${ask("unverified", "craft", "공장에서 재료가 드는 규칙")}</p><div id="c-fac"></div></section>
-    <section class="card"><h3>창고 보유량</h3><p class="muted notice">중간 재료를 사서 쓸 거면 '사서 씀'을 켜세요.</p><div id="c-stock"></div></section>
-    <section class="card" aria-live="polite"><h3>결과</h3><div id="c-out"></div></section>` + resetBtn("제작 계획 초기화");
+    <section class="card"><h3>창고 보유량</h3><p class="muted notice">중간 재료를 사서 쓸 거면 '사서 씀'을 켜세요.</p><div id="c-stock"></div></section></div>
+    <section class="card side" aria-live="polite"><h3>결과</h3><div id="c-out"></div></section></div>` + resetBtn("제작 계획 초기화");
   const drawTargets = () => {
     $("#c-targets").innerHTML = targets.map(([n, k], i) => `<div class="row target"><select data-ti="${i}" aria-label="만들 것">${names.map((x) => `<option ${x === n ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
       <input type="number" min="1" inputmode="numeric" data-tq="${i}" value="${k}" aria-label="개수"><button class="btn ghost" type="button" data-trm="${i}" aria-label="이 줄 지우기">×</button></div>`).join("");
@@ -902,7 +915,7 @@ function renderAlarms(view) {
   const installed = isInstalled();
   const ready = !("serviceWorker" in navigator) || !!navigator.serviceWorker.controller;
   const permText = { granted: ready ? "브라우저 알림이 켜져 있습니다." : "알림은 허용됐지만 앱 준비가 덜 됐습니다. 앱을 한 번 닫았다 다시 열면 휴대폰 알림이 뜹니다.", denied: "브라우저 알림이 막혀 있습니다. 브라우저 설정에서 이 사이트의 알림을 허용하세요. 그동안은 화면 안 알림만 뜹니다.", default: "", unsupported: "이 브라우저는 알림을 지원하지 않아 화면 안 알림만 뜹니다." }[perm];
-  view.innerHTML = `<section class="card"><h3>알림은 설화봇이 열려 있을 때만 울립니다</h3>
+  view.innerHTML = `<div class="duo"><div><section class="card"><h3>알림은 설화봇이 열려 있을 때만 울립니다</h3>
     <p class="muted">화면이 꺼지면 울리지 않고, 다른 앱을 쓰는 동안에는 늦거나 멈출 수 있습니다. 중요한 일은 휴대폰 시계 알람도 맞춰 두세요.</p>
     ${ios && !installed ? `<p class="notice">아이폰·아이패드: Safari 공유 버튼 → '홈 화면에 추가' 뒤, 홈 화면의 설화봇에서 알림을 켤 수 있습니다(iOS 16.4 이상).</p>`
       : perm === "default" ? `<button class="btn" id="perm" type="button">브라우저 알림 켜기</button>` : `<p>${permText}</p>`}</section>
@@ -911,8 +924,8 @@ function renderAlarms(view) {
     <div class="row"><div><label class="f" for="a-time">시각</label><input id="a-time" type="time" value="00:00"></div>
     <div><label class="f" for="a-rep">반복</label><select id="a-rep"><option value="once">한 번</option><option value="daily">매일</option><option value="every6h">6시간마다</option></select></div></div>
     <button class="btn" id="a-add" type="button">추가</button>
-    <div class="chips" id="presets">${G.reminderPresets.map((p, i) => `<button data-i="${i}" type="button">+ ${p.label}</button>`).join("")}</div></section>
-  <section class="card"><h3>알림 · 타이머 목록</h3><div id="a-list"></div></section>` + resetBtn("알림 모두 지우기");
+    <div class="chips" id="presets">${G.reminderPresets.map((p, i) => `<button data-i="${i}" type="button">+ ${p.label}</button>`).join("")}</div></section></div>
+  <section class="card"><h3>알림 · 타이머 목록</h3><div id="a-list"></div></section></div>` + resetBtn("알림 모두 지우기");
   const left = (t) => { const m = Math.max(0, Math.round((t - Date.now()) / 60000)); return `${dur(m)} 남음`; };
   const draw = () => {
     if (!$("#a-list")) return clearInterval(alarmTick);
@@ -971,7 +984,7 @@ function renderSources(view, focus) {
     calc: () => `<p class="notice">${EXCEL} (${Object.keys(CALC_NAMES).filter(fromExcel).map((k) => CALC_NAMES[k]).join(", ")})</p>
       <p class="muted notice">공식과 게임 수치(사실)만 참고해 우리 코드로 새로 만들었습니다. 값은 모두 확인 필요입니다.</p>
       <section class="card" id="src-report"><h3>틀린 값 알려 주기</h3><p>게임에서 본 값이 다르면 '확인 필요' 표시를 눌러 문장을 복사한 뒤, 게임에서 <b>설화S2</b>에게 팜쪽지로 보내 주세요. 표시가 없는 값은 화면 이름과 본 값을 적어 보내면 됩니다.</p><p class="muted notice">운영자가 게임에서 직접 확인했거나, 서로 다른 두 사람이 같은 값을 알려 줬을 때 고칩니다.</p></section>`
-      + Object.entries(CALC_NAMES).map(([k, n]) => fold(n, `${k === "costume" ? `<p class="muted notice">원래 엑셀은 상의 향추체를 검사할 때 모자 칸을 보는 실수가 있어, 이 앱은 상의 칸을 봅니다.</p>` : ""}<ul class="src-links">${keysOf(G.calcSources[k]).map((x) => `<li><a href="#sources?all-${x}"><b>${x}</b><span>${esc(G.sources[x].name)} · ${esc(G.sources[x].author)}</span></a></li>`).join("")}</ul>`, `자료 ${keysOf(G.calcSources[k]).length}개`, ` id="src-${k}" tabindex="-1"`)).join(""),
+      + `<div class="duo">` + Object.entries(CALC_NAMES).map(([k, n]) => fold(n, `${k === "costume" ? `<p class="muted notice">원래 엑셀은 상의 향추체를 검사할 때 모자 칸을 보는 실수가 있어, 이 앱은 상의 칸을 봅니다.</p>` : ""}<ul class="src-links">${keysOf(G.calcSources[k]).map((x) => `<li><a href="#sources?all-${x}"><b>${x}</b><span>${esc(G.sources[x].name)} · ${esc(G.sources[x].author)}</span></a></li>`).join("")}</ul>`, `자료 ${keysOf(G.calcSources[k]).length}개`, ` id="src-${k}" tabindex="-1"`)).join("") + "</div>",
     all: () => `<section class="card"><ul class="plain src-list">${Object.keys(G.sources).map(sourceItem).join("")}</ul>
       <p class="muted notice">아이디어만 본 공개 계산기(코드는 가져오지 않음): Stardew Profits, MineCalc, MatCraft, FactorioLab, Craft Calc(MIT), Factorio Calculator(Apache-2.0), ResourceCalculator(GPL-3.0), Hay Day 계산기 2종(라이선스 없음).</p></section>`,
     about: () => `<section class="card"><h3>설화봇</h3><p>레알팜 이용자를 위한 <b>비공식 팬 도구</b>입니다. 개발사 네오게임즈와 관계가 없고, 게임 그림·로고는 쓰지 않습니다. 광고와 유료 기능은 없습니다.</p>

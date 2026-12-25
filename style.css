@@ -271,6 +271,24 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
   .price-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
   #view:has(.calc-list),#view:has(#pane) { max-width:720px; margin-inline:auto }
 }
+/* 태블릿: 두 칸으로 나눈다. 720px이면 한 칸이 330px쯤으로 휴대폰 한 화면 폭과 같다. 기기 크기 조건은 눕힌 휴대폰을 빼려는 것(main.js의 wide와 같게) */
+@media (min-width:720px) and (min-device-width:600px) and (min-device-height:600px) {
+  .duo,#page:has(> .event),#r-list,.src-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:var(--gap); align-items:start }
+  #page > .list-title { grid-column:1/-1 }
+  #view:has(#pane) { max-width:none }
+  #c-fac,#c-stock { grid-template-columns:minmax(0,1fr) }
+  .side { position:sticky; top:calc(var(--head) + 12px) }
+  /* 눕힌 태블릿(세로 744px)에서도 결과가 한눈에 들어오게 촘촘히 */
+  .side > .card { padding-block:12px }
+  #pane .stat { padding:7px 12px }
+  #pane .stat b { margin-top:0 }
+  #pane .stat-grid { gap:8px; margin:0 0 8px }
+  .side > .result-hero { background:white; border:1px solid var(--line); border-radius:19px; box-shadow:0 5px 16px #27588309; padding:12px; margin-bottom:12px }
+  .side .rh-num { font-size:2.1rem; margin:0 }
+  #view:has(.man) { max-width:720px; margin-inline:auto }
+  #u-err:empty { display:none }
+  .crops td:nth-child(7) { white-space:normal; min-width:8.5em }
+}
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0 }
 
 .todo { list-style:none; margin:0; padding:0 }
