@@ -13,6 +13,14 @@ export function priceItems(log) {
   }).sort((a, b) => b.at - a.at);
 }
 
+// 탐작의 '특 시세'에 쓸 이 작물의 최근 기록. 이름에 '특'이 적힌 것을 먼저 쓰고, 없으면 등급 없이 적은 것(top: false).
+// 이름은 똑같아야 한다: 빈칸만 다른 작물이 있고('로사 라이트 홍'), '수박 상'처럼 다른 등급을 섞으면 안 된다.
+export function topPrice(log, name) {
+  const items = priceItems(log), find = (names) => items.find((i) => names.includes(i.name.trim()));
+  const top = find([`${name} 특`, `${name}특`, `${name}(특)`, `${name} (특)`, `특 ${name}`]), hit = top ?? find([name]);
+  return hit ? { price: hit.price, at: hit.at, top: !!top } : null;
+}
+
 // 작은 추이 선의 점 좌표(w×h 안). 가로는 적은 시각, 세로는 값. 값이 모두 같으면 가운데 가로선.
 export function sparkPoints(rows, w, h) {
   const t0 = rows[0][2], dt = rows.at(-1)[2] - t0, ps = rows.map((r) => r[1]), lo = Math.min(...ps), dp = Math.max(...ps) - lo;

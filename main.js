@@ -5,7 +5,7 @@ import * as rem from "./core/reminders.js";
 import { createStore } from "./core/store.js";
 import * as rf from "./core/realfarm.js";
 import { deadline, dueEvents, icsText, remindAt, syncEvents, upcoming } from "./core/events.js";
-import { MAX_FILE, cleanLog, exportText, newRows, parseFile, priceItems, sparkPoints } from "./core/prices.js";
+import { MAX_FILE, cleanLog, exportText, newRows, parseFile, priceItems, sparkPoints, topPrice } from "./core/prices.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -157,7 +157,7 @@ function pricesPage(view) {
   view.innerHTML = `<form class="card" id="p-form"><h3>시세 적기</h3>
       <label class="f" for="p-name">품목</label><input id="p-name" list="p-list" maxlength="40" autocomplete="off" required placeholder="예: 수박"><datalist id="p-list"></datalist>
       <label class="f" for="p-price">값(골드)</label><input id="p-price" type="number" min="0.01" step="0.01" inputmode="decimal" required aria-describedby="p-help">
-      <p class="muted notice" id="p-help">한 품목은 늘 같은 기준(1개 값이나 묶음 값)으로 적어야 변화가 맞습니다. 이 기기에만 저장됩니다.</p>
+      <p class="muted notice" id="p-help">1개 값으로 적으세요. '수박 특'처럼 등급도 적으면 탐작에서 바로 쓰기 좋습니다. 이 기기에만 저장됩니다.</p>
       <button class="btn" type="submit">적기</button></form><div id="p-items"></div>
     <section class="card"><h3>다른 기기로 옮기기</h3>
       <p class="muted notice" id="p-io">내보낸 파일을 다른 기기의 설화봇에서 가져오세요. 가져와도 지금 기록은 남습니다.</p>
@@ -356,6 +356,7 @@ function tamjakPane(pane) {
     + step(2, "값·수확량", field("t-bulk", "타임 396개 값", `<input id="t-bulk" data-k="tBulk" ${numIn(10000)}>`, "만 골드")
       + field("t-yield", "밭당 수확량", `<input id="t-yield" data-k="tYield" ${numIn(1300)}>`, "개")
       + field("t-price", "특 시세", `<input id="t-price" ${numIn("", 'placeholder="값 넣기"')}>`, "골드")
+      + `<div id="t-log"></div>`
       + `<a class="pane-link" id="t-tomake" href="#calc?make">타임리프를 직접 만들 때 원가 보기</a>`, true)
     + step(3, "더 보기", field("t-force", "타임 수 직접", `<input id="t-force" data-k="tForce" type="number" min="1" inputmode="numeric" placeholder="자동">`, "개")
       + `<button class="btn ghost" id="t-rank" type="button">기준가로 본 순위 20개</button><div id="t-ranks"></div>`)
@@ -376,7 +377,9 @@ function tamjakPane(pane) {
       box.dataset.k = `tPrice:${crop.name}`;
       box.value = store.get("calc")[box.dataset.k] ?? crop.price ?? "";
     }
-    if (!crop) { delete box.dataset.k; $("#t-info").textContent = "맞는 작물이 없습니다."; ["#t-min", "#t-leaf", "#t-be", "#t-rate", "#t-net"].forEach((id) => ($(id).textContent = "—")); $("#t-net-sub").textContent = $("#t-warn").textContent = $("#t-tip").textContent = $("#t-wait").textContent = ""; $("#t-ranks").innerHTML = ""; waitMin = null; $("#t-alarm").disabled = true; return; }
+    if (!crop) { delete box.dataset.k; $("#t-log").innerHTML = ""; $("#t-info").textContent = "맞는 작물이 없습니다."; ["#t-min", "#t-leaf", "#t-be", "#t-rate", "#t-net"].forEach((id) => ($(id).textContent = "—")); $("#t-net-sub").textContent = $("#t-warn").textContent = $("#t-tip").textContent = $("#t-wait").textContent = ""; $("#t-ranks").innerHTML = ""; waitMin = null; $("#t-alarm").disabled = true; return; }
+    const seen = topPrice(store.get("prices").log, crop.name); // 시세 쪽에 적어 둔 값. 누를 때만 넣는다
+    $("#t-log").innerHTML = seen ? `<button class="btn ghost" id="t-uselog" type="button" data-price="${seen.price}" aria-describedby="t-lognote">적어 둔 시세 ${seen.price.toLocaleString("ko-KR", { maximumFractionDigits: 2 })} 골드 넣기</button><p class="muted notice" id="t-lognote">${hm(new Date(seen.at))}에 ${seen.top ? "특으로 적음. 1개 값인지" : "등급 없이 적음. 1개의 특 시세가 맞는지"} 확인하세요.</p>` : "";
     const reqText = (req) => (req == null ? "요구기술 자료 없음" : `요구기술 ${esc(req)}, ${rf.canCut(req, v("#t-skill") ?? 0)}`);
     const m = rf.cutMinutes(crop);
     $("#t-info").innerHTML = `<b>${esc(crop.name)}</b> · Lv ${crop.lv ?? "—"} · ${esc(crop.cat ?? "")} · 기준 ${dur(m.base)} · 특 기준가 ${fmt(crop.price)} G<br>
@@ -395,6 +398,12 @@ function tamjakPane(pane) {
     $("#t-alarm").disabled = !waitMin;
   };
   pane.addEventListener("input", (e) => { const el = e.target.closest("[data-k]"); if (el) { store.patch("calc", { [el.dataset.k]: el.value }); checkSaved(); } calc(); });
+  $("#t-log").onclick = (e) => {
+    if (!e.target.dataset.price) return;
+    $("#t-price").value = e.target.dataset.price;
+    $("#t-price").dispatchEvent(new Event("input", { bubbles: true })); // 직접 넣은 것과 똑같이 저장하고 계산한다
+    $("#t-uselog").focus(); toast("특 시세에 넣었습니다");
+  };
   $("#t-tomake").onclick = () => store.patch("calc", { mItem: "타임리프" }); // 링크로 가면 타임리프를 골라 둔다
   $("#t-alarm").onclick = () => {
     if (!waitMin) return;
