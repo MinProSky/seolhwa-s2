@@ -6,7 +6,8 @@ import * as rem from "./core/reminders.js";
 import { createStore } from "./core/store.js";
 import * as rf from "./core/realfarm.js";
 import { deadline, dueEvents, icsText, remindAt, syncEvents, todoDone, upcoming } from "./core/events.js";
-import { MAX_FILE, cleanLog, exportText, newRows, parseFile, priceItems, sparkPoints, topPrice } from "./core/prices.js";
+import { cleanLog, priceItems, sparkPoints, topPrice } from "./core/prices.js";
+import { MAX_FILE, exportAll, mergeAll, parseAll, parseBook } from "./core/transfer.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -191,12 +192,7 @@ function pricesPage(view) {
       <label class="f" for="p-name">품목</label><input id="p-name" list="p-list" maxlength="40" autocomplete="off" required placeholder="예: 수박"><datalist id="p-list"></datalist>
       <label class="f" for="p-price">값(골드)</label><input id="p-price" type="number" min="0.01" step="0.01" inputmode="decimal" required aria-describedby="p-help">
       <p class="muted notice" id="p-help">1개 값으로 적으세요. '수박 특'처럼 등급도 적으면 탐작에서 바로 쓰기 좋습니다. 이 기기에만 저장됩니다.</p>
-      <button class="btn" type="submit">적기</button></form><div id="p-items"></div>
-    <section class="card"><h3>다른 기기로 옮기기</h3>
-      <p class="muted notice" id="p-io">내보낸 파일을 다른 기기의 설화봇에서 가져오세요. 가져와도 지금 기록은 남습니다.</p>
-      <div class="row"><button class="btn" id="p-export" type="button" aria-describedby="p-io">내보내기</button><button class="btn" id="p-import" type="button" aria-describedby="p-io">가져오기</button></div>
-      <input id="p-file" type="file" accept=".json,application/json,text/plain,application/octet-stream" hidden aria-label="시세 파일">
-      <p id="p-msg" role="status"></p></section>` + resetBtn("시세 기록 모두 지우기", "적어 둔 시세를 모두 지웁니다. 남겨 두려면 먼저 내보내세요.");
+      <button class="btn" type="submit">적기</button></form><div id="p-items"></div>` + resetBtn("시세 기록 모두 지우기", `적어 둔 시세를 모두 지웁니다. 남겨 두려면 먼저 <a href="#sources?about">다른 기기로 옮기기</a>에서 내보내세요.`);
   const spark = (rows) => {
     const pts = sparkPoints(rows, 88, 28), [x, y] = pts.at(-1);
     return `<svg class="spark" viewBox="-5 -5 98 38" aria-hidden="true"><polyline points="${pts.join(" ")}"/><circle cx="${x}" cy="${y}" r="4"/></svg>`;
@@ -226,36 +222,6 @@ function pricesPage(view) {
     if (k >= 0) { l.splice(k, 1); save(l, "기록을 지웠습니다"); }
     draw();
     ([...view.querySelectorAll("#p-items details")].find((d) => d.dataset.name === n)?.querySelector("summary") ?? $("#p-name")).focus(); // 지운 뒤에도 키보드 위치를 잃지 않게
-  };
-  const msg = (text, bad = false) => { const m = $("#p-msg", view); m.textContent = text; m.classList.toggle("short", bad); };
-  $("#p-export").onclick = async () => {
-    const l = log();
-    if (!l.length) return msg("내보낼 시세 기록이 없습니다. 먼저 위에서 시세를 적어 주세요.");
-    const d = nowLocal().slice(0, 10), file = new File([exportText(l)], `설화봇-시세-${d}.json`, { type: "application/json" });
-    if (file.size > MAX_FILE) return msg("기록이 너무 많아 한 파일에 담지 못합니다. 안 보는 기록을 지운 뒤 다시 해 주세요.", true);
-    msg({ shared: `기록 ${fmt(l.length)}개를 내보냈습니다.`, cancelled: "내보내기를 취소했습니다.", saved: `기록 ${fmt(l.length)}개를 파일로 만들었습니다. 다운로드 폴더에서 '설화봇-시세'를 찾으세요.` }[await handFile(file, isIOS())]);
-  };
-  $("#p-import").onclick = () => $("#p-file").click();
-  $("#p-file").onchange = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const keep = " 지금 기록은 그대로입니다.";
-    let got;
-    try {
-      if (file.size > MAX_FILE) throw new Error("파일이 너무 큽니다. 2MB보다 작은 파일을 골라 주세요.");
-      got = parseFile(await file.text().catch(() => { throw new Error("파일을 읽지 못했습니다."); }));
-    } catch (err) { return msg(err.message + keep, true); }
-    finally { e.target.value = ""; } // 같은 파일을 다시 골라도 반응하게
-    if (!view.isConnected) return;
-    const n = newRows(log(), got).length;
-    if (!n) return msg("새로 넣을 기록이 없습니다." + keep);
-    const same = got.length - n;
-    if (!(await confirmBox("시세 가져오기", `새 기록 ${fmt(n)}개를 넣습니다.${same ? ` 겹치는 ${fmt(same)}개는 건너뜁니다.` : ""} 지금 기록은 지워지지 않습니다.`, "가져오기", "accent"))) return msg("가져오기를 취소했습니다." + keep);
-    const now = log(), add = newRows(now, got); // 확인하는 사이 다른 창에서 바뀌었을 수 있어 다시 견준다
-    const saved = save([...now, ...add], `새 기록 ${fmt(add.length)}개를 가져왔습니다`);
-    if (!view.isConnected) return;
-    msg(saved ? `새 기록 ${fmt(add.length)}개를 넣었습니다.` : "이 기기에 저장하지 못했습니다. 가져온 기록은 이 창에만 보입니다.", !saved);
-    draw();
   };
   onReset("prices", () => pricesPage(view), "시세 기록");
   draw();
@@ -643,7 +609,7 @@ function renderRecipes(view) {
   const favs = new Set(st.favs ?? []);
   let q = st.q ?? "", onlyFav = !!st.onlyFav, editing = null;
   view.innerHTML = `<section class="card"><h3>레시피 책</h3>
-      <p class="muted notice">제조 시간은 기술에 따라 달라 비워 두었습니다. '고치기'로 내 값을 넣으세요. 이 기기에만 저장되고, 재료 시세와 손익은 계산 › 공장 1회 손익에서 넣습니다. 아래 '내보내기'로 다른 사람과 나눌 수 있습니다.</p>
+      <p class="muted notice">제조 시간은 기술에 따라 달라 비워 두었습니다. '고치기'로 내 값을 넣으세요. 이 기기에만 저장되고, 재료 시세와 손익은 계산 › 공장 1회 손익에서 넣습니다. 아래 '내보내기'로 다른 사람과 나눌 수 있습니다. 모든 값을 옮기려면 <a href="#sources?about">다른 기기로 옮기기</a>를 쓰세요.</p>
       <input id="r-q" type="search" placeholder="레시피 검색" aria-label="레시피 검색" value="${esc(q)}">
       <div class="chips"><button id="r-fav" aria-pressed="${onlyFav}">★ 즐겨찾기만</button><button id="r-new" class="accent">+ 레시피 추가</button></div></section>
     <div id="r-form"></div><div id="r-list"></div>
@@ -670,8 +636,8 @@ function renderRecipes(view) {
     const r = name ? book()[name] : { facility: "", minutes: null, inputs: { "": 1 }, price: null };
     const rows = Object.entries(r.inputs ?? {});
     $("#r-form").innerHTML = `<section class="card"><h3>${name ? "레시피 고치기" : "새 레시피"}</h3>
-      <label class="f" for="f-name">완성품 이름</label><input id="f-name" value="${esc(name ?? "")}" required>
-      <div class="row"><div><label class="f" for="f-fac">제조 시설</label><input id="f-fac" value="${esc(r.facility)}" placeholder="예: 입자가속기"></div>
+      <label class="f" for="f-name">완성품 이름</label><input id="f-name" maxlength="40" value="${esc(name ?? "")}" required>
+      <div class="row"><div><label class="f" for="f-fac">제조 시설</label><input id="f-fac" maxlength="40" value="${esc(r.facility)}" placeholder="예: 입자가속기"></div>
       <div><label class="f" for="f-min">한 번 제조 시간(분)</label><input id="f-min" type="number" min="0" inputmode="numeric" value="${r.minutes ?? ""}"></div></div>
       <label class="f" for="f-price">완성품 개당 값(공장 1회 손익의 기본값, 모르면 비움)</label><input id="f-price" type="number" min="0" inputmode="numeric" value="${r.price ?? ""}">
       <span class="f">재료(완성품 1개당)</span><div id="f-inputs">${(rows.length ? rows : [["", 1]]).map(([m, k]) => inputRow(m, k)).join("")}</div>
@@ -728,34 +694,6 @@ function renderRecipes(view) {
   draw();
 }
 
-// 가져오기는 남이 준 글자라 모양을 확인하고 필요한 칸만 남긴다
-function parseBook(text) {
-  if (!text.trim()) throw new Error("먼저 내보낸 글자를 붙여 넣어 주세요");
-  let raw;
-  try { raw = JSON.parse(text); } catch { throw new Error("내보낸 글자가 아니거나 일부가 빠졌습니다"); }
-  const plain = (o) => o && typeof o === "object" && !Array.isArray(o);
-  const name = (x) => String(x).trim().slice(0, 40);
-  const okNum = (x) => (x === null || x === "" || x === undefined ? null : Number.isFinite(Number(x)) && Number(x) >= 0 ? Number(x) : NaN);
-  if (!plain(raw)) throw new Error("레시피 묶음 모양이 아닙니다");
-  const out = Object.create(null), bad = [];
-  for (const [rawName, r] of Object.entries(raw)) {
-    const n = name(rawName);
-    if (!n || n === "__proto__" || !plain(r) || (r.inputs != null && !plain(r.inputs))) { bad.push(rawName); continue; }
-    const inputs = {};
-    let ok = true;
-    for (const [m, k] of Object.entries(r.inputs ?? {})) {
-      if (!name(m) || name(m) === "__proto__" || !(Number.isFinite(Number(k)) && Number(k) > 0 && (name(m) === "골드" || Number.isInteger(Number(k))))) { ok = false; break; }
-      inputs[name(m)] = Number(k);
-    }
-    const minutes = okNum(r.minutes), price = okNum(r.price);
-    if (!ok || Number.isNaN(minutes) || Number.isNaN(price)) { bad.push(rawName); continue; }
-    if (n in out) throw new Error(`이름이 겹칩니다: ${n}`);
-    out[n] = { facility: name(r.facility ?? ""), minutes, price, inputs, mine: true };
-  }
-  if (bad.length) throw new Error(`모양이 맞지 않는 레시피 ${bad.length}개(재료 수는 양의 정수, 시간·값은 0 이상): ${bad.slice(0, 3).map(name).join(", ")}`);
-  if (!Object.keys(out).length) throw new Error("레시피가 없습니다");
-  return { ...out };
-}
 
 // ---------- 제작(공장 제조 계산기) ----------
 function renderCraft(view) {
@@ -767,7 +705,7 @@ function renderCraft(view) {
     return;
   }
   const st = store.get("craft");
-  let targets = (st.targets ?? [[names[0], 10]]).filter(([n]) => b[n]);
+  let targets = (st.targets ?? [[names[0], 10]]).filter(([n]) => Object.hasOwn(b, n));
   if (!targets.length) targets = [[names[0], 10]];
   const facilities = st.facilities ?? {}, stock = st.stock ?? {};
   let buy = new Set(st.buy ?? []);
@@ -977,6 +915,11 @@ function renderSources(view, focus) {
       <p class="muted notice">아이디어만 본 공개 계산기(코드는 가져오지 않음): Stardew Profits, MineCalc, MatCraft, FactorioLab, Craft Calc(MIT), Factorio Calculator(Apache-2.0), ResourceCalculator(GPL-3.0), Hay Day 계산기 2종(라이선스 없음).</p></section>`,
     about: () => `<section class="card"><h3>설화봇</h3><p>레알팜 이용자를 위한 <b>비공식 팬 도구</b>입니다. 개발사 네오게임즈와 관계가 없고, 게임 그림·로고는 쓰지 않습니다. 광고와 유료 기능은 없습니다.</p>
       <p class="muted notice">입력한 값·시세 기록·레시피·알림은 이 기기의 브라우저에만 저장되고 밖으로 나가지 않습니다. '확인 필요'는 우리가 게임에서 확인하지 못한 값, '사용자 입력'은 직접 넣은 값입니다.</p></section>
+      <section class="card"><h3>다른 기기로 옮기기</h3>
+      <p class="muted notice" id="x-io">시세 기록, 즐겨찾기, 레시피, 계산 입력값, 제작 계획, 하루 할 일, 알림을 파일 하나에 담습니다. 그 파일을 다른 기기의 설화봇에서 가져오세요. 겹치는 값은 파일 것으로 바뀝니다.</p>
+      <div class="row"><button class="btn" id="x-export" type="button" aria-describedby="x-io">내보내기</button><button class="btn" id="x-import" type="button" aria-describedby="x-io">가져오기</button></div>
+      <input id="x-file" type="file" accept=".json,application/json,text/plain,application/octet-stream" hidden aria-label="설화봇 파일">
+      <p id="x-msg" role="status"></p></section>
       <section class="card"><h3>라이선스</h3><ul class="plain">
       <li><b>앱 코드</b>: MIT 라이선스, © 2026 MinProSky</li>
       <li><b>데이터</b>: 커뮤니티 위키에서 가져온 수치와 그것을 바꾼 부분은 <a href="${G.dataLicense.url}" target="_blank" rel="noopener">${G.dataLicense.name}</a>로 공개합니다(원 저작자: 각 위키 기여자). ${esc(G.dataLicense.note)}</li>
@@ -986,12 +929,50 @@ function renderSources(view, focus) {
   }[tab];
   view.innerHTML = subtabs("출처 쪽", SRC_TABS, tab) + body();
   onSubtabs("sources");
+  if (tab === "about") transfer(view);
   const all = $("#reset-all");
   if (all) all.onclick = async () => {
     if (!(await confirmBox("전체 초기화", "모든 화면의 입력값, 레시피 책, 알림을 지울까요? 되돌릴 수 없습니다."))) return;
     store.resetAll([rem.KEY]); rem.schedule([], fire);
     toast("모두 초기화했습니다");
     location.hash = "#guide";
+  };
+}
+
+// 저장값 전체를 파일로 내보내고, 가져올 때는 바뀌는 것을 보여 준 뒤 한꺼번에 바꾼다
+function transfer(view) {
+  const msg = (text, bad = false) => { const m = $("#x-msg", view); m.textContent = text; m.classList.toggle("short", bad); };
+  const keep = " 지금 값은 그대로입니다.";
+  $("#x-export").onclick = async () => {
+    const text = exportAll(store.all, rem.load());
+    let got;
+    try { got = parseAll(text); } catch (err) { return msg(`내보내지 못했습니다. ${err.message}`, true); } // 다시 못 읽을 파일은 만들지 않는다
+    if (!mergeAll({}, [], got, G.defaultRecipes).lines.length) return msg("아직 내보낼 값이 없습니다.");
+    const file = new File([text], `설화봇-전체-${nowLocal().slice(0, 10)}.json`, { type: "application/json" });
+    if (file.size > MAX_FILE) return msg("값이 너무 많아 한 파일에 담지 못합니다. 안 보는 시세 기록을 지운 뒤 다시 해 주세요.", true);
+    msg({ shared: "파일을 넘겼습니다.", cancelled: "내보내기를 취소했습니다.", saved: "파일로 만들었습니다. 다운로드 폴더에서 '설화봇-전체'를 찾으세요." }[await handFile(file, isIOS())]);
+  };
+  $("#x-import").onclick = () => $("#x-file").click();
+  $("#x-file").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    let got;
+    try {
+      if (file.size > MAX_FILE) throw new Error("파일이 너무 큽니다. 2MB보다 작은 파일을 골라 주세요.");
+      got = parseAll(await file.text().catch(() => { throw new Error("파일을 읽지 못했습니다."); }));
+    } catch (err) { return msg(err.message + keep, true); }
+    finally { e.target.value = ""; } // 같은 파일을 다시 골라도 반응하게
+    if (!view.isConnected) return;
+    const merged = () => mergeAll(store.all, rem.load(), got, G.defaultRecipes), { lines } = merged();
+    if (!lines.length) return msg("새로 바뀔 것이 없습니다." + keep);
+    if (!(await confirmBox("이렇게 바뀝니다", `${lines.join("\n")}\n\n파일에 없는 값은 그대로 남습니다. 바꾼 뒤에는 되돌릴 수 없습니다.`, "가져오기", "accent"))) return msg("가져오기를 취소했습니다." + keep);
+    const now = merged(); // 확인하는 사이 다른 창에서 바뀌었을 수 있어 다시 견준다
+    if (now.lines.join() !== lines.join()) return msg("그사이 저장된 값이 달라졌습니다. 가져오기를 다시 눌러 주세요." + keep, true);
+    const saved = store.swap(now.state, { [rem.KEY]: JSON.stringify(now.alarms) });
+    if (!saved) return msg("이 기기에 저장하지 못했습니다." + (saved === null ? " 알림은 바뀌었을 수 있으니 알림 화면을 확인해 주세요." : keep), true);
+    startAlarms();
+    if (!view.isConnected) return route(); // 확인하는 사이 옮겨 간 화면이 옛 값을 다시 저장하지 않게
+    msg(`가져오기를 마쳤습니다.\n${now.lines.join("\n")}`);
   };
 }
 
@@ -1038,10 +1019,14 @@ async function start() {
   }
   if ("serviceWorker" in navigator) watchUpdates();
   window.addEventListener("hashchange", route);
+  startAlarms();
+  route();
+}
+// 저장된 알림을 지금 이벤트 날짜에 맞춰 건다
+function startAlarms() {
   const old = rem.load(), list = syncEvents(old, G.events);
   if (list.some((r, i) => r !== old[i])) rem.save(list);
   rem.schedule(list, fire);
-  route();
   remindEvents(false);
 }
 start();

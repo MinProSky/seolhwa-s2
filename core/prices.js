@@ -27,15 +27,11 @@ export function sparkPoints(rows, w, h) {
   return rows.map((r, i) => [dt ? (r[2] - t0) / dt * w : i / (rows.length - 1 || 1) * w, dp ? h - (r[1] - lo) / dp * h : h / 2].map((x) => Math.round(x * 10) / 10));
 }
 
-// 다른 기기로 옮기는 파일(JSON). 파일은 남이 고쳤을 수 있으니 줄마다 모양을 확인하고, 하나라도 이상하면 통째로 거절한다.
-export const MAX_FILE = 2 * 1024 * 1024; // shortcut: 약 4만 개까지, 넘으면 내보낼 때 알린다. 기록이 그만큼 쌓이면 나눠 담기를 넣는다
-const APP = "설화봇", KIND = "시세 기록";
-export const exportText = (log) => JSON.stringify({ app: APP, kind: KIND, version: 1, log: cleanLog(log) });
-
+// 예전 판(v22까지)에서 내보낸 시세 파일을 읽는다. 줄마다 모양을 확인하고, 하나라도 이상하면 통째로 거절한다.
 export function parseFile(text) {
   let raw;
   try { raw = JSON.parse(text); } catch { throw new Error("파일이 깨졌거나 설화봇 시세 파일이 아닙니다."); }
-  if (raw?.app !== APP || raw.kind !== KIND || !Array.isArray(raw.log)) throw new Error("설화봇 시세 파일이 아닙니다.");
+  if (raw?.app !== "설화봇" || raw.kind !== "시세 기록" || !Array.isArray(raw.log)) throw new Error("설화봇 시세 파일이 아닙니다.");
   if (raw.version !== 1) throw new Error("이 앱이 모르는 새 파일입니다. 설화봇을 새로 연 뒤 다시 해 보세요.");
   const bad = raw.log.length - cleanLog(raw.log).length;
   if (bad) throw new Error(`파일 안에 잘못된 기록이 ${bad}개 있습니다.`);

@@ -24,6 +24,18 @@ export function createStore(storage = defaultStorage()) {
     set: (section, value) => write({ ...read(), [section]: value }),
     patch(section, part) { this.set(section, { ...this.get(section), ...part }); },
     reset(section) { const all = read(); delete all[section]; write(all); },
+    get all() { return read(); },
+    // 모든 화면의 값과 다른 저장 칸(extra: 이름→글자)을 한꺼번에 바꾼다. 하나라도 실패하면 바꾼 칸을 되돌리고 false, 되돌리기까지 실패하면 null
+    swap(all, extra = {}) {
+      const old = [];
+      try {
+        for (const [k, v] of [...Object.entries(extra), [KEY, JSON.stringify(all)]]) { const was = storage.getItem(k); storage.setItem(k, v); old.push([k, was]); }
+      } catch {
+        try { for (const [k, was] of old) was == null ? storage.removeItem(k) : storage.setItem(k, was); return false; } catch { return null; }
+      }
+      memory = all; failed = false;
+      return true;
+    },
     get saved() { return !failed; }, // false면 이 기기에 저장되지 않고 이번 창에만 남는다
     resetAll(extraKeys = []) {
       memory = {}; let ok = true;
