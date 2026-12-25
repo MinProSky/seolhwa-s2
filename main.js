@@ -5,7 +5,7 @@ import { perRun, effectiveRecipes, machinesOf } from "./core/factory.js";
 import * as rem from "./core/reminders.js";
 import { createStore } from "./core/store.js";
 import * as rf from "./core/realfarm.js";
-import { deadline, dueEvents, icsText, remindAt, syncEvents, upcoming } from "./core/events.js";
+import { deadline, dueEvents, icsText, remindAt, syncEvents, todoDone, upcoming } from "./core/events.js";
 import { MAX_FILE, cleanLog, exportText, newRows, parseFile, priceItems, sparkPoints, topPrice } from "./core/prices.js";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -117,7 +117,38 @@ function renderGuide(view, focus) {
   ({ guide: guidePage, crops: cropsPage, events: eventsPage, prices: pricesPage })[tab]($("#page"));
 }
 function guidePage(view) {
-  view.innerHTML = G.guide.map((g) => `<section class="card"><h3>${g.title}${badge(g.verified)}</h3><p>${g.body}</p></section>`).join("");
+  view.innerHTML = `<section class="card" id="todo"></section>` + G.guide.map((g) => `<section class="card"><h3>${g.title}${badge(g.verified)}</h3><p>${g.body}</p></section>`).join("");
+  todoCard($("#todo"));
+}
+
+// 하루 할 일: 표시한 시각을 저장하고, 비울 때가 됐는지는 볼 때마다 따진다(며칠 만에 열어도 맞게)
+function todoCard(box) {
+  const state = () => { const s = store.get("todo"); return { done: { ...s.done }, hide: Array.isArray(s.hide) ? s.hide : [] }; };
+  let last, open = false;
+  const draw = () => {
+    const { done, hide } = state(), show = G.todos.filter((t) => !hide.includes(t.id));
+    const row = (t) => {
+      const on = todoDone(t, done[t.id]);
+      const note = [t.note, on && !t.daily ? `${hm(new Date(done[t.id]))}에 표시함.` : ""].filter(Boolean).join(" ");
+      return `<li><label class="check"><input type="checkbox" data-todo="${t.id}"${on ? " checked" : ""}${note ? ` aria-describedby="todo-${t.id}"` : ""}> <span>${t.name}</span>${badge(t.verified)}</label>${note ? `<p class="muted notice" id="todo-${t.id}">${note}</p>` : ""}</li>`;
+    };
+    const html = `<h3>하루 할 일</h3>${show.length ? `<ul class="todo">${show.map(row).join("")}</ul>` : `<p class="muted">모든 항목을 숨겼습니다.</p>`}
+      <p class="muted notice">'공식 확인'은 매일 0시(한국 시간)에 저절로 비웁니다. 나머지는 초기화 시각이 확인되지 않아 직접 풀어야 합니다.</p>
+      <details${open ? " open" : ""}><summary>보일 항목 고르기</summary>${G.todos.map((t) => `<label class="check"><input type="checkbox" data-show="${t.id}"${hide.includes(t.id) ? "" : " checked"}> ${t.name}</label>`).join("")}</details>`;
+    if (html === last) return;
+    const el = document.activeElement, f = el?.dataset ?? {}, sel = box.contains(el) && el.matches("summary") ? "summary" : f.todo ? `[data-todo="${f.todo}"]` : f.show ? `[data-show="${f.show}"]` : null;
+    box.innerHTML = last = html;
+    if (sel) $(sel, box)?.focus(); // 다시 그려도 키보드 위치를 잃지 않게
+  };
+  box.onchange = (e) => {
+    const { todo, show } = e.target.dataset, s = state();
+    if (todo) e.target.checked ? (s.done[todo] = Date.now()) : delete s.done[todo];
+    if (show) s.hide = e.target.checked ? s.hide.filter((x) => x !== show) : [...s.hide, show];
+    open = $("details", box).open;
+    store.set("todo", s); checkSaved(); draw();
+  };
+  draw();
+  eventTick = setInterval(() => { open = $("details", box).open; draw(); }, 1000); // 켜 둔 채 0시가 지나도 비운다
 }
 
 let eventTick;

@@ -2,6 +2,9 @@
 const DAY = 864e5, KST = 9 * 36e5;
 const dayNo = (t) => Math.floor((+t + KST) / DAY);
 
+// 하루 할 일 표시가 아직 살아 있나. t는 표시한 시각(ms). daily면 한국 날짜가 바뀔 때 풀린다
+export const todoDone = (item, t, now = new Date()) => Number.isFinite(t) && (!item.daily || dayNo(t) === dayNo(now));
+
 // e.start·e.end는 시간대가 붙은 시각이고, end는 끝난 바로 그 시각이다(23:59까지면 다음 날 0시).
 export function eventState(e, now = new Date()) {
   const start = new Date(e.start), end = new Date(e.end);
