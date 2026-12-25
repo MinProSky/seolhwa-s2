@@ -962,6 +962,8 @@ function route() {
   if (target) { target.scrollIntoView({ block: "start" }); target.focus(); } else scrollTo(0, 0);
 }
 
+$("#up-open").onclick = () => $("#updates").showModal();
+
 async function start() {
   G = await games[0].load();
   const { mPrice, mMin, ...kept } = store.get("calc");

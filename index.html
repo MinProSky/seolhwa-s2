@@ -23,6 +23,7 @@
   <a class="icon-btn back" id="back" href="#calc" hidden aria-label="뒤로"><img src="icons/back.svg" alt="" width="24" height="24"></a>
   <span class="brand-wrap"><img class="brand-icon" src="icons/brand.webp" alt="" width="28" height="28"><b class="brand">설화봇</b></span>
   <h1 id="screen-name" aria-live="polite"></h1>
+  <button class="up-btn" id="up-open" type="button" aria-haspopup="dialog">업데이트 내역</button>
 </header>
 <main>
   <section class="hero"><picture><source type="image/avif" media="(min-width:900px)" srcset="images/seolhwa-banner.avif"><source type="image/avif" srcset="images/seolhwa-banner-mobile.avif"><img src="images/seolhwa-banner.jpg" width="1280" height="714" fetchpriority="high" alt="눈 내리는 겨울밤 설화 그림"></picture></section>
@@ -37,6 +38,37 @@
   <a href="#alarms" data-tab="alarms"><img class="tab-icon" src="icons/tab-alarms.svg" alt=""><span>알림</span></a>
   <a href="#sources" data-tab="sources"><img class="tab-icon" src="icons/tab-sources.svg" alt=""><span>출처</span></a>
 </nav>
+<!-- 새 판을 공개할 때마다 맨 위 날짜에 쉬운 말로 한 줄 적는다 -->
+<dialog id="updates" aria-labelledby="up-title">
+  <h2 id="up-title">업데이트 내역</h2>
+  <div class="up-list" tabindex="0" role="region" aria-labelledby="up-title">
+    <h3>12월 25일</h3>
+    <ul>
+      <li>맨 위에 '업데이트 내역' 버튼을 넣었습니다.</li>
+      <li>이벤트 마감일을 휴대폰 달력에 넣을 수 있습니다.</li>
+      <li>고른 이벤트만 마감 전에 알려 줍니다.</li>
+      <li>작물표에서 56종을 더 빨리 찾습니다. 옆으로 밀어도 이름이 보입니다.</li>
+      <li>탐작과 공장 손익에 넣은 값을 작물·품목마다 따로 저장합니다.</li>
+      <li>시세 기록을 파일로 내보내고 가져옵니다.</li>
+      <li>같은 이름의 레시피를 확인 없이 덮어쓰던 문제와 잘못된 안내 글을 고쳤습니다.</li>
+    </ul>
+    <h3>12월 24일</h3>
+    <ul>
+      <li>이벤트 달력이 생겼습니다.</li>
+      <li>내가 본 시세를 적고 변화를 볼 수 있습니다.</li>
+      <li>작물표에 과일·버섯·허브·향신료 31종을 더했습니다.</li>
+      <li>초기화 시각을 공식 공지에 맞게 고쳤습니다.</li>
+      <li>공장 1회 손익에 알바 수를 넣을 수 있습니다.</li>
+    </ul>
+    <h3>12월 23일</h3>
+    <ul>
+      <li>설화봇을 처음 공개했습니다.</li>
+      <li>탐작·공장·강화·보따·고옷·의상 계산기, 제작 계획, 레시피 책, 알림을 담았습니다.</li>
+      <li>홈 화면에 설치할 수 있고, 인터넷이 끊겨도 열립니다.</li>
+    </ul>
+  </div>
+  <form method="dialog"><button class="btn">닫기</button></form>
+</dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="main.js"></script>
 </body>
