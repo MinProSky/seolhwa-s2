@@ -49,7 +49,7 @@ export function schedule(list, onFire) {
 const TITLE = "설화봇 알림";
 
 export function notify(r) {
-  const body = `${r.label} 시간입니다`;
+  const body = r.text ?? `${r.label} 시간입니다`;
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return body;
   const opts = { body, icon: "icons/icon-192.png", tag: String(r.id) };
   const show = () => { try { new Notification(TITLE, opts); } catch { /* 페이지 알림을 막는 브라우저: 화면 안 알림만 */ } };

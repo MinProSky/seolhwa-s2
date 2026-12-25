@@ -17,3 +17,14 @@ export function upcoming(events, now = new Date()) {
   const by = (k) => (a, b) => new Date(a[k]) - new Date(b[k]);
   return { now: list.filter((e) => e.state === "now").sort(by("end")), soon: list.filter((e) => e.state === "soon").sort(by("start")) };
 }
+
+// 마감 알림: 마감 12시간 전(자정에 끝나면 마지막 날 낮 12시). 하루짜리 일정은 시작하기 전이 마감이다.
+export const deadline = (e) => new Date(e.oneDay ? e.start : e.end);
+export const remindAt = (e) => new Date(deadline(e) - 12 * 36e5);
+// 새 판에서 이벤트 날짜가 바뀌면 알림 시각도 맞춘다
+export const syncEvents = (list, events) => list.map((r) => {
+  const e = r.event && events.find((x) => x.name === r.event), at = e && remindAt(e).toISOString();
+  return e && r.at !== at ? { ...r, at, done: false } : r;
+});
+// 알림 시각은 지났고 마감은 남았는데 아직 알리지 않은 것
+export const dueEvents = (list, events, now = new Date()) => events.filter((e) => remindAt(e) <= now && now < deadline(e) && list.some((r) => r.event === e.name && r.on && !r.done));

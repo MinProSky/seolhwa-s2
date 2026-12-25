@@ -4,7 +4,7 @@ import { perRun, effectiveRecipes, machinesOf } from "./core/factory.js";
 import * as rem from "./core/reminders.js";
 import { createStore } from "./core/store.js";
 import * as rf from "./core/realfarm.js";
-import { upcoming } from "./core/events.js";
+import { deadline, dueEvents, remindAt, syncEvents, upcoming } from "./core/events.js";
 import { MAX_FILE, cleanLog, exportText, newRows, parseFile, priceItems, sparkPoints } from "./core/prices.js";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -25,11 +25,11 @@ const checkSaved = () => { if (!store.saved && !warned) { warned = true; toast("
 let G; // 레알팜 자료
 
 // 되돌릴 수 없는 일 앞에 확인 창을 띄운다
-function confirmBox(title, body, yes = "지우기", look = "danger") {
+function confirmBox(title, body, yes = "지우기", look = "danger", no = "취소") {
   return new Promise((done) => {
     const d = document.createElement("dialog");
     d.className = "confirm";
-    d.innerHTML = `<h3>${esc(title)}</h3><p>${esc(body)}</p><div class="row"><button class="btn ghost" value="no">취소</button><button class="btn ${look}" value="yes">${esc(yes)}</button></div>`;
+    d.innerHTML = `<h3>${esc(title)}</h3><p>${esc(body)}</p><div class="row"><button class="btn ghost" value="no">${esc(no)}</button><button class="btn ${look}" value="yes">${esc(yes)}</button></div>`;
     document.body.append(d);
     d.addEventListener("click", (e) => { if (e.target.value) d.close(e.target.value); });
     d.addEventListener("close", () => { done(d.returnValue === "yes"); d.remove(); });
@@ -107,7 +107,9 @@ function guidePage(view) {
 
 let eventTick;
 function eventsPage(view) {
-  const card = (e) => `<section class="card event"><h3>${esc(e.name)} <span class="badge ${e.state === "now" ? "official" : ""}">${e.left}</span></h3><p>${esc(e.period)}</p><p class="muted">${esc(e.note)}</p></section>`;
+  const alarmOf = (name) => rem.load().find((r) => r.event === name && r.on);
+  const alarm = (e) => (remindAt(e) <= Date.now() ? "" : `${alarmOf(e.name) ? `<p>${hm(remindAt(e))}에 알립니다.</p>` : ""}<button class="btn ghost" type="button" data-ev="${esc(e.name)}" aria-label="${esc(e.name)} 마감 알림 ${alarmOf(e.name) ? "끄기" : "켜기"}">마감 알림 ${alarmOf(e.name) ? "끄기" : "켜기"}</button>`);
+  const card = (e) => `<section class="card event"><h3>${esc(e.name)} <span class="badge ${e.state === "now" ? "official" : ""}">${e.left}</span></h3><p>${esc(e.period)}</p><p class="muted">${esc(e.note)}</p>${alarm(e)}</section>`;
   let last;
   const draw = () => {
     const { now, soon } = upcoming(G.events);
@@ -115,7 +117,16 @@ function eventsPage(view) {
       || `<section class="card"><p>지금 확인된 일정이 없습니다.</p></section>`;
     if (html !== last) view.innerHTML = last = html;
   };
-  view.insertAdjacentHTML("afterend", `<p class="muted notice">${G.eventsChecked}에 공식 공지에서 확인한 일정입니다. 그 뒤에 나온 잔치는 게임 안 공지에서 확인하세요.</p>`);
+  view.insertAdjacentHTML("afterend", `<p class="muted notice">${G.eventsChecked}에 공식 공지에서 확인한 일정입니다. 그 뒤에 나온 잔치는 게임 안 공지에서 확인하세요.</p>
+    <p class="muted notice">마감 알림은 설화봇이 열려 있을 때만 울립니다. 닫혀 있었다면 마감 전에 다시 열 때 알려 줍니다. 꼭 챙길 이벤트는 휴대폰 달력에도 적어 두세요.</p>`);
+  view.onclick = (e) => {
+    const name = e.target.dataset.ev, ev = G.events.find((x) => x.name === name);
+    if (!ev) return;
+    const had = alarmOf(name), list = rem.load().filter((r) => r.event !== name);
+    if (had) { if (!rem.save(list)) return toast("이 기기에 저장하지 못했습니다"); rem.schedule(list, fire); toast("마감 알림을 껐습니다"); }
+    else { rem.save(list); addAlarm({ label: `${name} 마감`, repeat: "once", at: remindAt(ev).toISOString(), event: name }, "마감 알림을 켰습니다. 설화봇이 열려 있을 때만 울립니다"); }
+    draw(); [...view.querySelectorAll("[data-ev]")].find((b) => b.dataset.ev === name)?.focus(); // 다시 그려도 키보드 위치를 잃지 않게
+  };
   draw();
   eventTick = setInterval(draw, 1000); // 화면을 켜 둔 채 날이 바뀌어도 끝난 이벤트가 남지 않게
 }
@@ -810,7 +821,17 @@ function addAlarm(a, done) {
   return true;
 }
 
-function fire(r) { toast(rem.notify(r)); }
+function fire(r) { if (r.event) remindEvents(true); else toast(rem.notify(r)); }
+
+// 고른 이벤트의 마감이 다가왔으면 창으로 한 번 알린다. 시각이 됐을 때와, 그때 닫혀 있었다면 앱을 열 때 부른다.
+async function remindEvents(system) {
+  const list = rem.load(), due = dueEvents(list, G.events);
+  if (!due.length) return;
+  if (system) due.forEach((e) => rem.notify({ id: `event-${e.name}`, text: `곧 마감: ${e.name}` }));
+  const body = due.map((e) => `${e.name}: ${hm(new Date(deadline(e) - 6e4))}까지`).join(" / ");
+  rem.save(list.map((r) => (due.some((e) => e.name === r.event) ? { ...r, done: true } : r)));
+  if (await confirmBox("이벤트 마감이 다가왔습니다", body, "이벤트 보기", "accent", "닫기")) location.hash = "#guide?events";
+}
 
 function renderAlarms(view) {
   const perm = "Notification" in window ? Notification.permission : "unsupported";
@@ -939,7 +960,10 @@ async function start() {
   }
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); // 오프라인용, 실패해도 앱은 동작
   window.addEventListener("hashchange", route);
-  rem.schedule(rem.load(), fire);
+  const old = rem.load(), list = syncEvents(old, G.events);
+  if (list.some((r, i) => r !== old[i])) rem.save(list);
+  rem.schedule(list, fire);
   route();
+  remindEvents(false);
 }
 start();
