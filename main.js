@@ -1,4 +1,5 @@
 import { games } from "./games/index.js";
+import { manual, manualFirst, manualWords } from "./games/realfarm/manual.js";
 import { expand, schedule } from "./core/craft.js";
 import { perRun, effectiveRecipes, machinesOf } from "./core/factory.js";
 import * as rem from "./core/reminders.js";
@@ -86,6 +87,7 @@ async function handFile(file, share) {
 
 const screens = {
   guide: { name: "공략", render: renderGuide },
+  manual: { name: "설명서", render: renderManual },
   calc: { name: "계산", render: renderCalc },
   craft: { name: "제작", render: renderCraft },
   recipes: { name: "레시피 책", render: renderRecipes },
@@ -269,6 +271,18 @@ function cropsPage(view) {
   heads.forEach((th) => (th.querySelector("button").onclick = () => { sortKey = th.dataset.k; heads.forEach((h) => h.toggleAttribute("aria-sort", false)); th.setAttribute("aria-sort", "ascending"); draw(); }));
   onReset("guide", () => cropsPage(view), "작물표");
   draw();
+}
+
+// ---------- 설명서 ----------
+function renderManual(view) {
+  const rich = (s) => esc(s).replace(/\[(.+?)\]/g, "<b>$1</b>"); // [ ]는 화면에 있는 글자
+  const list = (tag, l) => (l.length ? `<${tag}>${l.map((x) => `<li>${rich(x)}</li>`).join("")}</${tag}>` : "");
+  const box = (name, body, open = "") => `<details class="step"${open}><summary><span class="st-title">${name}</span><span class="st-sum"></span></summary><div class="step-body man">${body}</div></details>`;
+  view.innerHTML = box("먼저 알아 두세요", list("ul", manualFirst), " open")
+    + box("게임 줄임말", `<dl>${manualWords.map(([k, t]) => `<dt>${k}</dt><dd>${t}</dd>`).join("")}</dl>`)
+    + manual.map((g) => `<h3 class="list-title">${g.group}</h3>` + g.items.map((i) => box(i.name, `<p>${rich(i.what)}</p>
+      <h4>쓰는 순서</h4>${list("ol", i.how)}${i.care.length ? `<h4>주의할 점</h4>${list("ul", i.care)}` : ""}
+      ${i.name === "업데이트 내역" ? "" : `<a class="pane-link" href="#${i.to}" aria-label="${i.name} 화면 열기">화면 열기</a>`}`)).join("")).join("");
 }
 
 // ---------- 계산 ----------
@@ -914,7 +928,7 @@ function renderAlarms(view) {
 // ---------- 출처 ----------
 // 원작자·출처는 이 탭에만 모은다(화면 곳곳에 적지 않음)
 const EXCEL = "원작: 레알팜 카페 지금이양 님의 엑셀 계산기, 사용자 제공";
-const CALC_NAMES = { tamjak: "탐작", make: "공장 1회 손익", enhance: "강화", bodda: "보따 증식", goot: "고옷 도박", costume: "의상", craft: "제작 계획", recipes: "레시피 책 기본값", guide: "공략·작물표", events: "이벤트" };
+const CALC_NAMES = { tamjak: "탐작", make: "공장 1회 손익", enhance: "강화", bodda: "보따 증식", goot: "고옷 도박", costume: "의상", craft: "제작 계획", recipes: "레시피 책 기본값", manual: "설명서", guide: "공략·작물표", events: "이벤트" };
 const SRC_TABS = [["calc", "계산기별"], ["all", "자료별"], ["about", "앱 정보"]];
 function sourceItem(k) {
   const s = G.sources[k];

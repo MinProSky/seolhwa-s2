@@ -44,7 +44,7 @@ a { color:var(--blue); text-underline-offset:3px }
 .up-list ul { margin:0; padding-left:1.1em }
 .up-list li { margin:6px 0 }
 .tabs {
-  position:fixed; inset:auto 0 0; height:var(--foot); grid-template-columns:repeat(6,1fr);
+  position:fixed; inset:auto 0 0; height:var(--foot); grid-template-columns:repeat(7,minmax(0,1fr));
   padding:0 max(5px,env(safe-area-inset-right),50% - 420px) env(safe-area-inset-bottom) max(5px,env(safe-area-inset-left),50% - 420px);
   border-top:1px solid var(--line); box-shadow:0 -4px 18px #27588307;
 }
@@ -254,6 +254,15 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
   #view:has(.calc-list),#view:has(#pane) { max-width:720px; margin-inline:auto }
 }
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0 }
+
+/* 설명서 탭 */
+.man h4 { margin:12px 0 2px; font-size:.875rem; color:var(--blue) }
+.man :is(ul,ol) { margin:0; padding-left:1.3em }
+.man li { margin:6px 0 }
+.man .pane-link { margin:12px 0 0 }
+.man dl { margin:0 }
+.man dt { font-weight:700; margin-top:8px }
+.man dd { margin:0 }
 
 /* 출처 탭 */
 .src-links { list-style:none; padding:0; margin:8px 0 0; display:grid; gap:6px }

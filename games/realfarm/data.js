@@ -138,12 +138,13 @@ export const sources = {
   S19: { name: "공식 라운지 「12/17(목) 정기점검 및 클라이언트 패치 안내」", author: "네오게임즈(GM금동이)", date: "2026-12-16", checked: C2, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/8590850", license: "저작권 개발사", changed: "초기화 시각과 잔치 기간만 우리 말로 요약", kind: "official" },
   S20: { name: "공식 라운지 「광산 FAQ」", author: "네오게임즈(GM금동이)", date: "2026-12-16", checked: C2, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/8590851", license: "저작권 개발사", changed: "초기화 시각만 우리 말로 요약", kind: "official" },
   S21: { name: "공식 라운지 「개발자노트 | 새로운 레알쿠폰 이벤트와 콘텐츠를 준비하고 있습니다!」", author: "네오게임즈(GM금동이)", date: "2026-10-02", checked: C2, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/8275649", license: "저작권 개발사", changed: "이벤트 기간과 조건만 우리 말로 요약", kind: "official" },
+  S22: { name: "나무위키 레알팜", author: "위키 기여자", date: null, checked: null, url: "https://namu.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "줄임말(보따·고옷·썬·헬)의 뜻만 우리 말로 요약. 문서를 직접 열지 못해 검색 결과로만 봄", kind: "wiki" },
 };
 
 // 데이터 라이선스(앱 정보 화면에 보임)
 export const dataLicense = {
   name: "CC BY-NC-SA 2.0 KR", url: "https://creativecommons.org/licenses/by-nc-sa/2.0/kr/",
-  note: "출처 기호 S3·S4·S6·S11이 붙은 값이 해당됩니다.",
+  note: "출처 기호 S3·S4·S6·S11·S22가 붙은 값이 해당됩니다.",
 };
 
 // 제조 규칙(위키, 미확인)
@@ -176,4 +177,4 @@ export const reminderPresets = [
 ];
 
 // 엑셀 계산기의 상수(입자가속기 단계표, 고옷 기대 개수, 보따 공식)는 core/realfarm.js에 있고 출처는 calcSources를 따른다.
-export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15", guide: "S1·S2·S3·S4·S8·S19·S20", events: "S19·S21", enhance: "S17", costume: "S8·S18", recipes: "S15·S17·S7" };
+export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15", guide: "S1·S2·S3·S4·S8·S19·S20", events: "S19·S21", manual: "S4·S22", enhance: "S17", costume: "S8·S18", recipes: "S15·S17·S7" };
