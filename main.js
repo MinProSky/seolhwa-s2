@@ -888,7 +888,8 @@ async function toCalendar(name, text) {
 
 const PUSH_KINDS = { event: ["이벤트 마감", "마감 전날 저녁 7시쯤"], notice: ["새 공지", "하루 한 번까지"], update: ["앱 업데이트", "하루 한 번까지"] };
 // 묻는 창이 뜨지 않을 때 풀 곳
-const permHow = () => (isIOS() ? "아이폰 설정 → 알림 → 설화봇에서 '알림 허용'을 켜고"
+// 삼성 인터넷(31에서 신고됨)은 창도 띄우지 않고 답도 주지 않는 일이 있고, 사이트에서는 고칠 수 없다. https://github.com/leotalero2018/moneyKids/pull/63
+const permHow = () => (/SamsungBrowser/.test(navigator.userAgent) ? "크롬에서 설화봇을 열어 켜세요. 삼성 인터넷은 이 창을 띄우지 않는 일이 있습니다.\n삼성 인터넷에서 켜 보려면 메뉴 → 설정 → 사이트 및 다운로드 → 사이트 알림에서 minprosky.github.io를 허용하고" : isIOS() ? "아이폰 설정 → 알림 → 설화봇에서 '알림 허용'을 켜고"
   : /Android/.test(navigator.userAgent) ? "휴대폰 설정 → 앱(애플리케이션)에서 지금 쓰는 브라우저의 알림을 켜고, 홈 화면에 설치했으면 설화봇의 알림도 켜세요. 그다음 브라우저의 사이트 설정 → 알림에서 이 사이트를 허용하고"
   : "주소창 왼쪽 단추의 사이트 설정에서 알림을 허용하고") + " 설화봇을 다시 여세요.";
 // 휴대폰이 창을 띄우지 않고 답도 주지 않을 수 있어, 묻는 동안 할 일을 먼저 보여 준다
