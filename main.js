@@ -920,38 +920,44 @@ async function toCalendar(name, text) {
 
 const PUSH_KINDS = { event: ["이벤트 마감", "마감 전날 저녁 7시쯤"], notice: ["새 공지", "하루 한 번까지"], update: ["앱 업데이트", "하루 한 번까지"] };
 // 묻는 창이 뜨지 않을 때 풀 곳
-// 삼성 인터넷 31 신고: 일반 탭은 옛 콜백으로만 답하고, 홈 화면에 설치한 아이콘은 아예 답하지 않는다(삼성의 공식 답은 아님)
+// 삼성 인터넷 31 신고: 옛 콜백으로만 답하거나, 창도 답도 없는 일이 있다(삼성의 공식 답은 아님). 주인 휴대폰은 일반 탭과 설치한 아이콘 모두 창이 안 떴다(v36)
 // https://github.com/wk501875/young_adult/pull/30 https://github.com/leotalero2018/moneyKids/pull/63 https://github.com/SamsungInternet/support/issues/123
 const isSamsung = () => /SamsungBrowser/.test(navigator.userAgent);
-const permHow = () => isSamsung() ? (isInstalled() ? "크롬으로 열어 켜 주세요. 삼성 인터넷 앱에서 주소를 직접 열어 켜 볼 수도 있습니다." : "크롬으로 열어 켜 주세요.") : (isIOS() ? "아이폰 설정 → 알림 → 설화봇에서 '알림 허용'을 켜고"
+const permHow = () => isSamsung() ? "크롬으로 열어 켜 주세요." : (isIOS() ? "아이폰 설정 → 알림 → 설화봇에서 '알림 허용'을 켜고"
   : /Android/.test(navigator.userAgent) ? "휴대폰 설정 → 앱(애플리케이션)에서 지금 쓰는 브라우저의 알림을 켜고, 홈 화면에 설치했으면 설화봇의 알림도 켜세요. 그다음 브라우저의 사이트 설정 → 알림에서 이 사이트를 허용하고"
   : "주소창 왼쪽 단추의 사이트 설정에서 알림을 허용하고") + " 설화봇을 다시 여세요.";
 // 휴대폰이 창을 띄우지 않고 답도 주지 않을 수 있어, 묻는 동안 할 일을 먼저 보여 준다
 function askNotify(out) {
   if (out.textContent) toast("다시 묻고 있습니다. 창이 안 뜨면 화면의 안내대로 해 주세요"); // 또 눌렀을 때도 반응이 보이게
-  const say = "알림을 묻는 창이 뜨면 '허용'을 눌러 주세요.", how = " 창이 안 뜨면 이렇게 하세요.\n" + permHow(), wait = isSamsung() && !isInstalled() && !noAnswer;
-  if (Notification.permission === "default") out.textContent = say + (wait ? "" : how);
+  const say = "알림을 묻는 창이 뜨면 '허용'을 눌러 주세요.", how = " 창이 안 뜨면 이렇게 하세요.\n" + permHow(), wait = isSamsung() && !noAnswer;
+  if (Notification.permission === "default") out.textContent = say + (wait && !isInstalled() ? "" : how);
+  const tapped = { true: "누름 인정", false: "누름 인정 안 됨" }[navigator.userActivation?.isActive] ?? "누름 모름";
+  askStep = `허용 요청 중, ${tapped}`;
   // Promise, 옛 콜백, 권한 값 가운데 먼저 온 답을 쓴다
   return new Promise((ok, no) => {
     clearInterval(out.look); // 다시 눌렀으면 앞의 것은 그만 본다
     const look = out.look = setInterval(() => Notification.permission !== "default" && done(Notification.permission), 500);
-    const late = wait && setTimeout(() => { noAnswer = true; out.textContent = say + how; drawChrome(); }, 8000);
-    const stop = () => { clearInterval(look); clearTimeout(late); }, done = (p) => { stop(); ok(p); };
-    try { Notification.requestPermission(done)?.then(done, (e) => { stop(); no(e); }); } catch (e) { stop(); no(e); }
+    const late = isSamsung() && setTimeout(() => { noAnswer = true; askStep = `허용 요청에 8초 답 없음, ${tapped}`; out.textContent = say + how; drawChrome(); }, 8000);
+    let over = false;
+    const stop = () => { over = true; clearInterval(look); clearTimeout(late); }, done = (p) => { if (over) return; stop(); askStep = `허용 요청 답 ${p}, ${tapped}`; if (p !== "granted") noAnswer = isSamsung(); ok(p); };
+    const fail = (e) => { if (over) return; stop(); askStep = `허용 요청 오류 ${e?.name ?? ""}, ${tapped}`; noAnswer = isSamsung(); no(e); };
+    try { Notification.requestPermission(done)?.then(done, fail); } catch (e) { fail(e); }
   });
 }
 // 삼성 인터넷의 크롬 안내: 설치한 아이콘은 처음부터, 일반 탭은 켜 보다 안 됐을 때만
-let noAnswer = false;
+let noAnswer = false, askStep = "누르기 전";
+// 원인을 가를 글자. 개인정보와 알림 주소는 넣지 않는다
+const askInfo = () => `확인용: 권한 ${window.Notification?.permission ?? "없음"} · ${isInstalled() ? "설치 아이콘" : "일반 탭"} · 삼성 인터넷 ${/SamsungBrowser\/([\d.]+)/.exec(navigator.userAgent)?.[1] ?? "?"} · ${askStep}`;
 function drawChrome() {
   const box = $("#chrome-box"), perm = window.Notification?.permission;
   if (!box) return;
-  box.innerHTML = isSamsung() && (noAnswer || perm === "denied" || (isInstalled() && perm !== "granted")) ? `<p class="notice perm-help">${isInstalled() ? "홈 화면 아이콘에서는 알림이 안 켜질 수 있습니다. 크롬으로 열거나 삼성 인터넷 앱에서 아래 주소를 열어 켜 보세요." : "여기서 안 켜지면 크롬으로 열어 다시 켜 보세요."}</p><a class="btn" id="to-chrome" href="intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end">크롬으로 열기</a><p class="muted">주소: ${location.host}${location.pathname}\n안 열리면 크롬 주소창에 직접 입력하세요. 설화봇에 적어 둔 내용은 크롬으로 옮겨지지 않습니다.</p>` : "";
+  box.innerHTML = isSamsung() && (noAnswer || perm === "denied" || (isInstalled() && perm !== "granted")) ? `<p class="notice perm-help">${isInstalled() ? "홈 화면 아이콘에서는 알림이 안 켜질 수 있습니다. 크롬으로 열어 켜 주세요." : "여기서 안 켜지면 크롬으로 열어 다시 켜 보세요."}</p><a class="btn" id="to-chrome" href="intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end">크롬으로 열기</a><p class="muted">주소: ${location.host}${location.pathname}\n안 열리면 크롬 주소창에 직접 입력하세요. 설화봇에 적어 둔 내용은 크롬으로 옮겨지지 않습니다.</p>${noAnswer || perm === "denied" ? `<p class="muted" id="ask-info">${askInfo()}</p>` : ""}` : "";
 }
 const askAgain = () => (Notification.permission === "default" ? "아직 허용되지 않았습니다. 다시 눌러 '허용'을 골라 주세요. 창이 안 뜨면 이렇게 하세요.\n" + permHow() : "");
 // 푸시 알림을 켤 수 없는 까닭. 켤 수 있으면 빈 글
 const pushWhy = () => (isIOS() && !isInstalled() ? "지금 이 화면에서는 켤 수 없습니다. 아이폰·아이패드는 Safari로 열어 공유 버튼(네모에 위쪽 화살표) → '홈 화면에 추가'를 누른 뒤, 새로 생긴 설화봇 아이콘으로 열어 켜세요(iOS 16.4 이상)."
   : !push.ready() ? "푸시 알림은 아직 준비하고 있습니다."
-  : !push.supported() ? "이 브라우저는 푸시 알림을 받지 못합니다. 안드로이드는 크롬이나 삼성 인터넷으로 열어 주세요."
+  : !push.supported() ? "이 브라우저는 푸시 알림을 받지 못합니다. 안드로이드는 크롬으로 열어 주세요."
   : Notification.permission === "denied" ? "알림이 막혀 있습니다. 그래서 허용을 묻는 창이 뜨지 않습니다.\n" + permHow() : "");
 let pushBusy = false, pushTap = 0, pushNow;
 function pushPanel(el, kinds, changed) {
@@ -979,11 +985,11 @@ function pushPanel(el, kinds, changed) {
         $("[role=status]", el).textContent = on ? "켜는 중입니다" : "끄는 중입니다";
         const r = await push.change(kind, on);
         if (r === "ok" && on) startAlarms();
-        noAnswer = r === "fail" && on && isSamsung(); // 허용한 뒤 등록이 멈추는 일도 있다
+        noAnswer = r === "fail" && on && isSamsung(); askStep = push.at; // 허용한 뒤 등록이 멈추는 일도 있다
         msg = { ok: `${PUSH_KINDS[kind][0]} 알림을 ${on ? "켰습니다" : "껐습니다"}`, full: "지금은 새로 켤 수 없습니다. 내일 다시 눌러 주세요", fail: `${on ? "켜지" : "끄지"} 못했습니다. 인터넷을 확인하고 다시 눌러 주세요` }[r];
         if (r !== "ok") help = msg;
       }
-    } catch { if (tap !== pushTap) return; msg = help = "바꾸지 못했습니다. 잠시 뒤 다시 눌러 주세요"; }
+    } catch { if (tap !== pushTap) return; if (pushBusy) { noAnswer = on && isSamsung(); askStep = push.at; } msg = help = "바꾸지 못했습니다. 잠시 뒤 다시 눌러 주세요"; }
     pushBusy = false; toast(msg);
     if (!el.isConnected) return pushNow[0].isConnected && pushPanel(...pushNow); // 그사이 새로 그린 화면에도 켠 것이 보이게
     pushPanel(el, kinds, changed); const st = $("[role=status]", el); if (st && !st.textContent) st.textContent = help; $(`[data-push="${kind}"]`, el)?.focus(); changed?.();

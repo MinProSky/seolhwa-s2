@@ -39,7 +39,9 @@ export const off = () => alone(() => apply([]));
 export const forget = () => write({ kinds: [] });
 
 // 켠 종류를 kinds로 맞춘다. 답: ok, full(자리 없음), fail
+export let at = ""; // 어디까지 갔는지(안 켜질 때 화면에 보이는 확인용 글자)
 async function apply(kinds) {
+  at = "앱 준비 확인";
   const reg = await navigator.serviceWorker.getRegistration();
   let sub = reg && await limit(reg.pushManager.getSubscription());
   if (!kinds.length) {
@@ -50,9 +52,12 @@ async function apply(kinds) {
   if (sub && saved().key !== PUSH.key) { await drop(sub); if (await limit(reg.pushManager.getSubscription())) return "fail"; sub = null; } // 공개 키가 바뀌면 옛 주소로는 보낼 수 없다
   const fresh = !sub;
   try {
+    at = "기기 등록";
     sub ??= await limit(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(PUSH.key) }));
+    at = "명단 적기";
     await post("set", sub, kinds);
   } catch (e) {
+    at += e.message === "slow" ? " 20초 답 없음" : ` 오류 ${e.name}`;
     // 답만 잃어버렸을 수도 있다. 처음 켠 것은 명단에서도 지우고, 쓰던 것은 다음에 열 때 화면에 보이는 대로 다시 맞춘다
     if (!fresh) write({ ...saved(), broken: true });
     else if (sub && !(await drop(sub))) write({ kinds, key: PUSH.key, endpoint: sub.endpoint, broken: true }); // 되돌리지도 못했으면 켜진 것으로 보여 끌 수 있게
