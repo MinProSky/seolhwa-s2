@@ -1041,11 +1041,12 @@ function renderAlarms(view) {
   const pick = (n, step, unit) => Array.from({ length: n }, (_, i) => `<option value="${i}">${String(i * step).padStart(2, "0")}${unit}</option>`).join(""), today = al.dayOf();
   view.innerHTML = `<div class="duo"><div><section class="card" id="push"></section>
   <section class="card"><h3>내 알람</h3>
-    <p class="muted">5분마다 확인해 푸시로 보내므로 정한 시각보다 조금 늦게 옵니다. 드물게 더 늦거나 오지 않을 수 있습니다.</p>
+    <p class="muted">정한 시각에 푸시로 알려 줍니다.</p>
     <div class="chips" id="presets">${G.reminderPresets.map((p, i) => `<button data-i="${i}" type="button">${p.name}</button>`).join("")}<button data-i="-1" type="button">직접 추가</button></div>
     <label class="f" for="a-label">이름</label><input id="a-label" maxlength="30" placeholder="예: 두레 출석">
     <div class="row"><div><label class="f" for="a-time">시(한국 시간)</label><select id="a-time">${pick(24, 1, "시")}</select></div>
     <div><label class="f" for="a-min">분</label><select id="a-min">${pick(12, 5, "분")}</select></div></div>
+    <p class="muted" id="a-late">5분마다 확인해 보내므로 몇 분 늦게 올 수 있습니다. 조금 여유 있게 맞춰 주세요.</p>
     <label class="f" for="a-rep">반복</label><select id="a-rep">${al.EVERY.map(([n, t]) => `<option value="${n}">${t}</option>`).join("")}</select>
     <div id="a-every" hidden><label class="f" for="a-last">마지막으로 한 날</label><input id="a-last" type="date" min="2026-01-01" max="${today}" value="${today}"></div>
     <p class="muted notice" id="a-note" hidden></p>
@@ -1084,7 +1085,7 @@ function renderAlarms(view) {
     [...$("#a-rep").options].forEach((o) => { o.hidden = o.disabled = id === al.MOAI ? Number(o.value) !== al.DAY : id === al.COTTAGE && Number(o.value) < al.DAY; });
     $("#a-time").value = Math.floor((a.time ?? 252) / 12); $("#a-min").value = (a.time ?? 0) % 12; minutes();
     $("#a-rep").value = a.every ?? al.DAY; $("#a-last").value = a.last ?? al.dayOf();
-    const note = id === al.MOAI ? "모아이는 매일 밤 12시에 초기화됩니다. 조금 늦게 오니 23시 45분까지 고를 수 있습니다." : id === al.COTTAGE ? "적어도 7일 안에 한 번은 수리해야 합니다. 며칠 전에 했다면 '마지막으로 한 날'에서 그날을 고르세요." : "";
+    const note = id === al.MOAI ? "모아이는 매일 밤 12시에 초기화됩니다. 23시 45분까지 고를 수 있습니다." : id === al.COTTAGE ? "적어도 7일 안에 한 번은 수리해야 합니다. 며칠 전에 했다면 '마지막으로 한 날'에서 그날을 고르세요." : "";
     $("#a-note").textContent = note; $("#a-note").hidden = !note;
     $("#a-add").textContent = push.alarms().some((x) => x.id === id) ? "알람 바꾸기" : "알람 켜기"; every();
   };
