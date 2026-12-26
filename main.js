@@ -906,8 +906,8 @@ let pushBusy = false;
 function pushPanel(el, kinds, changed) {
   const why = pushWhy(), on = push.shown();
   el.innerHTML = `<h3>푸시 알림</h3><p class="muted">설화봇을 닫아 두어도 알려 줍니다. 가끔 늦거나 오지 않을 수 있으니 중요한 마감은 달력에도 넣으세요.</p>${push.prep() ? `<p class="notice" id="push-prep"><b>아직 준비 중이라 지금은 켜도 알림이 오지 않습니다. 시작하면 업데이트 내역에 적겠습니다.</b></p>` : ""}`
-    + (why ? `<p class="notice ask">${why}</p>` : kinds.map((k) => `<label class="check"><input type="checkbox" data-push="${k}"${on.includes(k) ? " checked" : ""}> <span>${PUSH_KINDS[k][0]} <span class="muted">${PUSH_KINDS[k][1]}</span></span></label>`).join("")
-      + `<p class="muted ask" role="status">${on.length && push.saved().broken ? "알림 연결을 확인하지 못했습니다. 인터넷을 확인하고 설화봇을 다시 여세요." : ""}</p><p class="muted">켜면 알림을 보내는 데 필요한 이 기기의 주소와 키, 고른 종류만 명단에 적습니다. 모두 끄면 명단에서 지웁니다.</p>${push.prep() && on.length ? `<p class="muted">시험용 기기 번호 <b id="push-code"></b></p>` : ""}`);
+    + (why ? `<p class="notice perm-help">${why}</p>` : kinds.map((k) => `<label class="check"><input type="checkbox" data-push="${k}"${on.includes(k) ? " checked" : ""}> <span>${PUSH_KINDS[k][0]} <span class="muted">${PUSH_KINDS[k][1]}</span></span></label>`).join("")
+      + `<p class="muted perm-help" role="status">${on.length && push.saved().broken ? "알림 연결을 확인하지 못했습니다. 인터넷을 확인하고 설화봇을 다시 여세요." : ""}</p><p class="muted">켜면 알림을 보내는 데 필요한 이 기기의 주소와 키, 고른 종류만 명단에 적습니다. 모두 끄면 명단에서 지웁니다.</p>${push.prep() && on.length ? `<p class="muted">시험용 기기 번호 <b id="push-code"></b></p>` : ""}`);
   const num = $("#push-code", el);
   if (num) push.code().then((c) => { num.textContent = c; });
   el.onchange = async (e) => {
@@ -962,7 +962,7 @@ function renderAlarms(view) {
   view.innerHTML = `<div class="duo"><div><section class="card" id="push"></section>
   <section class="card"><h3>내가 정한 알림은 설화봇이 열려 있을 때만 울립니다</h3>
     <p class="muted">화면이 꺼지면 울리지 않고, 다른 앱을 쓰는 동안에는 늦거나 멈출 수 있습니다. 중요한 일은 목록에서 달력에 넣으세요.</p>
-    ${isIOS() && !isInstalled() ? "" : perm === "default" ? `<button class="btn" id="perm" type="button">브라우저 알림 켜기</button><p class="muted ask" id="perm-msg" role="status"></p>` : `<p>${permText}</p>`}</section>
+    ${isIOS() && !isInstalled() ? "" : perm === "default" ? `<button class="btn" id="perm" type="button">브라우저 알림 켜기</button><p class="muted perm-help" id="perm-msg" role="status"></p>` : `<p>${permText}</p>`}</section>
   <section class="card"><h3>새 알림</h3>
     <label class="f" for="a-label">이름</label><input id="a-label" placeholder="예: 품앗이 다시 채워짐">
     <div class="row"><div><label class="f" for="a-time">시각</label><input id="a-time" type="time" value="00:00"></div>
