@@ -887,37 +887,49 @@ async function toCalendar(name, text) {
 }
 
 const PUSH_KINDS = { event: ["이벤트 마감", "마감 전날 저녁 7시쯤"], notice: ["새 공지", "하루 한 번까지"], update: ["앱 업데이트", "하루 한 번까지"] };
+// 묻는 창이 뜨지 않을 때 풀 곳
+const permHow = () => (isIOS() ? "아이폰 설정 → 알림 → 설화봇에서 '알림 허용'을 켜고"
+  : /Android/.test(navigator.userAgent) ? "휴대폰 설정 → 앱(애플리케이션)에서 지금 쓰는 브라우저의 알림을 켜고, 홈 화면에 설치했으면 설화봇의 알림도 켜세요. 그다음 브라우저의 사이트 설정 → 알림에서 이 사이트를 허용하고"
+  : "주소창 왼쪽 단추의 사이트 설정에서 알림을 허용하고") + " 설화봇을 다시 여세요.";
+// 휴대폰이 창을 띄우지 않고 답도 주지 않을 수 있어, 묻는 동안 할 일을 먼저 보여 준다
+function askNotify(out) {
+  if (Notification.permission === "default") out.textContent = "알림을 묻는 창이 뜨면 '허용'을 눌러 주세요. 창이 안 뜨면 이렇게 하세요.\n" + permHow();
+  return Notification.requestPermission();
+}
+const askAgain = () => (Notification.permission === "default" ? "아직 허용되지 않았습니다. 다시 눌러 '허용'을 골라 주세요. 창이 안 뜨면 이렇게 하세요.\n" + permHow() : "");
 // 푸시 알림을 켤 수 없는 까닭. 켤 수 있으면 빈 글
-const pushWhy = () => (isIOS() && !isInstalled() ? "아이폰·아이패드: Safari 공유 버튼 → '홈 화면에 추가' 뒤, 홈 화면의 설화봇에서 알림을 켤 수 있습니다(iOS 16.4 이상)."
+const pushWhy = () => (isIOS() && !isInstalled() ? "지금 이 화면에서는 켤 수 없습니다. 아이폰·아이패드는 Safari로 열어 공유 버튼(네모에 위쪽 화살표) → '홈 화면에 추가'를 누른 뒤, 새로 생긴 설화봇 아이콘으로 열어 켜세요(iOS 16.4 이상)."
   : !push.ready() ? "푸시 알림은 아직 준비하고 있습니다."
   : !push.supported() ? "이 브라우저는 푸시 알림을 받지 못합니다. 안드로이드는 크롬이나 삼성 인터넷으로 열어 주세요."
-  : Notification.permission === "denied" ? "알림이 막혀 있습니다. 브라우저 설정에서 이 사이트의 알림을 허용한 뒤 설화봇을 다시 여세요." : "");
+  : Notification.permission === "denied" ? "알림이 막혀 있습니다. 그래서 허용을 묻는 창이 뜨지 않습니다.\n" + permHow() : "");
 let pushBusy = false;
 function pushPanel(el, kinds, changed) {
   const why = pushWhy(), on = push.shown();
   el.innerHTML = `<h3>푸시 알림</h3><p class="muted">설화봇을 닫아 두어도 알려 줍니다. 가끔 늦거나 오지 않을 수 있으니 중요한 마감은 달력에도 넣으세요.</p>${push.prep() ? `<p class="notice" id="push-prep"><b>아직 준비 중이라 지금은 켜도 알림이 오지 않습니다. 시작하면 업데이트 내역에 적겠습니다.</b></p>` : ""}`
-    + (why ? `<p class="notice">${why}</p>` : kinds.map((k) => `<label class="check"><input type="checkbox" data-push="${k}"${on.includes(k) ? " checked" : ""}> <span>${PUSH_KINDS[k][0]} <span class="muted">${PUSH_KINDS[k][1]}</span></span></label>`).join("")
-      + `<p class="muted" role="status">${on.length && push.saved().broken ? "알림 연결을 확인하지 못했습니다. 인터넷을 확인하고 설화봇을 다시 여세요." : ""}</p><p class="muted">켜면 알림을 보내는 데 필요한 이 기기의 주소와 키, 고른 종류만 명단에 적습니다. 모두 끄면 명단에서 지웁니다.</p>${push.prep() && on.length ? `<p class="muted">시험용 기기 번호 <b id="push-code"></b></p>` : ""}`);
+    + (why ? `<p class="notice ask">${why}</p>` : kinds.map((k) => `<label class="check"><input type="checkbox" data-push="${k}"${on.includes(k) ? " checked" : ""}> <span>${PUSH_KINDS[k][0]} <span class="muted">${PUSH_KINDS[k][1]}</span></span></label>`).join("")
+      + `<p class="muted ask" role="status">${on.length && push.saved().broken ? "알림 연결을 확인하지 못했습니다. 인터넷을 확인하고 설화봇을 다시 여세요." : ""}</p><p class="muted">켜면 알림을 보내는 데 필요한 이 기기의 주소와 키, 고른 종류만 명단에 적습니다. 모두 끄면 명단에서 지웁니다.</p>${push.prep() && on.length ? `<p class="muted">시험용 기기 번호 <b id="push-code"></b></p>` : ""}`);
   const num = $("#push-code", el);
   if (num) push.code().then((c) => { num.textContent = c; });
   el.onchange = async (e) => {
     const kind = e.target.dataset.push, on = e.target.checked;
     if (pushBusy) return void (e.target.checked = !on);
-    pushBusy = true; let msg;
+    let msg, help = "";
     try {
-      // 아이폰은 누른 바로 그때만 허락을 물을 수 있어 다른 일보다 먼저 묻는다
-      if (on && Notification.permission !== "granted") push.forget();
-      if (on && await Notification.requestPermission() !== "granted") msg = "알림을 허용해야 켤 수 있습니다";
+      // 아이폰은 누른 바로 그때만 허락을 물을 수 있어 다른 일보다 먼저 묻는다. 답이 없어도 다시 누를 수 있게 아직 잠그지 않는다
+      if (on && Notification.permission !== "granted") { push.forget(); e.target.checked = false; }
+      if (on && await askNotify($("[role=status]", el)) !== "granted") { msg = "알림을 허용해야 켤 수 있습니다"; help = askAgain(); }
       else {
+        pushBusy = true;
         $("[role=status]", el).textContent = on ? "켜는 중입니다" : "끄는 중입니다";
         const r = await push.change(kind, on);
         if (r === "ok" && on) startAlarms();
         msg = { ok: `${PUSH_KINDS[kind][0]} 알림을 ${on ? "켰습니다" : "껐습니다"}`, full: "지금은 새로 켤 수 없습니다. 내일 다시 눌러 주세요", fail: `${on ? "켜지" : "끄지"} 못했습니다. 인터넷을 확인하고 다시 눌러 주세요` }[r];
+        if (r !== "ok") help = msg;
       }
-    } catch { msg = "바꾸지 못했습니다. 잠시 뒤 다시 눌러 주세요"; }
+    } catch { msg = help = "바꾸지 못했습니다. 잠시 뒤 다시 눌러 주세요"; }
     pushBusy = false; toast(msg);
     if (!el.isConnected) return;
-    pushPanel(el, kinds, changed); $(`[data-push="${kind}"]`, el)?.focus(); changed?.();
+    pushPanel(el, kinds, changed); const st = $("[role=status]", el); if (st && !st.textContent) st.textContent = help; $(`[data-push="${kind}"]`, el)?.focus(); changed?.();
   };
 }
 
@@ -946,11 +958,11 @@ async function remindEvents(system) {
 function renderAlarms(view) {
   const perm = "Notification" in window ? Notification.permission : "unsupported";
   const ready = !("serviceWorker" in navigator) || !!navigator.serviceWorker.controller;
-  const permText = { granted: ready ? "브라우저 알림이 켜져 있습니다." : "알림은 허용됐지만 앱 준비가 덜 됐습니다. 앱을 한 번 닫았다 다시 열면 휴대폰 알림이 뜹니다.", denied: "브라우저 알림이 막혀 있습니다. 브라우저 설정에서 이 사이트의 알림을 허용하세요. 그동안은 화면 안 알림만 뜹니다.", default: "", unsupported: "이 브라우저는 알림을 지원하지 않아 화면 안 알림만 뜹니다." }[perm];
+  const permText = { granted: ready ? "브라우저 알림이 켜져 있습니다." : "알림은 허용됐지만 앱 준비가 덜 됐습니다. 앱을 한 번 닫았다 다시 열면 휴대폰 알림이 뜹니다.", denied: "브라우저 알림이 막혀 있습니다. 그동안은 화면 안 알림만 뜹니다.", default: "", unsupported: "이 브라우저는 알림을 지원하지 않아 화면 안 알림만 뜹니다." }[perm];
   view.innerHTML = `<div class="duo"><div><section class="card" id="push"></section>
   <section class="card"><h3>내가 정한 알림은 설화봇이 열려 있을 때만 울립니다</h3>
     <p class="muted">화면이 꺼지면 울리지 않고, 다른 앱을 쓰는 동안에는 늦거나 멈출 수 있습니다. 중요한 일은 목록에서 달력에 넣으세요.</p>
-    ${isIOS() && !isInstalled() ? "" : perm === "default" ? `<button class="btn" id="perm" type="button">브라우저 알림 켜기</button>` : `<p>${permText}</p>`}</section>
+    ${isIOS() && !isInstalled() ? "" : perm === "default" ? `<button class="btn" id="perm" type="button">브라우저 알림 켜기</button><p class="muted ask" id="perm-msg" role="status"></p>` : `<p>${permText}</p>`}</section>
   <section class="card"><h3>새 알림</h3>
     <label class="f" for="a-label">이름</label><input id="a-label" placeholder="예: 품앗이 다시 채워짐">
     <div class="row"><div><label class="f" for="a-time">시각</label><input id="a-time" type="time" value="00:00"></div>
@@ -975,7 +987,7 @@ function renderAlarms(view) {
     if (timers.some((t) => new Date(t.dataset.at) <= Date.now())) return draw(); // 울린 알림은 '끝남'이나 다음 시각으로
     timers.forEach((t) => (t.textContent = left(new Date(t.dataset.at)))); // 평소에는 남은 시간만 갱신(버튼은 그대로)
   }, 30000);
-  $("#perm") && ($("#perm").onclick = async () => { try { await Notification.requestPermission(); } catch { toast("알림 권한을 요청하지 못했습니다"); } renderAlarms(view); });
+  $("#perm") && ($("#perm").onclick = async () => { try { await askNotify($("#perm-msg")); } catch { toast("알림 권한을 요청하지 못했습니다"); } if (!$("#perm")) return; renderAlarms(view); if ($("#perm-msg")) $("#perm-msg").textContent = askAgain(); });
   $("#a-add").onclick = () => {
     const label = $("#a-label").value.trim(), time = $("#a-time").value, repeat = $("#a-rep").value;
     if (!label || !time) return toast("이름과 시각을 넣어 주세요");
@@ -997,7 +1009,7 @@ function renderAlarms(view) {
   };
   onReset("alarms", () => renderAlarms(view), "알림", "등록한 알림과 타이머를 모두 지울까요?");
   draw();
-  pushPanel($("#push"), push.KINDS, () => { draw(); if (Notification.permission !== "default") $("#perm")?.remove(); });
+  pushPanel($("#push"), push.KINDS, () => { draw(); if (Notification.permission !== "default") { $("#perm")?.remove(); $("#perm-msg")?.remove(); } });
 }
 
 // ---------- 출처 ----------
