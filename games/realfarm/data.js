@@ -175,6 +175,15 @@ export const guide = [
   { group: "공장과 제작", title: "한 번에 모두 거두기", verified: "official", source: "S42",
     tips: ["일괄 제조를 켠 시설은 다 만든 같은 물건을 한 번 눌러 모두 거둘 수 있습니다.",
       "가방에 모두 들어갈 자리가 있어야 합니다. 모자라면 거둘 수 없으니 먼저 비우세요."] },
+  { group: "동물과 장비", title: "개와 오리 돌보기", verified: "wiki", source: "S31", to: ["calc?bodda", "보따 증식 계산하기"],
+    facts: [["퀘스트 보상으로 받는 개와 오리", "한 마리씩"], ["한 농장에 둘 수 있는 동물", "10마리"], ["그 가운데 오리", "8마리까지"]],
+    tips: ["개와 오리는 퀘스트 보상으로 한 마리씩 받습니다. 한 농장에 모두 10마리, 오리는 8마리까지 둘 수 있습니다.",
+      "개 머리 위에 하트가 뜨면 누르세요. 땅을 파서 재료를 물어 옵니다."] },
+  { group: "동물과 장비", title: "장신구와 강화", verified: "wiki", source: "S40·S48", to: ["calc?enhance", "강화 비용 계산하기"],
+    facts: [["장신구 등급 차례", "은, 금, 다이아"], ["하루레알 장신구가 더 주는 레알", "은 1, 금 2, 다이아 3"]],
+    tips: ["장신구는 목걸이와 반지입니다. 은, 금, 다이아 차례로 좋고, 주로 쥬얼리박에서 나옵니다.",
+      "하루레알 장신구는 일일 퀘스트를 끝낼 때 레알을 더 줍니다. 은은 1개, 금은 2개, 다이아는 3개입니다.",
+      "강화하기 전에 드는 돈과 성공할 확률을 먼저 계산해 보세요."] },
   { group: "친환경과 종자", title: "친환경 농장 주의할 점", verified: "wiki", source: "S31·S34",
     facts: [["친환경 농장에 드는 체력", "일반 농장의 두 배 이상"]],
     tips: ["일반 농장의 거름은 쓸 수 없습니다. EM 거름으로 바꾸어 써야 합니다.",
@@ -274,12 +283,13 @@ export const sources = {
   S45: { name: "나무위키 레알팜/돈벌이(옮김 사이트 namu.moe)", author: "위키 기여자", date: "2026-10-14", checked: C4, url: "https://www.namu.moe/w/%EB%A0%88%EC%95%8C%ED%8C%9C/%EB%8F%88%EB%B2%8C%EC%9D%B4", license: "CC BY-NC-SA 2.0 KR", changed: "알바, 갈아엎기, 제작의 조건만 우리 말로 요약하고 시세는 옮기지 않음", kind: "wiki" },
   S46: { name: "나무위키 레알팜/두레 시스템(옮김 사이트 namu.moe)", author: "위키 기여자", date: "2026-07-15", checked: C4, url: "https://www.namu.moe/w/%EB%A0%88%EC%95%8C%ED%8C%9C/%EB%91%90%EB%A0%88%20%EC%8B%9C%EC%8A%A4%ED%85%9C", license: "CC BY-NC-SA 2.0 KR", changed: "협동 퀘스트, 직판장, 채종포의 조건만 우리 말로 요약", kind: "wiki" },
   S47: { name: "블로그 「레알팜 초보자를 위한 글」", author: "블로그 글", date: "2019-11-19", checked: C4, url: "https://blessingyear.tistory.com/entry/%EB%A0%88%EC%95%8C%ED%8C%9C-%EC%B4%88%EB%B3%B4%EC%9E%90%EB%A5%BC-%EC%9C%84%ED%95%9C-%EA%B8%80-%EB%84%A4%EC%9D%B4%EB%B2%84%EC%B9%B4%ED%8E%98-%EB%A0%88%EC%95%8C%ED%8C%9C-%EA%B3%B5%EB%9E%B5", license: "표기 없음", changed: "첫 작물, 재료 아끼기, 모종만 우리 말로 요약", kind: "community" },
+  S48: { name: "나무위키 레알팜/장비(옮김 사이트 namu.moe)", author: "위키 기여자", date: "2026-08-26", checked: C4, url: "https://www.namu.moe/w/%EB%A0%88%EC%95%8C%ED%8C%9C/%EC%9E%A5%EB%B9%84", license: "CC BY-NC-SA 2.0 KR", changed: "장신구 등급과 효과만 옮김", kind: "wiki" },
 };
 
 // 데이터 라이선스(앱 정보 화면에 보임)
 export const dataLicense = {
   name: "CC BY-NC-SA 2.0 KR", url: "https://creativecommons.org/licenses/by-nc-sa/2.0/kr/",
-  note: "출처 기호 S3·S4·S6·S11·S22·S31·S32·S33·S45·S46이 붙은 값이 해당됩니다.",
+  note: "출처 기호 S3·S4·S6·S11·S22·S31·S32·S33·S45·S46·S48이 붙은 값이 해당됩니다.",
 };
 
 // 제조 규칙(위키, 미확인)
@@ -314,4 +324,4 @@ export const reminderPresets = [
 ];
 
 // 엑셀 계산기의 상수(입자가속기 단계표, 고옷 기대 개수, 보따 공식)는 core/realfarm.js에 있고 출처는 calcSources를 따른다.
-export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8·S15·S17·S26·S27", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15·S26·S27", guide: "S1·S2·S3·S4·S8·S19·S20·S23·S24·S26·S27·S28·S29·S30·S31·S32·S33·S34·S35·S36·S37·S38·S39·S40·S41·S42·S43·S44·S45·S46·S47", alarms: "S4·S28·S29·S30", events: "S19·S21", manual: "S4·S22·S25·S26", enhance: "S17", costume: "S8·S18", recipes: "S15·S17·S7" };
+export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8·S15·S17·S26·S27", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15·S26·S27", guide: "S1·S2·S3·S4·S8·S19·S20·S23·S24·S26·S27·S28·S29·S30·S31·S32·S33·S34·S35·S36·S37·S38·S39·S40·S41·S42·S43·S44·S45·S46·S47·S48", alarms: "S4·S28·S29·S30", events: "S19·S21", manual: "S4·S22·S25·S26", enhance: "S17", costume: "S8·S18", recipes: "S15·S17·S7" };
