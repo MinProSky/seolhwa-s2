@@ -87,8 +87,15 @@ h4,legend { font-size:1rem; color:var(--blue); font-weight:700 }
 .ask { display:inline-flex; align-items:center; justify-content:center; margin:-10px 0; vertical-align:middle }
 .ask .badge { margin:0; text-decoration:underline; text-underline-offset:3px; white-space:nowrap }
 h3 > .ask { margin-left:7px }
-.guide-group { margin:22px 4px 10px; font-size:1.16rem; scroll-margin-top:72px; outline:none }
-#first { width:100%; margin-bottom:12px }
+.guide-group { margin:22px 4px 10px; font-size:1.16rem; scroll-margin-top:0; outline:none }
+.topics { position:relative; margin-bottom:12px }
+.topics .chips { flex-wrap:nowrap; overflow-x:auto; margin:0; padding:4px; scroll-padding-inline:52px; scrollbar-width:none; --l:0px; --r:0px; --fade:linear-gradient(to right, transparent calc(var(--l) * .45), #000 var(--l), #000 calc(100% - var(--r)), transparent calc(100% - var(--r) * .45)); -webkit-mask-image:var(--fade); mask-image:var(--fade) }
+.topics .chips::-webkit-scrollbar { display:none }
+.topics.l .chips { --l:52px } .topics.r .chips { --r:52px }
+.topics.l::before,.topics.r::after { content:"‹"; content:"‹" / ""; position:absolute; top:0; bottom:3px; left:4px; z-index:1; display:grid; align-items:center; color:var(--blue); font-size:1.7rem; font-weight:700; pointer-events:none }
+.topics.r::after { content:"›"; content:"›" / ""; left:auto; right:4px }
+.topics button { flex:none; padding-inline:12px }
+.topics button:first-child { color:var(--blue); background:#e3f0fd; border-color:var(--blue) }
 .guide-group:first-child { margin-top:0 }
 .tips { margin:0; padding-left:1.2em }
 .tips li + li { margin-top:8px }

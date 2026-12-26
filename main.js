@@ -168,9 +168,18 @@ function guidePage(view) {
   const text = (g) => (g.tips ? `<ul class="tips">${g.tips.map((t) => `<li>${t}</li>`).join("")}</ul>` : `<p>${g.body}</p>`) + (g.to ? `<a class="pane-link" href="#${g.to[0]}">${g.to[1]}</a>` : "");
   const row = (g) => (g.facts ? `<div class="ask-step">${fold(g.title, text(g))}${ask(g.verified, `guide:${g.title}`, g.title)}</div>` : fold(g.title, text(g), badge(g.verified)));
   const groups = [...new Set(G.guide.map((g) => g.group))];
-  view.innerHTML = `<button class="btn" type="button" id="first">처음이세요? '처음 시작' 보기</button><div class="duo"><section class="card" id="todo"></section><div>${groups.map((n) => `<h2 class="guide-group" tabindex="-1">${n}</h2>${G.guide.filter((g) => g.group === n).map(row).join("")}`).join("")}</div></div>`;
+  view.innerHTML = `<nav class="topics" aria-label="공략 주제 바로 가기"><div class="chips">${groups.map((n) => `<button type="button">${n}</button>`).join("")}</div></nav><div class="duo"><section class="card" id="todo"></section><div>${groups.map((n) => `<h2 class="guide-group" tabindex="-1">${n}</h2>${G.guide.filter((g) => g.group === n).map(row).join("")}`).join("")}</div></div>`;
   todoCard($("#todo"));
-  $("#first").onclick = () => { const h = $(".guide-group"); h.scrollIntoView({ block: "start" }); h.focus({ preventScroll: true }); };
+  const bar = $(".topics"), row1 = bar.firstChild, edge = () => { // 옆에 더 있는 쪽만 화살표와 흐림으로 밀 수 있음을 보인다
+    bar.classList.toggle("l", row1.scrollLeft > 4); bar.classList.toggle("r", row1.scrollLeft + row1.clientWidth < row1.scrollWidth - 4);
+  };
+  row1.onclick = (e) => {
+    const i = [...row1.children].indexOf(e.target), h = document.querySelectorAll(".guide-group")[i];
+    if (h) { h.scrollIntoView({ block: "start" }); h.focus({ preventScroll: true }); }
+  };
+  // 글자판으로 옮긴 버튼이 흐린 곳에 걸리지 않게. 손으로 누를 때는 버튼이 움직이면 안 된다
+  row1.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) e.target.scrollIntoView({ block: "nearest", inline: "nearest" }); });
+  row1.onscroll = edge; new ResizeObserver(edge).observe(row1);
 }
 
 // 하루 할 일: 표시한 시각을 저장하고, 비울 때가 됐는지는 볼 때마다 따진다(며칠 만에 열어도 맞게)
