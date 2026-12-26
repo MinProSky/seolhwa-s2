@@ -87,7 +87,8 @@ h4,legend { font-size:1rem; color:var(--blue); font-weight:700 }
 .ask { display:inline-flex; align-items:center; justify-content:center; margin:-10px 0; vertical-align:middle }
 .ask .badge { margin:0; text-decoration:underline; text-underline-offset:3px; white-space:nowrap }
 h3 > .ask { margin-left:7px }
-.guide-group { margin:22px 4px 10px; font-size:1.16rem }
+.guide-group { margin:22px 4px 10px; font-size:1.16rem; scroll-margin-top:72px; outline:none }
+#first { width:100%; margin-bottom:12px }
 .guide-group:first-child { margin-top:0 }
 .tips { margin:0; padding-left:1.2em }
 .tips li + li { margin-top:8px }

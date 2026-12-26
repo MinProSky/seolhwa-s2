@@ -162,11 +162,12 @@ function renderGuide(view, focus) {
   ({ guide: guidePage, crops: cropsPage, events: eventsPage, prices: pricesPage })[tab]($("#page"));
 }
 function guidePage(view) {
-  const text = (g) => (g.tips ? `<ul class="tips">${g.tips.map((t) => `<li>${t}</li>`).join("")}</ul>` : `<p>${g.body}</p>`);
+  const text = (g) => (g.tips ? `<ul class="tips">${g.tips.map((t) => `<li>${t}</li>`).join("")}</ul>` : `<p>${g.body}</p>`) + (g.to ? `<a class="pane-link" href="#${g.to[0]}">${g.to[1]}</a>` : "");
   const row = (g) => (g.facts ? `<div class="ask-step">${fold(g.title, text(g))}${ask(g.verified, `guide:${g.title}`, g.title)}</div>` : fold(g.title, text(g), badge(g.verified)));
   const groups = [...new Set(G.guide.map((g) => g.group))];
-  view.innerHTML = `<div class="duo"><section class="card" id="todo"></section><div>${groups.map((n) => `<h2 class="guide-group">${n}</h2>${G.guide.filter((g) => g.group === n).map(row).join("")}`).join("")}</div></div>`;
+  view.innerHTML = `<button class="btn" type="button" id="first">처음이세요? '처음 시작' 보기</button><div class="duo"><section class="card" id="todo"></section><div>${groups.map((n) => `<h2 class="guide-group" tabindex="-1">${n}</h2>${G.guide.filter((g) => g.group === n).map(row).join("")}`).join("")}</div></div>`;
   todoCard($("#todo"));
+  $("#first").onclick = () => { const h = $(".guide-group"); h.scrollIntoView({ block: "start" }); h.focus({ preventScroll: true }); };
 }
 
 // 하루 할 일: 표시한 시각을 저장하고, 비울 때가 됐는지는 볼 때마다 따진다(며칠 만에 열어도 맞게)
