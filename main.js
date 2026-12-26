@@ -1018,7 +1018,7 @@ async function pushDo(run, on, out, what) {
       r = await run();
       if (r === "ok" && on) startAlarms();
       noAnswer = r === "fail" && on && isSamsung(); askStep = push.at; // 허용한 뒤 등록이 멈추는 일도 있다
-      msg = { ok: `${what} ${on ? "켰습니다" : "껐습니다"}`, hour: `${MANY} 1시간쯤 뒤에 다시 눌러 주세요. ${REST}`, full: `${MANY} 1시간쯤 뒤에 다시 눌러 주세요. ${REST}`, day: `오늘 새로 켤 수 있는 인원이 찼습니다. 내일 다시 눌러 주세요. ${REST}`,
+      msg = { ok: `${what} ${on ? "켰습니다" : "껐습니다"}`, hour: `${MANY} 1시간쯤 뒤에 다시 눌러 주세요. ${REST}`, full: `${MANY} 1시간쯤 뒤에 다시 눌러 주세요. 그래도 안 되면 내일 다시 눌러 주세요. ${REST}`, day: `오늘 새로 켤 수 있는 인원이 찼습니다. 내일 다시 눌러 주세요. ${REST}`,
         all: `알림을 받을 수 있는 자리가 모두 찼습니다. ${REST}`, busy: "지금 누르는 사람이 많습니다. 1분쯤 뒤에 다시 눌러 주세요", fail: `${on ? "켜지" : "끄지"} 못했습니다. 인터넷을 확인하고 다시 눌러 주세요` }[r];
       if (r !== "ok") help = msg;
     }
