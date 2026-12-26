@@ -982,9 +982,9 @@ let pushBusy = false, pushTap = 0, pushNow;
 function pushPanel(el, kinds, changed) {
   const why = pushWhy(), on = push.shown();
   pushNow = [el, kinds, changed];
-  el.innerHTML = `<h3>푸시 알림</h3><p class="muted">설화봇을 닫아 두어도 알려 줍니다. 가끔 늦거나 오지 않을 수 있으니 중요한 마감은 달력에도 넣으세요.</p>${push.prep() ? `<p class="notice" id="push-prep"><b>아직 준비 중이라 지금은 켜도 알림이 오지 않습니다. 시작하면 업데이트 내역에 적겠습니다.</b></p>` : ""}`
+  el.innerHTML = `<h3>푸시 알림</h3><p class="muted">설화봇을 닫아 두어도 새 소식을 알려 줍니다. 가끔 늦거나 오지 않을 수 있으니 중요한 마감은 달력에도 넣으세요.</p>${push.prep() ? `<p class="notice" id="push-prep"><b>아직 준비 중이라 지금은 켜도 알림이 오지 않습니다. 시작하면 업데이트 내역에 적겠습니다.</b></p>` : ""}`
     + (why ? `<p class="notice perm-help">${why}</p><div id="chrome-box"></div>` : `<div id="chrome-box"></div>` + kinds.map((k) => `<label class="check"><input type="checkbox" data-push="${k}"${on.includes(k) ? " checked" : ""}> <span>${PUSH_KINDS[k][0]} <span class="muted">${PUSH_KINDS[k][1]}</span></span></label>`).join("")
-      + `<p class="muted perm-help" role="status">${on.length && push.saved().broken ? "알림 연결을 확인하지 못했습니다. 인터넷을 확인하고 설화봇을 다시 여세요." : ""}</p><p class="muted">켜면 알림을 보내는 데 필요한 이 기기의 주소와 키, 고른 종류를 명단에 적습니다. 내 알람은 번호와 울릴 때만 적고 이름은 적지 않습니다. 모두 끄면 명단에서 지웁니다.</p>${push.prep() && on.length ? `<p class="muted">시험용 기기 번호 <b id="push-code"></b></p>` : ""}`);
+      + `<p class="muted perm-help" role="status">${on.length && push.saved().broken ? "알림 연결을 확인하지 못했습니다. 인터넷을 확인하고 설화봇을 다시 여세요." : ""}</p><details class="muted"><summary>켜면 무엇을 적어 두나요?</summary><p>알림을 보내는 데 필요한 이 기기의 주소와 키, 고른 종류를 명단에 적습니다. 내 알람은 번호와 울릴 때만 적고 이름은 적지 않습니다. 모두 끄면 명단에서 지웁니다.</p></details>${push.prep() && on.length ? `<p class="muted">시험용 기기 번호 <b id="push-code"></b></p>` : ""}`);
   drawChrome();
   const num = $("#push-code", el);
   if (num) push.code().then((c) => { num.textContent = c; });
@@ -1084,7 +1084,7 @@ function renderAlarms(view) {
   const pick = (n, step, unit) => Array.from({ length: n }, (_, i) => `<option value="${i}">${String(i * step).padStart(2, "0")}${unit}</option>`).join(""), today = al.dayOf(), timers = rem.load().length > 0;
   view.innerHTML = `<div class="duo"><div><section class="card" id="push"></section>
   <section class="card"><h3>내 알람</h3>
-    <p class="muted">정한 시각에 푸시로 알려 줍니다.</p>
+    <p class="muted">모아이처럼 때마다 할 일을 내가 정한 시각에 알려 줍니다.</p>
     <div class="chips" id="presets">${G.reminderPresets.map((p, i) => `<button data-i="${i}" type="button">${p.name}</button>`).join("")}<button data-i="-1" type="button">직접 추가</button></div>
     <label class="f" for="a-label">이름</label><input id="a-label" maxlength="30" placeholder="예: 두레 출석">
     <div class="row"><div><label class="f" for="a-time">시(한국 시간)</label><select id="a-time">${pick(24, 1, "시")}</select></div>
@@ -1094,7 +1094,7 @@ function renderAlarms(view) {
     <div id="a-every" hidden><label class="f" for="a-last">마지막으로 한 날(이날부터 셉니다)</label><input id="a-last" type="date" min="2026-01-01" max="${today}" value="${today}"></div>
     <p class="muted notice" id="a-note" hidden></p>
     <button class="btn" id="a-add" type="button">알람 켜기</button><p class="muted perm-help" id="a-msg" role="status"></p></section></div>
-  <div><section class="card"><h3>켜 둔 알람</h3><p class="muted">탐작과 제작에서 켠 알람도 여기에 모입니다.</p><div id="m-list"></div></section>
+  <div><section class="card"><h3>켜 둔 알람</h3><div id="m-list"></div></section>
   <section class="card"${timers ? "" : " hidden"}><h3>전에 켠 타이머</h3>
     <p class="muted">예전 판에서 켠 것입니다. 설화봇이 열려 있을 때만 울립니다. 이제 탐작과 제작에서는 닫아 두어도 오는 알람을 켤 수 있습니다.</p>
     ${isIOS() && !isInstalled() ? "" : perm === "default" ? `<button class="btn" id="perm" type="button">타이머 알림 허용하기</button><p class="muted perm-help" id="perm-msg" role="status"></p>` : `<p>${permText}</p>`}<div id="a-list"></div></section></div></div>` + resetBtn(timers ? "알람과 타이머 모두 지우기" : "알람 모두 지우기");
@@ -1139,7 +1139,7 @@ function renderAlarms(view) {
     const list = push.alarms().map((a) => ({ ...a, on: al.upcoming(a) })).filter((a) => a.on).sort((a, b) => a.on - b.on);
     $("#m-list").innerHTML = list.map((a) => { const name = esc(a.name), did = a.id === al.COTTAGE ? "수리했어요" : "오늘 했어요";
       return `<div class="alarm row-box"><div><b>${name}</b><br><span class="muted">${al.EVERY.find(([n]) => n === a.every)[1]} · 다음 ${al.when(a.on)}</span></div>
-        ${a.every > al.DAY ? `<button class="btn ghost" type="button" data-did="${a.id}" aria-label="${name} ${did}">${did}</button>` : ""}${a.timer ? "" : `<button class="btn ghost" type="button" data-fix="${a.id}" aria-label="${name} 고치기">고치기</button>`}<button class="btn ghost del" type="button" data-off="${a.id}" aria-label="${name} 끄기">끄기</button></div>`; }).join("") || `<p class="muted">켜 둔 알람이 없습니다.</p>`;
+        ${a.every > al.DAY ? `<button class="btn ghost" type="button" data-did="${a.id}" aria-label="${name} ${did}">${did}</button>` : ""}${a.timer ? "" : `<button class="btn ghost" type="button" data-fix="${a.id}" aria-label="${name} 고치기">고치기</button>`}<button class="btn ghost del" type="button" data-off="${a.id}" aria-label="${name} 끄기">끄기</button></div>`; }).join("") || `<p class="muted">켜 둔 알람이 없습니다. 탐작과 제작 결과에서 켠 알람도 여기에 모입니다.</p>`;
   };
   // a가 없으면 끄기. 바꾼 뒤 화면을 새로 그린다
   const put = async (n, a, what) => {
@@ -1212,7 +1212,7 @@ function renderSources(view, focus) {
     about: () => `<section class="card"><h3>설화봇</h3><p>레알팜 이용자를 위한 <b>비공식 팬 도구</b>입니다. 개발사 네오게임즈와 관계가 없고, 게임 그림·로고는 쓰지 않습니다. 광고와 유료 기능은 없습니다.</p>
       <p class="muted notice">넣은 값은 이 기기의 브라우저에만 저장됩니다. 푸시 알림이나 내 알람을 켜면 이 기기의 알림 주소와 키, 켠 종류, 알람의 번호와 울릴 때만 명단에 적고, 모두 끄면 지웁니다.</p></section>
       <section class="card"><h3>다른 기기로 옮기기</h3>
-      <p class="muted notice" id="x-io">시세 기록, 즐겨찾기, 레시피, 계산 입력값, 제작 계획, 하루 할 일, 타이머를 파일 하나에 담습니다. 그 파일을 다른 기기의 설화봇에서 가져오세요. 겹치는 값은 파일 것으로 바뀝니다.</p>
+      <p class="muted notice" id="x-io">시세 기록, 즐겨찾기, 레시피, 계산 입력값, 제작 계획, 하루 할 일, 전에 켠 타이머를 파일 하나에 담습니다. 알람은 옮겨지지 않으니 새 기기에서 다시 켜세요. 그 파일을 다른 기기의 설화봇에서 가져오세요. 겹치는 값은 파일 것으로 바뀝니다.</p>
       <div class="row"><button class="btn" id="x-export" type="button" aria-describedby="x-io">내보내기</button><button class="btn" id="x-import" type="button" aria-describedby="x-io">가져오기</button></div>
       <input id="x-file" type="file" accept=".json,application/json,text/plain,application/octet-stream" hidden aria-label="설화봇 파일">
       <p id="x-msg" role="status"></p></section>
