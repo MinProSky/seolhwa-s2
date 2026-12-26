@@ -999,6 +999,7 @@ function pushPanel(el, kinds, changed) {
   };
 }
 // 새로 켜는 사람이 몰려 막혔을 때의 까닭
+const MOVED = "다른 창에서 알람이 바뀌었습니다. 켜 둔 알람을 확인하고 다시 눌러 주세요";
 const MANY = "지금 알림을 켜는 분이 많아 잠시 막았습니다.", REST = "공략과 계산은 그대로 쓸 수 있습니다.";
 const pushWait = () => toast("앞에 누른 것을 처리하고 있습니다. 잠시 기다려 주세요");
 // 허락을 묻고 명단을 바꾼다. 푸시 종류와 내 알람이 같이 쓴다. 답: { r, help }, 다시 눌러 밀려났으면 null
@@ -1017,7 +1018,7 @@ async function pushDo(run, on, out, what) {
       if (r === "ok" && on) startAlarms();
       noAnswer = r === "fail" && on && isSamsung(); askStep = push.at; // 허용한 뒤 등록이 멈추는 일도 있다
       msg = { ok: `${what} ${on ? "켰습니다" : "껐습니다"}`, hour: `${MANY} 1시간쯤 뒤에 다시 눌러 주세요. ${REST}`, full: `${MANY} 1시간쯤 뒤에 다시 눌러 주세요. 그래도 안 되면 내일 다시 눌러 주세요. ${REST}`, day: `오늘 새로 켤 수 있는 인원이 찼습니다. 내일 다시 눌러 주세요. ${REST}`,
-        all: `알림을 받을 수 있는 자리가 모두 찼습니다. ${REST}`, busy: "지금 누르는 사람이 많습니다. 1분쯤 뒤에 다시 눌러 주세요", fail: `${on ? "켜지" : "끄지"} 못했습니다. 인터넷을 확인하고 다시 눌러 주세요` }[r];
+        all: `알림을 받을 수 있는 자리가 모두 찼습니다. ${REST}`, busy: "지금 누르는 사람이 많습니다. 1분쯤 뒤에 다시 눌러 주세요", moved: MOVED, fail: `${on ? "켜지" : "끄지"} 못했습니다. 인터넷을 확인하고 다시 눌러 주세요` }[r];
       if (r !== "ok") help = msg;
     }
   } catch { if (tap !== pushTap) return null; if (pushBusy) { noAnswer = on && isSamsung(); askStep = push.at; } msg = help = "바꾸지 못했습니다. 잠시 뒤 다시 눌러 주세요"; }
@@ -1045,12 +1046,12 @@ function doneAlarm(box, id, get) {
   more.onclick = (e) => { const x = e.target.matches("button") && plan(); if (x) toCalendar(x.name, alarmIcs({ id: crypto.randomUUID(), repeat: "once", label: `${x.name} 끝` }, new Date(x.end))); };
   btn.onclick = async () => {
     if (pushBusy) return pushWait();
-    const x = plan(), mine = push.alarms(), n = al.free(mine);
+    const x = plan(), mine = push.alarms(), n = al.free(mine), was = push.mark(n);
     if (!x || !n) return draw();
     if (mine.some((a) => a.name === x.name && a.next === x.next)) return toast("이미 켜 둔 알람입니다");
     const next = () => Math.max(x.next, al.after(Date.now())); // 허락을 묻는 사이 지나갔으면 바로 다음 칸
     let at;
-    const got = await pushDo(() => push.setAlarm(n, { id: n, name: x.name, every: 0, next: at = next(), timer: true }), true, out, `'${x.name}' 알람을`);
+    const got = await pushDo(() => push.setAlarm(n, { id: n, name: x.name, every: 0, next: at = next(), timer: true }, was), true, out, `'${x.name}' 알람을`);
     if (got?.r === "ok") {
       out.textContent = `${hm(al.time(at))} 알람을 켰습니다. 설화봇을 닫아 두어도 옵니다.`;
       // 예전 판에서 켠 같은 타이머가 함께 울리지 않게 꺼 둔다(지우지는 않는다)
@@ -1116,13 +1117,13 @@ function renderAlarms(view) {
     timers.forEach((t) => (t.textContent = left(new Date(t.dataset.at)))); // 평소에는 남은 시간만 갱신(버튼은 그대로)
   }, 30000);
   $("#perm") && ($("#perm").onclick = async () => { try { await askNotify($("#perm-msg")); } catch { toast("알림 권한을 요청하지 못했습니다"); } if (!$("#perm")) return; renderAlarms(view); if ($("#perm-msg")) { $("#perm-msg").textContent = askAgain(); toast("아직 허용되지 않았습니다"); } });
-  let id = 0, turn = 0; // 고치는 알람의 번호(0은 새로 더하는 것), 칸을 펼친 횟수
+  let id = 0, turn = 0, was = "null", seen = {}; // 고치는 알람의 번호(0은 새로 더하는 것), 칸을 펼친 횟수, 펼칠 때 저장돼 있던 알람, 목록을 그릴 때 저장돼 있던 알람들
   // 모아이는 늦으면 밤 12시를 넘기므로 23시 45분까지만
   const minutes = () => { const late = id === al.MOAI && $("#a-time").value === "23"; [...$("#a-min").options].forEach((o, i) => { o.hidden = o.disabled = late && i > 9; }); if (late && Number($("#a-min").value) > 9) $("#a-min").value = "9"; };
   const every = () => { $("#a-every").hidden = Number($("#a-rep").value) <= al.DAY; };
   // 칸을 채워 펼친다. 모아이는 매일만, 코티지정원은 7일 안에서만 고른다
   const fill = (a) => {
-    id = a.id ?? 0; turn++;
+    id = a.id ?? 0; turn++; was = push.mark(id);
     document.querySelectorAll("#presets button").forEach((b) => { const p = G.reminderPresets[b.dataset.i]; b.setAttribute("aria-pressed", p ? (p.id ?? p.name) === (id === al.MOAI || id === al.COTTAGE ? id : a.name) : !G.reminderPresets.some((x) => x.id === id && id || x.name === a.name)); });
     $("#a-label").value = a.name ?? ""; $("#a-label").readOnly = id === al.MOAI || id === al.COTTAGE;
     [...$("#a-rep").options].forEach((o) => { o.hidden = o.disabled = id === al.MOAI ? Number(o.value) !== al.DAY : id === al.COTTAGE && Number(o.value) < al.DAY; });
@@ -1139,17 +1140,18 @@ function renderAlarms(view) {
   const mine = () => {
     if (!$("#m-list")) return;
     const list = push.alarms().map((a) => ({ ...a, on: al.upcoming(a) })).filter((a) => a.on).sort((a, b) => a.on - b.on);
-    $("#m-card").hidden = !list.length;
+    $("#m-card").hidden = !list.length; seen = Object.fromEntries(list.map((a) => [a.id, push.mark(a.id)]));
     $("#m-list").innerHTML = list.map((a) => { const name = esc(a.name), did = a.id === al.COTTAGE ? "수리했어요" : "오늘 했어요";
       return `<div class="alarm row-box"><div><b>${name}</b><br><span class="muted">${al.EVERY.find(([n]) => n === a.every)[1]} · 다음 ${al.when(a.on)}</span></div>
         ${a.every > al.DAY ? `<button class="btn ghost" type="button" data-did="${a.id}" aria-label="${name} ${did}">${did}</button>` : ""}${a.timer ? "" : `<button class="btn ghost" type="button" data-fix="${a.id}" aria-label="${name} 고치기">고치기</button>`}<button class="btn ghost del" type="button" data-off="${a.id}" aria-label="${name} 끄기">끄기</button></div>`; }).join("");
   };
   // a가 없으면 끄기. 바꾼 뒤 화면을 새로 그린다
-  const put = async (n, a, what, out) => {
+  const put = async (n, a, what, out, was) => {
     if (pushBusy) return pushWait();
-    const got = await pushDo(() => push.setAlarm(n, a), !!a, out, what);
+    const got = await pushDo(() => push.setAlarm(n, a, was), !!a, out, what);
     if (got?.r === "ok" && location.hash.startsWith("#alarms")) { pushNow[0].isConnected && pushPanel(...pushNow); mine(); }
     if (got && got.r !== "ok") drawChrome();
+    if (got?.r === "moved") { mine(); if (id === n) close(); }
     return got?.r === "ok";
   };
   $("#a-rep").onchange = every; $("#a-time").onchange = minutes;
@@ -1158,9 +1160,9 @@ function renderAlarms(view) {
     const stop = (why, el) => { toast(why); $("#a-msg").textContent = why; el?.focus(); }; // 잠깐 뜨는 글을 놓쳐도 단추 아래에 남게
     if (!name) return stop("이름을 넣어 주세요", $("#a-label"));
     if (rep > al.DAY && !(last && last <= al.dayOf())) return stop(last ? "마지막으로 한 날은 오늘까지만 넣을 수 있습니다" : "마지막으로 한 날을 골라 주세요", $("#a-last"));
-    const n = id || al.free(push.alarms()), was = turn, form = $("#a-form");
+    const n = id || al.free(push.alarms()), mark = id ? was : push.mark(n), tap = turn, form = $("#a-form");
     if (!n) return stop("직접 추가한 것과 탐작·제작 알람을 더해 6개까지 켤 수 있습니다");
-    if (await put(n, { id: n, name, every: rep, next: al.first({ every: rep, time, last }) }, `'${name}' 알람을`, $("#a-msg")) && form.isConnected && was === turn) { close(); const b = $(`[data-off="${n}"]`); b?.focus({ preventScroll: true }); b?.closest(".alarm").scrollIntoView({ block: "center" }); } // 켠 알람과 다음 시각을 바로 보여 준다. 그사이 다른 칸을 열었으면 그대로 둔다
+    if (await put(n, { id: n, name, every: rep, next: al.first({ every: rep, time, last }) }, `'${name}' 알람을`, $("#a-msg"), mark) && form.isConnected && tap === turn) { close(); const b = $(`[data-off="${n}"]`); b?.focus({ preventScroll: true }); b?.closest(".alarm").scrollIntoView({ block: "center" }); } // 켠 알람과 다음 시각을 바로 보여 준다. 그사이 다른 칸을 열었으면 그대로 둔다
   };
   $("#presets").onclick = (e) => {
     const i = e.target.dataset.i; if (i == null) return;
@@ -1170,11 +1172,12 @@ function renderAlarms(view) {
   const fix = (a) => fill({ ...a, time: a.next % al.DAY, last: a.every > al.DAY ? [al.dayOf(al.upcoming(a) - a.every), al.dayOf()].sort()[0] : undefined });
   $("#m-list").onclick = async (e) => {
     const d = e.target.dataset, a = push.alarms().find((x) => x.id === Number(d.did ?? d.fix ?? d.off));
-    if (!a) return d.did || d.fix || d.off ? mine() : undefined; // 다른 창에서 이미 끈 알람
+    if (!d.did && !d.fix && !d.off) return;
+    if (!a || push.mark(a.id) !== seen[a.id]) { mine(); return toast(MOVED); } // 다른 창에서 끄거나 바꾼 알람
     if (d.fix) return fix(a);
-    if (d.off) { if (await put(a.id, null, `'${a.name}' 알람을`, $("#m-msg")) && $("#a-form")) { if (id === a.id) close(); ($("#m-list [data-off]") ?? $("#presets button")).focus(); } return; }
+    if (d.off) { if (await put(a.id, null, `'${a.name}' 알람을`, $("#m-msg"), seen[a.id]) && $("#a-form")) { if (id === a.id) close(); ($("#m-list [data-off]") ?? $("#presets button")).focus(); } return; }
     const next = al.first({ every: a.every, time: a.next % al.DAY, last: al.dayOf() });
-    if (await put(a.id, { ...a, next }, `'${a.name}' 알람을`, $("#m-msg"))) { toast(`다음 알람은 ${al.when(next)}입니다`); $(`[data-did="${a.id}"]`)?.focus(); }
+    if (await put(a.id, { ...a, next }, `'${a.name}' 알람을`, $("#m-msg"), seen[a.id])) { toast(`다음 알람은 ${al.when(next)}입니다`); $(`[data-did="${a.id}"]`)?.focus(); }
   };
   $("#a-list").onclick = (e) => {
     const list = rem.load();

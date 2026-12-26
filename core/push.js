@@ -39,8 +39,10 @@ const limit = (p) => { let t; return Promise.race([p, new Promise((_, no) => { t
 // shortcut: 다른 창이 방금 저장한 값은 조금 늦게 보여서 0.2초 기다렸다 읽는다, 그래도 어긋나면 저장을 IndexedDB로 옮기기
 const alone = (run) => (navigator.locks ? navigator.locks.request(KEY, () => new Promise((ok) => setTimeout(ok, 200)).then(run)) : run());
 export const change = (kind, on) => alone(() => apply(KINDS.filter((k) => (k === kind ? on : shown().includes(k))), alarms()));
-// 내 알람 하나를 넣거나(같은 번호는 바꾸기) 지운다
-export const setAlarm = (id, a) => alone(() => apply(shown(), [...alarms().filter((x) => x.id !== id), ...(a ? [a] : [])], [id]));
+// 지금 저장된 그 번호의 알람. 다른 창이 바꿨는지 견준다(번호는 끄면 다시 쓰인다)
+export const mark = (id) => JSON.stringify(alarms().find((x) => x.id === id) ?? null);
+// 내 알람 하나를 넣거나(같은 번호는 바꾸기) 지운다. was: 화면이 보고 있던 mark. 그사이 달라졌으면 아무것도 바꾸지 않고 moved
+export const setAlarm = (id, a, was) => alone(() => (mark(id) !== was ? "moved" : apply(shown(), [...alarms().filter((x) => x.id !== id), ...(a ? [a] : [])], [id])));
 export const noAlarms = () => alone(() => apply(shown(), [], alarms().map((a) => a.id)));
 export const off = () => alone(() => apply([], []));
 // 허락이 풀린 동안 꺼진 것으로 보였던 종류가, 하나를 켤 때 함께 살아나지 않게 한다
