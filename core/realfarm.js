@@ -111,6 +111,13 @@ export function boddaDays(have, goal, otherPerDay = 0) {
   return 365 * sum;
 }
 
+// 목표 모으기: 남은 돈, 필요한 횟수, 걸리는 날. 돈은 모두 골드. 못 모으면 runs가 null, 하루 횟수가 없으면 days가 null
+export function goalRuns(want, have, net, perDay = null) {
+  const [w, h, n] = [want, have, net].map(Math.round), left = Math.max(0, w - h); // 정수 골드로 맞춰 소수 오차로 한 번 더 세지 않게
+  const runs = left === 0 ? 0 : n > 0 ? Math.ceil(left / n) : null;
+  return { left, runs, days: runs != null && perDay > 0 ? Math.ceil(runs / perDay) : null };
+}
+
 // 고옷 도박: 레알 1개의 가치(억 골드). 튼튼 의상 기대 개수와 고옷 3,300개는 엑셀의 상수(9만 레알 기준, 미확인).
 export const GOOT = { reals: 90000, expect: { sun: 16.3, shirt: 16.3, pants: 16.3, helm: 17.1, shoes: 17, jjol: 17 }, gootUsed: 3300 };
 export function gootValue(prices, gootPrice) {

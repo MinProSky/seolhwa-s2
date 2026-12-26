@@ -407,6 +407,7 @@ const setNum = (id, text, bad = false) => { const el = $(id); el.textContent = t
 const CALCS = [
   ["tamjak", "탐작", "타임리프로 바로 수확할 때 밭 1개의 손익", tamjakPane, true],
   ["make", "공장 1회 손익", "공장 기계를 한 번 돌릴 때 매출·원가·순이익", makePane],
+  ["goal", "목표 모으기", "목표 골드까지 몇 번, 며칠 걸리나", goalPane],
   ["enhance", "강화", "목표 강까지 성공 확률과 기대 순이익", enhancePane],
   ["bodda", "보따 증식", "목표 보따 수까지 걸리는 날", boddaPane],
   ["goot", "고옷 도박", "고옷 도박으로 본 레알 1개의 가치", gootPane],
@@ -452,7 +453,7 @@ function tamjakPane(pane) {
       + field("t-yield", "밭당 수확량", `<input id="t-yield" data-k="tYield" ${numIn(1300)}>`, "개")
       + field("t-price", "특 시세", `<input id="t-price" ${numIn("", 'placeholder="값 넣기"')}>`, "골드")
       + `<p class="muted notice">만 골드 칸에 1억 골드는 10000으로 넣습니다.</p><div id="t-log"></div>`
-      + `<a class="pane-link" id="t-tomake" href="#calc?make">타임리프를 직접 만들 때 원가 보기</a>`, true)
+      + `<a class="pane-link" id="t-tomake" href="#calc?make">타임리프를 직접 만들 때 원가 보기</a> ${goalLink("t")}`, true)
     + step(3, "더 보기", field("t-force", "타임 수 직접", `<input id="t-force" data-k="tForce" type="number" min="1" step="1" inputmode="numeric" placeholder="자동">`, "개")
       + `<button class="btn ghost" id="t-rank" type="button">기준가로 본 순위 20개</button><div id="t-ranks"></div>`)
     + `<section class="card" aria-live="polite"><div class="stat-grid">
@@ -469,6 +470,7 @@ function tamjakPane(pane) {
   let waitMin = null;
   const drawDone = doneAlarm($("#t-done"), "t-alarm", () => waitMin && { minutes: waitMin, name: `${findCrop($("#t-crop").value)?.name ?? "작물"} 수확` });
   const calc = () => {
+    toGoal("t", null);
     const crop = findCrop($("#t-crop").value), cut = Number($("#t-cut").value), box = $("#t-price");
     if (crop && box.dataset.k !== `tPrice:${crop.name}`) { // 작물마다 시세를 따로 둔다. 처음 값은 기준가
       box.dataset.k = `tPrice:${crop.name}`;
@@ -484,7 +486,7 @@ function tamjakPane(pane) {
     if (stopAt(pane, badNum(pane))) { $("#t-warn").textContent = $("#t-tip").textContent = $("#t-wait").textContent = ""; $("#t-ranks").innerHTML = ""; waitMin = null; drawDone(); return; }
     const r = rf.tamjak({ crop, cut, skill: v("#t-skill") ?? 0, bulkPrice: (v("#t-bulk") ?? 0) * MAN, yieldPerField: v("#t-yield") ?? 0, price: v("#t-price") ?? 0, leaves: v("#t-force"), brackets: G.timeleafBrackets });
     const noPrice = v("#t-price") == null;
-    setNum("#t-net", noPrice ? "—" : gold(r.net), !noPrice && r.net < 0);
+    setNum("#t-net", noPrice ? "—" : gold(r.net), !noPrice && r.net < 0); toGoal("t", noPrice ? null : r.net);
     $("#t-net-sub").textContent = r.leaves == null ? "타임을 몇 개 쓰는지 자료가 없습니다. '더 보기'의 '타임 수 직접'에 넣어 주세요" : noPrice ? "특 시세를 넣으면 순이익이 나옵니다" : `매출 ${gold(r.revenue)} − 타임 비용 ${gold(r.cost)}`;
     $("#t-min").textContent = r.minutes == null ? "시간자료 필요" : `${dur(r.minutes)} (${r.how})`;
     $("#t-leaf").textContent = r.leaves == null ? "직접 지정 필요" : `${r.leaves}개`;
@@ -529,7 +531,7 @@ function makePane(pane) {
       + field("m-min", "제조 시간", `<input id="m-min" ${numIn("", 'placeholder="모르면 비움"')}>`, "분")
       + `<p class="f">기계 대수(1대가 한 번에 만드는 기본 개수별)</p><div class="price-grid three">${[5, 6, 7, 8, 9, 10].map((o) => `<label class="f">${o}개짜리<input type="number" min="0" inputmode="numeric" data-k="mM${o}" value="${o === 5 ? 1 : ""}" placeholder="0"></label>`).join("")}</div>`, true)
     + step(2, "값(396개 한 묶음)", field("m-price", "완성품", `<input id="m-price" type="number" min="0" inputmode="numeric">`, "만 골드")
-      + `<div id="m-mats"></div><p class="muted notice">만 골드 칸에 1억 골드는 10000으로 넣습니다.</p>`, true)
+      + `<div id="m-mats"></div><p class="muted notice">만 골드 칸에 1억 골드는 10000으로 넣습니다.</p>${goalLink("m")}`, true)
     + step(3, "알바·추가 생산", field("m-wage", "1인당 한 번 알바비", `<input id="m-wage" data-k="mWage" ${numIn(0, 'placeholder="0"')}>`, "만 골드")
       + `<label class="check"><input type="checkbox" id="m-nowage" data-k="mNoWage"> 맞품(알바비 0)</label>`
       + `<label class="check"><input type="checkbox" id="m-sync" data-k="mSync" aria-describedby="m-sync-help"> 알바 수를 기계 대수에 맞추기</label>`
@@ -554,6 +556,7 @@ function makePane(pane) {
   const calc = () => {
     const r = b[$("#m-item").value];
     if (!r) return;
+    toGoal("m", null);
     if (stopAt(pane, badNum(pane))) return void ($("#m-hour").textContent = "");
     const machines = {};
     for (const o of [5, 6, 7, 8, 9, 10]) { const n = num(pane.querySelector(`[data-k="mM${o}"]`).value); if (n > 0) machines[o] = Math.floor(n); }
@@ -565,7 +568,7 @@ function makePane(pane) {
     if (sync) wk.value = res.workers; // 저장값(mWorkers)은 그대로 두어 끄면 돌아온다
     wk.placeholder = `자동 ${res.needed}`;
     const noPrice = v("#m-price") == null && r.price == null;
-    setNum("#m-net", noPrice ? "—" : gold(res.net), !noPrice && res.net < 0);
+    setNum("#m-net", noPrice ? "—" : gold(res.net), !noPrice && res.net < 0); toGoal("m", noPrice ? null : res.net);
     $("#m-net-sub").textContent = noPrice ? "완성품 값을 넣으면 순이익이 나옵니다" : res.perHour == null ? "제조 시간을 넣으면 시간당 순이익이 나옵니다" : `시간당 ${gold(res.perHour)}`;
     $("#m-qty").textContent = `${fmt(res.base)}+${fmt(res.pumasi)}+${Math.round(res.extra * 100) / 100} = ${Math.round(res.total * 100) / 100}개 (${res.hands}손, ${$("#m-nowage").checked ? "맞품" : `알바 ${res.workers}명`})`;
     $("#m-rev").textContent = noPrice ? "—" : gold(res.revenue); $("#m-mat").textContent = gold(res.material); $("#m-wages").textContent = gold(res.wages);
@@ -624,6 +627,29 @@ function enhancePane(pane) {
 }
 
 // 보따 증식
+// 탐작과 공장 결과의 순이익을 목표 모으기로 가져가는 링크. 순이익이 안 나왔으면 숨긴다
+const goalLink = (id) => `<a class="pane-link" id="${id}-goal" href="#calc?goal" hidden>이 순이익으로 목표 모으기</a>`;
+const toGoal = (id, net) => { const a = $(`#${id}-goal`); a.hidden = net == null; a.onclick = () => store.patch("calc", { "goal-net": String(Math.round(net) / MAN) }); };
+
+// 목표 모으기: 한 번 순이익으로 목표 골드까지 몇 번, 며칠
+function goalPane(pane) {
+  pane.innerHTML = hero("goal-out", "목표까지")
+    + step(1, "목표와 순이익", field("goal-want", "목표 돈", numIn(10000, 'step="any"'), "만 골드") + field("goal-have", "가진 돈", numIn("", 'step="any" placeholder="0"'), "만 골드")
+      + field("goal-net", "한 번 순이익", `type="number" step="any" inputmode="decimal" value="10"`, "만 골드")
+      + `<p class="muted notice">탐작은 밭 1개, 공장은 기계 전체를 한 번 돌린 것이 한 번입니다. 하루에 밭 100개를 하면 100번입니다.</p>` + field("goal-day", "하루 횟수", `type="number" min="1" step="1" inputmode="numeric" value="20" placeholder="비워도 됨"`, "번")
+      + `<p class="f">순이익을 모르면 아래에서 계산하고 '이 순이익으로 목표 모으기'를 누르세요.</p><a class="pane-link" href="#calc?tamjak">탐작 순이익 계산</a> <a class="pane-link" href="#calc?make">공장 순이익 계산</a>`, true)
+    + `<section class="card" aria-live="polite"><div class="stat-grid"><div class="stat"><span>남은 돈</span><b id="goal-left">—</b></div><div class="stat"><span>필요한 횟수</span><b id="goal-runs">—</b></div></div>
+      <p class="muted notice">시세가 바뀌면 순이익도 달라지니 어림값으로 보세요. 만 골드 칸에 1억 골드는 10000으로 넣습니다.</p></section>`;
+  persist(pane, "calc");
+  const calc = () => {
+    if (stopAt(pane, badNum(pane))) return;
+    const net = v("#goal-net"), day = v("#goal-day"), r = rf.goalRuns(v("#goal-want") * MAN, (v("#goal-have") ?? 0) * MAN, net * MAN, day), none = r.runs == null;
+    setNum("#goal-out", none ? "모을 수 없음" : r.runs === 0 ? "다 모음" : r.days == null ? `${fmt(r.runs)}번` : `${fmt(r.days)}일`, none);
+    $("#goal-out-sub").innerHTML = none ? `<span class="short">한 번 순이익이 0 이하라 이대로는 모을 수 없습니다.</span>` : r.runs === 0 ? "이미 목표만큼 모았습니다." : r.days == null ? "하루 횟수를 넣으면 며칠 걸리는지 나옵니다." : `하루 ${fmt(day)}번씩 할 때 · 어림값`;
+    $("#goal-left").textContent = gold(r.left); $("#goal-runs").textContent = none ? "—" : `${fmt(r.runs)}번`;
+  };
+  pane.addEventListener("input", calc); calc();
+}
 function boddaPane(pane) {
   pane.innerHTML = hero("b-days", "걸리는 기간")
     + step(1, "보따와 레알", field("b-have", "가진 보따", `<input id="b-have" data-k="bHave" ${numIn(100, 'step="1" placeholder="0"')}>`, "개")
