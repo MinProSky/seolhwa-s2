@@ -5,7 +5,7 @@ const PREFIX = `s2:${self.registration.scope}:`;
 const CACHE = PREFIX + VERSION;
 const FILES = [
   "./", "index.html", "style.css", "main.js", "manifest.webmanifest",
-  "core/craft.js", "core/events.js", "core/factory.js", "core/prices.js", "core/push.js", "core/push-config.js", "core/realfarm.js", "core/reminders.js", "core/report.js", "core/store.js", "core/transfer.js",
+  "core/alarms.js", "core/craft.js", "core/events.js", "core/factory.js", "core/prices.js", "core/push.js", "core/push-config.js", "core/realfarm.js", "core/reminders.js", "core/report.js", "core/store.js", "core/transfer.js",
   "games/index.js", "games/realfarm/data.js", "games/realfarm/excel.js", "games/realfarm/manual.js",
   "icons/brand.webp", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png",
   "icons/back.svg", "icons/tab-sources.svg", "icons/calc-tamjak.svg", "icons/calc-make.svg", "icons/calc-enhance.svg", "icons/calc-bodda.svg", "icons/calc-goot.svg", "icons/calc-costume.svg",
@@ -41,7 +41,9 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("push", (e) => {
   let m; try { m = e.data.json(); } catch { /* 아래 기본 글 */ }
   const text = (s, or) => (typeof s === "string" && s ? s : or);
-  e.waitUntil(self.registration.showNotification(text(m?.title, "설화봇 알림"), { body: text(m?.body, "눌러서 확인하세요."), icon: "icons/icon-192.png", tag: text(m?.tag, "push"), data: text(m?.url, "") }));
+  // 내 알람의 이름은 서버에 없다. 이 기기에 적어 둔 글을 번호로 찾는다(core/push.js가 적는다)
+  const mine = async () => { try { return (await (await (await caches.open(`s2-alarms:${self.registration.scope}`)).match("alarms")).json())[m.alarm]; } catch { return ""; } };
+  e.waitUntil((m?.alarm ? mine() : Promise.resolve("")).then((named) => self.registration.showNotification(text(m?.title, "설화봇 알림"), { body: text(named, text(m?.body, "눌러서 확인하세요.")), icon: "icons/icon-192.png", tag: text(m?.tag, "push"), data: text(m?.url, "") })));
 });
 
 // 알림을 누르면 열려 있는 앱 창으로 간다. 푸시는 그 화면이나 공식 라운지 글을 연다.

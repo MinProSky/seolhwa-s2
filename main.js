@@ -4,6 +4,7 @@ import { expand, schedule } from "./core/craft.js";
 import { perRun, pumasiLack, effectiveRecipes, machinesOf } from "./core/factory.js";
 import * as rem from "./core/reminders.js";
 import * as push from "./core/push.js";
+import * as al from "./core/alarms.js";
 import { createStore } from "./core/store.js";
 import * as rf from "./core/realfarm.js";
 import { alarmIcs, deadline, dueEvents, icsText, remindAt, syncEvents, todoDone, upcoming } from "./core/events.js";
@@ -86,7 +87,10 @@ function onReset(section, rerender, what, ask = `${what}에 저장된 값을 모
   const btn = $("#reset");
   btn.onclick = async () => {
     if (!(await confirmBox(`${what} 초기화`, `${ask} 되돌릴 수 없습니다.`))) return;
-    if (section === "alarms") { rem.save([]); rem.schedule([], fire); } else store.reset(section);
+    if (section === "alarms") {
+      if (push.alarms().length && await push.noAlarms().catch(() => "fail") !== "ok") return toast("내 알람을 끄지 못해 지우지 않았습니다. 인터넷을 확인하고 다시 눌러 주세요");
+      rem.save([]); rem.schedule([], fire);
+    } else store.reset(section);
     toast(`${what} 초기화를 마쳤습니다`);
     if (btn.isConnected) rerender(); // 확인 창이 열린 사이 뒤로 가기 등으로 화면이 바뀌었으면 다시 그리지 않는다
   };
@@ -918,7 +922,7 @@ async function toCalendar(name, text) {
   toast({ shared: "달력 파일을 넘겼습니다. 달력에 들어갔는지 확인하세요", cancelled: "달력에 넣기를 취소했습니다", saved: "달력 파일을 만들었습니다. 내려받은 파일을 열어 달력에 넣으세요" }[how]);
 }
 
-const PUSH_KINDS = { event: ["이벤트 마감", "마감 전날 저녁 7시쯤"], notice: ["새 공지", "하루 한 번까지"], update: ["앱 업데이트", "하루 한 번까지"], daily: ["매일 챙기기", "저녁 7시쯤, 모아이와 하루 할 일을 한 번에"] };
+const PUSH_KINDS = { event: ["이벤트 마감", "마감 전날 저녁 7시쯤"], notice: ["새 공지", "하루 한 번까지"], update: ["앱 업데이트", "하루 한 번까지"] };
 // 묻는 창이 뜨지 않을 때 풀 곳
 // 삼성 인터넷 31 신고: 옛 콜백으로만 답하거나, 창도 답도 없는 일이 있다(삼성의 공식 답은 아님). 콜백도 받게 한 v37부터 주인 휴대폰의 삼성 인터넷에서 켜진다. 설치한 아이콘은 확인하지 못했다
 // https://github.com/wk501875/young_adult/pull/30 https://github.com/leotalero2018/moneyKids/pull/63 https://github.com/SamsungInternet/support/issues/123
@@ -966,34 +970,42 @@ function pushPanel(el, kinds, changed) {
   el.innerHTML = `<h3>푸시 알림</h3><p class="muted">설화봇을 닫아 두어도 알려 줍니다. 가끔 늦거나 오지 않을 수 있으니 중요한 마감은 달력에도 넣으세요.</p>${push.prep() ? `<p class="notice" id="push-prep"><b>아직 준비 중이라 지금은 켜도 알림이 오지 않습니다. 시작하면 업데이트 내역에 적겠습니다.</b></p>` : ""}`
     + `<div id="chrome-box"></div>`
     + (why ? `<p class="notice perm-help">${why}</p>` : kinds.map((k) => `<label class="check"><input type="checkbox" data-push="${k}"${on.includes(k) ? " checked" : ""}> <span>${PUSH_KINDS[k][0]} <span class="muted">${PUSH_KINDS[k][1]}</span></span></label>`).join("")
-      + `<p class="muted perm-help" role="status">${on.length && push.saved().broken ? "알림 연결을 확인하지 못했습니다. 인터넷을 확인하고 설화봇을 다시 여세요." : ""}</p><p class="muted">켜면 알림을 보내는 데 필요한 이 기기의 주소와 키, 고른 종류만 명단에 적습니다. 모두 끄면 명단에서 지웁니다.</p>${push.prep() && on.length ? `<p class="muted">시험용 기기 번호 <b id="push-code"></b></p>` : ""}`);
+      + `<p class="muted perm-help" role="status">${on.length && push.saved().broken ? "알림 연결을 확인하지 못했습니다. 인터넷을 확인하고 설화봇을 다시 여세요." : ""}</p><p class="muted">켜면 알림을 보내는 데 필요한 이 기기의 주소와 키, 고른 종류를 명단에 적습니다. 내 알람은 번호와 울릴 때만 적고 이름은 적지 않습니다. 모두 끄면 명단에서 지웁니다.</p>${push.prep() && on.length ? `<p class="muted">시험용 기기 번호 <b id="push-code"></b></p>` : ""}`);
   drawChrome();
   const num = $("#push-code", el);
   if (num) push.code().then((c) => { num.textContent = c; });
   el.onchange = async (e) => {
     const kind = e.target.dataset.push, on = e.target.checked;
-    if (pushBusy) { e.target.checked = !on; return toast("앞에 누른 것을 처리하고 있습니다. 잠시 기다려 주세요"); }
-    let msg, help = ""; const tap = ++pushTap;
-    try {
-      // 아이폰은 누른 바로 그때만 허락을 물을 수 있어 다른 일보다 먼저 묻는다. 답이 없어도 다시 누를 수 있게 아직 잠그지 않는다
-      if (on && Notification.permission !== "granted") { push.forget(); e.target.checked = false; }
-      const perm = !on || await askNotify($("[role=status]", el));
-      if (tap !== pushTap) return; // 답을 기다리다 다시 눌렀으면 마지막 것만 처리한다
-      if (on && perm !== "granted") { msg = "알림을 허용해야 켤 수 있습니다"; help = askAgain(); }
-      else {
-        pushBusy = true;
-        $("[role=status]", el).textContent = on ? "켜는 중입니다" : "끄는 중입니다";
-        const r = await push.change(kind, on);
-        if (r === "ok" && on) startAlarms();
-        noAnswer = r === "fail" && on && isSamsung(); askStep = push.at; // 허용한 뒤 등록이 멈추는 일도 있다
-        msg = { ok: `${PUSH_KINDS[kind][0]} 알림을 ${on ? "켰습니다" : "껐습니다"}`, full: "지금은 새로 켤 수 없습니다. 내일 다시 눌러 주세요", fail: `${on ? "켜지" : "끄지"} 못했습니다. 인터넷을 확인하고 다시 눌러 주세요` }[r];
-        if (r !== "ok") help = msg;
-      }
-    } catch { if (tap !== pushTap) return; if (pushBusy) { noAnswer = on && isSamsung(); askStep = push.at; } msg = help = "바꾸지 못했습니다. 잠시 뒤 다시 눌러 주세요"; }
-    pushBusy = false; toast(msg);
+    if (pushBusy) { e.target.checked = !on; return pushWait(); }
+    if (on && Notification.permission !== "granted") e.target.checked = false;
+    const got = await pushDo(() => push.change(kind, on), on, $("[role=status]", el), `${PUSH_KINDS[kind][0]} 알림을`);
+    if (!got) return;
     if (!el.isConnected) return pushNow[0].isConnected && pushPanel(...pushNow); // 그사이 새로 그린 화면에도 켠 것이 보이게
-    pushPanel(el, kinds, changed); const st = $("[role=status]", el); if (st && !st.textContent) st.textContent = help; $(`[data-push="${kind}"]`, el)?.focus(); changed?.();
+    pushPanel(el, kinds, changed); const st = $("[role=status]", el); if (st && !st.textContent) st.textContent = got.help; $(`[data-push="${kind}"]`, el)?.focus(); changed?.();
   };
+}
+const pushWait = () => toast("앞에 누른 것을 처리하고 있습니다. 잠시 기다려 주세요");
+// 허락을 묻고 명단을 바꾼다. 푸시 종류와 내 알람이 같이 쓴다. 답: { r, help }, 다시 눌러 밀려났으면 null
+async function pushDo(run, on, out, what) {
+  let r, msg, help = ""; const tap = ++pushTap;
+  try {
+    // 아이폰은 누른 바로 그때만 허락을 물을 수 있어 다른 일보다 먼저 묻는다. 답이 없어도 다시 누를 수 있게 아직 잠그지 않는다
+    if (on && Notification.permission !== "granted") push.forget();
+    const perm = !on || await askNotify(out);
+    if (tap !== pushTap) return null; // 답을 기다리다 다시 눌렀으면 마지막 것만 처리한다
+    if (on && perm !== "granted") { msg = "알림을 허용해야 켤 수 있습니다"; help = askAgain(); }
+    else {
+      pushBusy = true;
+      out.textContent = on ? "켜는 중입니다" : "끄는 중입니다";
+      r = await run();
+      if (r === "ok" && on) startAlarms();
+      noAnswer = r === "fail" && on && isSamsung(); askStep = push.at; // 허용한 뒤 등록이 멈추는 일도 있다
+      msg = { ok: `${what} ${on ? "켰습니다" : "껐습니다"}`, full: "지금은 새로 켤 수 없습니다. 내일 다시 눌러 주세요", fail: `${on ? "켜지" : "끄지"} 못했습니다. 인터넷을 확인하고 다시 눌러 주세요` }[r];
+      if (r !== "ok") help = msg;
+    }
+  } catch { if (tap !== pushTap) return null; if (pushBusy) { noAnswer = on && isSamsung(); askStep = push.at; } msg = help = "바꾸지 못했습니다. 잠시 뒤 다시 눌러 주세요"; }
+  pushBusy = false; out.textContent = help; toast(msg);
+  return { r, help };
 }
 
 let alarmTick;
@@ -1022,69 +1034,106 @@ function renderAlarms(view) {
   const perm = "Notification" in window ? Notification.permission : "unsupported";
   const ready = !("serviceWorker" in navigator) || !!navigator.serviceWorker.controller;
   const permText = { granted: ready ? "브라우저 알림이 켜져 있습니다." : "알림은 허용됐지만 앱 준비가 덜 됐습니다. 앱을 한 번 닫았다 다시 열면 휴대폰 알림이 뜹니다.", denied: "브라우저 알림이 막혀 있습니다. 그동안은 화면 안 알림만 뜹니다.", default: "", unsupported: "이 브라우저는 알림을 지원하지 않아 화면 안 알림만 뜹니다." }[perm];
+  const times = Array.from({ length: al.DAY }, (_, n) => `<option value="${n}">${al.clock(n)}</option>`).join(""), today = al.dayOf();
   view.innerHTML = `<div class="duo"><div><section class="card" id="push"></section>
-  <section class="card"><h3>내가 정한 알림은 설화봇이 열려 있을 때만 울립니다</h3>
-    <p class="muted">화면이 꺼지면 울리지 않고, 다른 앱을 쓰는 동안에는 늦거나 멈출 수 있습니다. 중요한 일은 목록에서 달력에 넣으세요.</p>
-    ${isIOS() && !isInstalled() ? "" : perm === "default" ? `<button class="btn" id="perm" type="button">내가 정한 알림 허용하기</button><p class="muted perm-help" id="perm-msg" role="status"></p>` : `<p>${permText}</p>`}</section>
-  <section class="card"><h3>새 알림</h3>
-    <label class="f" for="a-label">이름</label><input id="a-label" placeholder="예: 품앗이 다시 채워짐">
-    <div class="row"><div><label class="f" for="a-time">시각</label><input id="a-time" type="time" value="00:00"></div>
-    <div><label class="f" for="a-rep">반복</label><select id="a-rep"><option value="once">한 번</option><option value="daily">매일</option><option value="every6h">6시간마다</option><option value="days">며칠마다</option></select></div></div>
-    <div id="a-every" hidden><div class="row"><div><label class="f" for="a-days">며칠마다</label><input id="a-days" type="number" min="1" max="365" step="1" inputmode="numeric"></div>
-    <div><label class="f" for="a-last">마지막으로 한 날</label><input id="a-last" type="date" min="2020-01-01"></div></div>
-    <p class="muted notice">며칠마다인지는 게임에서 보고 직접 정하세요. 할 날이 되면 매일 알리고, 목록에서 '오늘 했어요'를 누르면 오늘부터 다시 셉니다.</p></div>
-    <button class="btn" id="a-add" type="button">추가</button>
-    <div class="chips" id="presets">${G.reminderPresets.map((p, i) => `<button data-i="${i}" type="button">+ ${p.chip ?? p.label}</button>`).join("")}</div></section></div>
-  <section class="card"><h3>알림 · 타이머 목록</h3><div id="a-list"></div></section></div>` + resetBtn("알림 모두 지우기");
-  let shownDay;
+  <section class="card"><h3>내 알람</h3>
+    <p class="muted">정한 시각에 푸시로 알려 줍니다. 몇 분에서 수십 분 늦을 수 있고, 드물게 오지 않을 수 있습니다.</p>
+    <div class="chips" id="presets">${G.reminderPresets.map((p, i) => `<button data-i="${i}" type="button">${p.name}</button>`).join("")}<button data-i="-1" type="button">직접 추가</button></div>
+    <label class="f" for="a-label">이름</label><input id="a-label" maxlength="30" placeholder="예: 두레 출석">
+    <div class="row"><div><label class="f" for="a-time">시각(한국 시간)</label><select id="a-time">${times}</select></div>
+    <div><label class="f" for="a-rep">반복</label><select id="a-rep">${al.EVERY.map(([n, t]) => `<option value="${n}">${t}</option>`).join("")}</select></div></div>
+    <div id="a-every" hidden><label class="f" for="a-last">마지막으로 한 날</label><input id="a-last" type="date" min="2026-01-01" max="${today}" value="${today}"></div>
+    <p class="muted notice" id="a-note" hidden></p>
+    <button class="btn" id="a-add" type="button">알람 켜기</button><p class="muted perm-help" id="a-msg" role="status"></p></section></div>
+  <div><section class="card"><h3>켜 둔 알람</h3><div id="m-list"></div></section>
+  <section class="card"><h3>타이머</h3>
+    <p class="muted">탐작과 제작에서 켠 타이머가 모입니다. 설화봇이 열려 있을 때만 울립니다. 화면이 꺼지면 울리지 않으니 중요한 것은 달력에 넣으세요.</p>
+    ${isIOS() && !isInstalled() ? "" : perm === "default" ? `<button class="btn" id="perm" type="button">타이머 알림 허용하기</button><p class="muted perm-help" id="perm-msg" role="status"></p>` : `<p>${permText}</p>`}<div id="a-list"></div></section></div></div>` + resetBtn("알람과 타이머 모두 지우기");
   const left = (t) => { const m = Math.max(0, Math.round((t - Date.now()) / 60000)); return `${dur(m)} 남음`; };
   const draw = () => {
     if (!$("#a-list")) return clearInterval(alarmTick);
-    const list = rem.load(); shownDay = rem.today();
+    const list = rem.load();
     $("#a-list").innerHTML = list.length ? list.map((r) => {
       const n = rem.nextFire(r);
-      const rep = { once: "한 번", daily: "매일", every6h: "6시간마다", days: `${r.days}일마다` }[r.repeat], late = r.repeat === "days" && r.on && rem.dueDay(r) <= new Date();
-      return `<div class="alarm row-box"><div><b>${esc(r.label)}</b><br><span class="muted">${rep} · ${n ? `다음 ${hm(n)} · ${r.on ? "켜짐" : "꺼짐"}` : "끝남"}</span>${late ? `<br><span class="short">${rem.today(rem.dueDay(r)) === rem.today() ? "오늘 할 날입니다" : `${rem.dueDay(r).toLocaleDateString("ko-KR", { month: "long", day: "numeric" })}이 할 날이었습니다`}</span>` : ""}${n && r.on && n - Date.now() < 2 * 864e5 ? `<br><span class="timer" data-at="${n.toISOString()}">${left(n)}</span>` : ""}</div>
-        ${r.repeat === "days" ? `<button class="btn ghost" type="button" data-did="${esc(r.id)}" aria-label="${esc(r.label)} 오늘 했어요">오늘 했어요</button>` : ""}${n ? `<button class="btn ghost" type="button" data-toggle="${esc(r.id)}" aria-label="${esc(r.label)} ${r.on ? "끄기" : "켜기"}">${r.on ? "끄기" : "켜기"}</button><button class="btn ghost" type="button" data-ics="${esc(r.id)}" aria-label="${esc(r.label)} 달력에 넣기">달력에 넣기</button>` : ""}<button class="btn ghost del" type="button" data-del="${esc(r.id)}" aria-label="${esc(r.label)} 삭제">삭제</button></div>`;
-    }).join("") : `<p class="muted">등록한 알림이 없습니다. 탐작과 제작에서 켠 알림도 여기에 모입니다.</p>`;
+      const rep = { once: "한 번", daily: "매일", every6h: "6시간마다" }[r.repeat];
+      return `<div class="alarm row-box"><div><b>${esc(r.label)}</b><br><span class="muted">${rep} · ${n ? `다음 ${hm(n)} · ${r.on ? "켜짐" : "꺼짐"}` : "끝남"}</span>${n && r.on ? `<br><span class="timer" data-at="${n.toISOString()}">${left(n)}</span>` : ""}</div>
+        ${n ? `<button class="btn ghost" type="button" data-toggle="${esc(r.id)}" aria-label="${esc(r.label)} ${r.on ? "끄기" : "켜기"}">${r.on ? "끄기" : "켜기"}</button><button class="btn ghost" type="button" data-ics="${esc(r.id)}" aria-label="${esc(r.label)} 달력에 넣기">달력에 넣기</button>` : ""}<button class="btn ghost del" type="button" data-del="${esc(r.id)}" aria-label="${esc(r.label)} 삭제">삭제</button></div>`;
+    }).join("") : `<p class="muted">켜 둔 타이머가 없습니다.</p>`;
   };
   clearInterval(alarmTick);
   alarmTick = setInterval(() => {
     const timers = [...document.querySelectorAll("#a-list .timer[data-at]")];
-    if (rem.today() !== shownDay || timers.some((t) => new Date(t.dataset.at) <= Date.now())) return draw(); // 울린 알림은 '끝남'이나 다음 시각으로
+    if (timers.some((t) => new Date(t.dataset.at) <= Date.now())) return draw(); // 울린 알림은 '끝남'이나 다음 시각으로
     timers.forEach((t) => (t.textContent = left(new Date(t.dataset.at)))); // 평소에는 남은 시간만 갱신(버튼은 그대로)
   }, 30000);
   $("#perm") && ($("#perm").onclick = async () => { try { await askNotify($("#perm-msg")); } catch { toast("알림 권한을 요청하지 못했습니다"); } if (!$("#perm")) return; renderAlarms(view); if ($("#perm-msg")) { $("#perm-msg").textContent = askAgain(); toast("아직 허용되지 않았습니다"); } });
-  const every = () => { $("#a-every").hidden = $("#a-rep").value !== "days"; $("#a-last").max = rem.today(); $("#a-last").value ||= rem.today(); };
-  $("#a-rep").onchange = every;
-  $("#a-add").onclick = () => {
-    const label = $("#a-label").value.trim(), time = $("#a-time").value, repeat = $("#a-rep").value;
-    if (!label || !time) return toast("이름과 시각을 넣어 주세요");
-    const a = { label, repeat, time };
-    if (repeat === "days") {
-      const last = $("#a-last").value, bad = badNum($("#a-every")) || (!last ? "마지막으로 한 날을 넣어 주세요" : last > rem.today() ? "마지막으로 한 날은 오늘까지만 넣을 수 있습니다" : "");
-      if (bad) return toast(bad);
-      Object.assign(a, { days: Number($("#a-days").value), last });
-    }
-    if (repeat === "once") a.at = rem.nextFire({ repeat: "daily", time }).toISOString(); // 가장 가까운 그 시각
-    if (!addAlarm(a, "알림을 추가했습니다")) return; // 실패하면 적은 이름을 남긴다
-    draw(); $("#a-label").value = "";
+  let id = 0; // 고치는 알람의 번호. 0은 새로 직접 추가
+  const every = () => { $("#a-every").hidden = Number($("#a-rep").value) <= al.DAY; };
+  // 칸을 채운다. 모아이는 매일만, 코티지정원은 7일 안에서만 고른다
+  const fill = (a) => {
+    id = a.id ?? 0;
+    document.querySelectorAll("#presets button").forEach((b) => { const p = G.reminderPresets[b.dataset.i]; b.setAttribute("aria-pressed", p ? (p.id ?? p.name) === (id === al.MOAI || id === al.COTTAGE ? id : a.name) : !G.reminderPresets.some((x) => x.id === id && id || x.name === a.name)); });
+    $("#a-label").value = a.name ?? ""; $("#a-label").readOnly = id === al.MOAI || id === al.COTTAGE;
+    [...$("#a-rep").options].forEach((o) => { o.hidden = o.disabled = id === al.MOAI ? o.value !== "48" : id === al.COTTAGE && Number(o.value) < al.DAY; });
+    [...$("#a-time").options].at(-1).hidden = [...$("#a-time").options].at(-1).disabled = id === al.MOAI; // 23:30은 늦으면 밤 12시를 넘긴다
+    $("#a-time").value = a.time ?? 42; $("#a-rep").value = a.every ?? al.DAY; $("#a-last").value = a.last ?? al.dayOf();
+    const note = id === al.MOAI ? "모아이는 매일 밤 12시에 초기화됩니다. 늦게 올 수 있으니 여유 있는 시각을 고르세요." : id === al.COTTAGE ? "적어도 7일 안에 한 번은 수리해야 합니다. 며칠 전에 했다면 '마지막으로 한 날'에서 그날을 고르세요." : "";
+    $("#a-note").textContent = note; $("#a-note").hidden = !note;
+    $("#a-add").textContent = push.alarms().some((x) => x.id === id) ? "알람 바꾸기" : "알람 켜기"; every();
   };
-  $("#presets").onclick = (e) => { const p = G.reminderPresets[e.target.dataset.i]; if (!p) return; if (p.repeat === "days") { $("#a-label").value = p.label; $("#a-time").value = p.time; $("#a-rep").value = "days"; every(); $("#a-days").focus(); return toast("며칠마다 할지 넣고 '추가'를 누르세요"); } if (rem.load().some((r) => r.label === p.label && r.repeat === p.repeat && r.time === p.time)) return toast("이미 목록에 있는 알림입니다"); addAlarm({ label: p.label, time: p.time, repeat: p.repeat }, `'${p.label}' 알림을 추가했습니다`); draw(); };
+  const why = pushWhy();
+  if (why) { $("#a-add").disabled = true; $("#a-msg").textContent = "위의 푸시 알림 안내대로 하면 알람을 켤 수 있습니다."; }
+  const mine = () => {
+    if (!$("#m-list")) return;
+    const list = push.alarms().map((a) => ({ ...a, on: al.upcoming(a) })).filter((a) => a.on).sort((a, b) => a.on - b.on);
+    $("#m-list").innerHTML = list.map((a) => { const name = esc(a.name), did = a.id === al.COTTAGE ? "수리했어요" : "오늘 했어요";
+      return `<div class="alarm row-box"><div><b>${name}</b><br><span class="muted">${al.EVERY.find(([n]) => n === a.every)[1]} · 다음 ${al.when(a.on)}</span></div>
+        ${a.every > al.DAY ? `<button class="btn ghost" type="button" data-did="${a.id}" aria-label="${name} ${did}">${did}</button>` : ""}<button class="btn ghost" type="button" data-fix="${a.id}" aria-label="${name} 고치기">고치기</button><button class="btn ghost del" type="button" data-off="${a.id}" aria-label="${name} 끄기">끄기</button></div>`; }).join("") || `<p class="muted">켜 둔 알람이 없습니다.</p>`;
+  };
+  // a가 없으면 끄기. 바꾼 뒤 화면을 새로 그린다
+  const put = async (n, a, what) => {
+    if (pushBusy) return pushWait();
+    const out = $("#a-msg"), got = await pushDo(() => push.setAlarm(n, a), !!a, out, what);
+    if (got?.r === "ok" && location.hash.startsWith("#alarms")) { pushNow[0].isConnected && pushPanel(...pushNow); mine(); }
+    if (got && got.r !== "ok") drawChrome();
+    return got?.r === "ok";
+  };
+  $("#a-rep").onchange = every;
+  $("#a-add").onclick = async () => {
+    const name = $("#a-label").value.trim(), time = Number($("#a-time").value), rep = Number($("#a-rep").value), last = $("#a-last").value;
+    if (!name) return toast("이름을 넣어 주세요");
+    if (rep > al.DAY && !(last && last <= al.dayOf())) return toast(last ? "마지막으로 한 날은 오늘까지만 넣을 수 있습니다" : "마지막으로 한 날을 골라 주세요");
+    const used = push.alarms().filter((x) => al.upcoming(x)).map((x) => x.id), n = id || [3, 4, 5, 6, 7, 8].find((x) => !used.includes(x));
+    if (!n) return toast("직접 추가하는 알람은 6개까지 켤 수 있습니다");
+    if (await put(n, { id: n, name, every: rep, next: al.first({ every: rep, time, last }) }, `'${name}' 알람을`) && $("#a-label")) fill({});
+  };
+  $("#presets").onclick = (e) => {
+    const i = e.target.dataset.i; if (i == null) return;
+    const p = G.reminderPresets[i] ?? {}, old = p.id && push.alarms().find((a) => a.id === p.id);
+    old ? fix(old) : fill(p); $(p.name ? "#a-time" : "#a-label").focus();
+  };
+  const fix = (a) => fill({ ...a, time: a.next % al.DAY, last: a.every > al.DAY ? [al.dayOf(al.upcoming(a) - a.every), al.dayOf()].sort()[0] : undefined });
+  $("#m-list").onclick = async (e) => {
+    const d = e.target.dataset, a = push.alarms().find((x) => x.id === Number(d.did ?? d.fix ?? d.off));
+    if (!a) return d.did || d.fix || d.off ? mine() : undefined; // 다른 창에서 이미 끈 알람
+    if (d.fix) { fix(a); $("#a-time").focus(); return $("#a-label").scrollIntoView({ block: "center" }); }
+    if (d.off) { if (await put(a.id, null, `'${a.name}' 알람을`)) { fill({}); $("#a-add")?.focus(); } return; }
+    const next = al.first({ every: a.every, time: a.next % al.DAY, last: al.dayOf() });
+    if (await put(a.id, { ...a, next }, `'${a.name}' 알람을`)) { toast(`다음 알람은 ${al.when(next)}입니다`); $(`[data-did="${a.id}"]`)?.focus(); }
+  };
   $("#a-list").onclick = (e) => {
     const list = rem.load();
-    const tid = e.target.dataset.toggle, did = e.target.dataset.del, done = list.find((x) => x.id === e.target.dataset.did), cal = list.find((x) => x.id === e.target.dataset.ics);
+    const tid = e.target.dataset.toggle, did = e.target.dataset.del, cal = list.find((x) => x.id === e.target.dataset.ics);
     if (cal) return toCalendar(cal.label, alarmIcs(cal, rem.nextFire(cal)));
-    if (done) { done.last = rem.today(); if (!rem.save(list)) return toast("이 기기에 저장하지 못했습니다"); rem.schedule(list, fire); draw(); toast(`다음은 ${hm(rem.nextFire(done))}입니다. 달력에 넣어 둔 것은 다시 넣어야 바뀝니다`); return $(`[data-did="${CSS.escape(done.id)}"]`)?.focus(); }
     const i = list.findIndex((x) => x.id === (tid || did));
     if (i < 0) return draw(); // 다른 창에서 이미 지운 알림
     if (tid) list[i].on = !list[i].on; else list.splice(i, 1);
     rem.save(list); rem.schedule(list, fire); draw();
-    (tid ? $(`[data-toggle="${CSS.escape(tid)}"]`) : $("#a-add"))?.focus(); // 삭제 뒤에도 키보드 위치를 잃지 않게
+    (tid ? $(`[data-toggle="${CSS.escape(tid)}"]`) : $("#a-label"))?.focus(); // 삭제 뒤에도 키보드 위치를 잃지 않게
   };
-  onReset("alarms", () => renderAlarms(view), "알림", "등록한 알림과 타이머를 모두 지울까요?");
-  draw();
-  pushPanel($("#push"), push.KINDS, () => { draw(); if (Notification.permission !== "default") { $("#perm")?.remove(); $("#perm-msg")?.remove(); } });
+  onReset("alarms", () => renderAlarms(view), "알림", "켜 둔 알람과 타이머를 모두 지울까요? 푸시 알림의 이벤트·공지·업데이트는 그대로 둡니다.");
+  draw(); mine(); fill({});
+  pushPanel($("#push"), push.KINDS, () => { draw(); mine(); if (Notification.permission !== "default") { $("#perm")?.remove(); $("#perm-msg")?.remove(); } });
 }
 
 // ---------- 출처 ----------
@@ -1109,9 +1158,9 @@ function renderSources(view, focus) {
     all: () => `<section class="card"><ul class="plain src-list">${Object.keys(G.sources).map(sourceItem).join("")}</ul>
       <p class="muted notice">아이디어만 본 공개 계산기(코드는 가져오지 않음): Stardew Profits, MineCalc, MatCraft, FactorioLab, Craft Calc(MIT), Factorio Calculator(Apache-2.0), ResourceCalculator(GPL-3.0), Hay Day 계산기 2종(라이선스 없음).</p></section>`,
     about: () => `<section class="card"><h3>설화봇</h3><p>레알팜 이용자를 위한 <b>비공식 팬 도구</b>입니다. 개발사 네오게임즈와 관계가 없고, 게임 그림·로고는 쓰지 않습니다. 광고와 유료 기능은 없습니다.</p>
-      <p class="muted notice">넣은 값은 이 기기의 브라우저에만 저장되고 밖으로 나가지 않습니다.</p></section>
+      <p class="muted notice">넣은 값은 이 기기의 브라우저에만 저장됩니다. 푸시 알림이나 내 알람을 켜면 이 기기의 알림 주소와 키, 켠 종류, 알람의 번호와 울릴 때만 명단에 적고, 모두 끄면 지웁니다.</p></section>
       <section class="card"><h3>다른 기기로 옮기기</h3>
-      <p class="muted notice" id="x-io">시세 기록, 즐겨찾기, 레시피, 계산 입력값, 제작 계획, 하루 할 일, 알림을 파일 하나에 담습니다. 그 파일을 다른 기기의 설화봇에서 가져오세요. 겹치는 값은 파일 것으로 바뀝니다.</p>
+      <p class="muted notice" id="x-io">시세 기록, 즐겨찾기, 레시피, 계산 입력값, 제작 계획, 하루 할 일, 타이머를 파일 하나에 담습니다. 그 파일을 다른 기기의 설화봇에서 가져오세요. 겹치는 값은 파일 것으로 바뀝니다.</p>
       <div class="row"><button class="btn" id="x-export" type="button" aria-describedby="x-io">내보내기</button><button class="btn" id="x-import" type="button" aria-describedby="x-io">가져오기</button></div>
       <input id="x-file" type="file" accept=".json,application/json,text/plain,application/octet-stream" hidden aria-label="설화봇 파일">
       <p id="x-msg" role="status"></p></section>

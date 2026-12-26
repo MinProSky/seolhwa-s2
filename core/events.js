@@ -56,6 +56,6 @@ export function alarmIcs(r, first, now = new Date()) {
   // 6시간마다는 매일 울리는 일정 넷으로 나눈다(시간 단위 반복을 모르는 달력이 많다)
   return ics((r.repeat === "every6h" ? [0, 6, 12, 18] : [0]).map((h) => {
     const t = new Date(+first + h * 36e5);
-    return { uid: `${r.id}-${h}`, start: at(t), end: at(new Date(+t + 6e5)), title: r.label, rule: once ? "" : `RRULE:FREQ=DAILY${r.repeat === "days" ? `;INTERVAL=${r.days}` : ""}` };
+    return { uid: `${r.id}-${h}`, start: at(t), end: at(new Date(+t + 6e5)), title: r.label, rule: once ? "" : "RRULE:FREQ=DAILY" };
   }), now);
 }

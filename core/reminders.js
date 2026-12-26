@@ -15,13 +15,6 @@ export function nextFire(r, now = new Date()) {
     if (t <= now) { t.setDate(t.getDate() + 1); t.setHours(h, m, 0, 0); }
     return t;
   }
-  if (r.repeat === "days") { // 할 날이 되면 '했어요'를 누를 때까지 날마다 그 시각에 울린다
-    const at = dueDay(r);
-    if (at < t) at.setTime(+t);
-    at.setHours(h, m, 0, 0);
-    if (at <= now) { at.setDate(at.getDate() + 1); at.setHours(h, m, 0, 0); }
-    return at;
-  }
   // shortcut: 6시간 반복은 고정 간격이라 서머타임 전환일에 1시간 어긋남, 해외 사용자가 생기면 첫 시각을 저장해 기준으로 삼기
   const step = STEP[r.repeat] * 60000;
   while (t > now) t.setTime(t.getTime() - step); // 기준 시각을 now 이전으로 내린 뒤
@@ -29,13 +22,8 @@ export function nextFire(r, now = new Date()) {
   return t;
 }
 
-// 며칠마다 하는 일: 할 날(그날 0시). 오늘이거나 지났으면 '했어요'를 누를 때까지 할 일로 남는다
-export const dueDay = (r) => { const [y, m, d] = r.last.split("-").map(Number); return new Date(y, m - 1, d + r.days); };
-export const today = (now = new Date()) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-const realDay = (s) => typeof s === "string" && /^20\d\d-\d\d-\d\d$/.test(s) && new Date(`${s}T00:00Z`).toJSON()?.slice(0, 10) === s;
-
 // 저장값이 깨졌거나 칸이 빠진 알림은 버린다(하나 때문에 앱 전체가 안 열리지 않게)
-export const valid = (r) => !!r?.id && (r.repeat === "once" ? !Number.isNaN(Date.parse(r.at)) : (r.repeat === "days" ? Number.isInteger(r.days) && r.days >= 1 && r.days <= 365 && realDay(r.last) : Object.hasOwn(STEP, r.repeat)) && /^([01]?\d|2[0-3]):[0-5]\d$/.test(r.time));
+export const valid = (r) => !!r?.id && (r.repeat === "once" ? !Number.isNaN(Date.parse(r.at)) : Object.hasOwn(STEP, r.repeat) && /^([01]?\d|2[0-3]):[0-5]\d$/.test(r.time));
 export const load = () => { try { const l = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(l) ? l.filter(valid) : []; } catch { return []; } };
 export const save = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch { return false; } }; // 저장하지 못하면 false
 
