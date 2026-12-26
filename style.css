@@ -163,6 +163,7 @@ textarea { min-height:96px; resize:vertical }
 .btn,.chips button,.seg button,.subtabs button,.pane-link {
   padding:7px 12px; background:white; border:1px solid #9ab4cd; font-size:.9rem; font-weight:600;
 }
+a.btn { border-radius:10px; text-decoration:none }
 .btn { width:100%; margin-top:12px; font-size:1rem; justify-content:center }
 .chips,.seg,.subtabs { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 }
 .chips button { border-radius:24px }
