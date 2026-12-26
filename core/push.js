@@ -1,7 +1,7 @@
 // 푸시 알림 켜고 끄기. 서버에는 알림 주소, 구독 키, 켠 종류만 보낸다.
 import { PUSH } from "./push-config.js";
 export const KEY = "gc.push";
-export const KINDS = ["event", "notice", "update"];
+export const KINDS = ["event", "notice", "update", ...(PUSH.daily ? ["daily"] : [])];
 
 export const prep = () => !!PUSH.prep;
 export const ready = () => !!(PUSH.url && PUSH.key);
