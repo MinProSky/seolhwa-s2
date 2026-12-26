@@ -1,5 +1,5 @@
 // 푸시 알림 켜고 끄기. 서버에는 알림 주소, 구독 키, 켠 종류, 내 알람의 번호·간격·다음 때만 보낸다. 알람 이름은 보내지 않는다.
-import { slot, upcoming, valid, words } from "./alarms.js";
+import { fine, slot, upcoming, valid, words } from "./alarms.js";
 import { PUSH } from "./push-config.js";
 export const KEY = "gc.push";
 export const KINDS = ["event", "notice", "update"];
@@ -10,7 +10,7 @@ export const supported = () => "serviceWorker" in navigator && "PushManager" in 
 // 허락이 풀려 있으면 알림이 오지 않으므로 꺼진 것으로 본다
 export const shown = () => (supported() && Notification.permission === "granted" ? saved().kinds : []);
 export const alarms = () => (supported() && Notification.permission === "granted" ? saved().alarms ?? [] : []);
-export const saved = () => { try { const p = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(p?.kinds) ? { ...p, alarms: Array.isArray(p.alarms) ? p.alarms.filter(valid) : [] } : { kinds: [] }; } catch { return { kinds: [] }; } };
+export const saved = () => { try { const p = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(p?.kinds) ? { ...p, alarms: Array.isArray(p.alarms) ? p.alarms.map(fine).filter(valid) : [] } : { kinds: [] }; } catch { return { kinds: [] }; } };
 const write = (p) => { try { localStorage.setItem(KEY, JSON.stringify(p)); return true; } catch { return false; } };
 const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 

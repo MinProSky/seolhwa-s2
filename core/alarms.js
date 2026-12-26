@@ -1,24 +1,26 @@
-// 푸시로 오는 내 알람. 때는 한국 시간 30분 칸의 번호로 센다(서버 push/server/Code.gs와 같은 셈).
-// 알람 하나: { id, name, every, next }. every는 몇 칸마다(0은 한 번, 48이 하루), next는 울릴 칸. 이름은 이 기기에만 둔다
-const SLOT = 18e5, KST = 9 * 36e5;
-export const DAY = 48, MAX = 8, MOAI = 1, COTTAGE = 2;
-export const EVERY = [[0, "한 번"], [12, "6시간마다"], [48, "매일"], ...[2, 3, 4, 5, 6, 7].map((n) => [n * DAY, `${n}일마다`])];
+// 푸시로 오는 내 알람. 때는 한국 시간 5분 칸의 번호로 센다(서버 push/server/Code.gs와 같은 셈).
+// 알람 하나: { id, name, every, next }. every는 몇 칸마다(0은 한 번, 288이 하루), next는 울릴 칸. 이름은 이 기기에만 둔다
+const SLOT = 3e5, KST = 9 * 36e5;
+export const DAY = 288, MAX = 8, MOAI = 1, COTTAGE = 2;
+export const EVERY = [[0, "한 번"], [72, "6시간마다"], [DAY, "매일"], ...[2, 3, 4, 5, 6, 7].map((n) => [n * DAY, `${n}일마다`])];
 
 export const slot = (t = Date.now()) => Math.floor((t + KST) / SLOT);
 export const dayOf = (s = slot()) => new Date(Math.floor(s / DAY) * 864e5).toISOString().slice(0, 10); // 한국 날짜
-export const clock = (n) => `${String(Math.floor(n / 2)).padStart(2, "0")}:${n % 2 ? "30" : "00"}`;
+export const clock = (n) => `${String(Math.floor(n / 12)).padStart(2, "0")}:${String(n % 12 * 5).padStart(2, "0")}`;
 
 export const when = (s) => `${Number(dayOf(s).slice(5, 7))}월 ${Number(dayOf(s).slice(8))}일 ${clock(s % DAY)}`; // 휴대폰 시간대와 상관없이 한국 시간
 
 // 다음에 울릴 칸. 한 번짜리가 지났으면 null
 export const upcoming = (a, now = slot()) => (a.next > now ? a.next : a.every ? a.next + (Math.floor((now - a.next) / a.every) + 1) * a.every : null);
 
-// 처음 울릴 칸. time은 하루 가운데 몇 번째 칸(0~47), last는 마지막으로 한 날(며칠마다일 때만). 할 날이 이미 지났으면 가장 가까운 그 시각
+// 처음 울릴 칸. time은 하루 가운데 몇 번째 칸(0~287), last는 마지막으로 한 날(며칠마다일 때만). 할 날이 이미 지났으면 가장 가까운 그 시각
 export function first({ every, time, last }, now = slot()) {
-  const today = Math.floor(now / DAY) * DAY, soon = every === 12 ? upcoming({ next: today + time % 12, every }, now) : upcoming({ next: today + time, every: DAY }, now);
+  const today = Math.floor(now / DAY) * DAY, soon = every === 72 ? upcoming({ next: today + time % 72, every }, now) : upcoming({ next: today + time, every: DAY }, now);
   return every > DAY ? Math.max(soon, Date.parse(last) / 864e5 * DAY + every + time) : soon;
 }
 
+// 예전에 30분 칸으로 저장한 것(다음이 100만쯤)은 5분 칸(600만쯤)으로 바꿔 읽는다
+export const fine = (a) => (a?.next < 2e6 ? { ...a, every: a.every * 6, next: a.next * 6 } : a);
 export const valid = (a) => !!a && Number.isInteger(a.id) && a.id >= 1 && a.id <= MAX && typeof a.name === "string" && EVERY.some(([n]) => n === a.every) && Number.isInteger(a.next);
 // 알림에 띄울 글(서비스 워커가 읽는다)
 export const words = (a) => (a.id === MOAI ? "모아이를 누를 시간입니다. 밤 12시에 초기화됩니다." : `${a.name} 할 시간입니다.`);

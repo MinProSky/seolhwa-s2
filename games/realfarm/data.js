@@ -330,12 +330,12 @@ export const defaultRecipes = {
 };
 
 
-// 내 알람 틀. id 1(모아이)과 2(코티지정원)는 core/alarms.js와 푸시 서버가 아는 번호라 바꾸지 않는다. time은 30분 칸(42는 21:00), every는 몇 칸마다(48이 하루)
+// 내 알람 틀. id 1(모아이)과 2(코티지정원)는 core/alarms.js와 푸시 서버가 아는 번호라 바꾸지 않는다. time은 5분 칸(252는 21:00), every는 몇 칸마다(288이 하루)
 export const reminderPresets = [
-  { id: 1, name: "모아이", time: 42, every: 48 },
-  { id: 2, name: "코티지정원 수리", time: 42, every: 336 },
-  { name: "품앗이 다시 채워짐", time: 0, every: 48 },
-  { name: "도전 퀘스트 확인", time: 12, every: 12 },
+  { id: 1, name: "모아이", time: 252, every: 288 },
+  { id: 2, name: "코티지정원 수리", time: 252, every: 2016 },
+  { name: "품앗이 다시 채워짐", time: 0, every: 288 },
+  { name: "도전 퀘스트 확인", time: 72, every: 72 },
 ];
 
 // 엑셀 계산기의 상수(입자가속기 단계표, 고옷 기대 개수, 보따 공식)는 core/realfarm.js에 있고 출처는 calcSources를 따른다.

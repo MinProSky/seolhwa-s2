@@ -1038,14 +1038,15 @@ function renderAlarms(view) {
   const perm = "Notification" in window ? Notification.permission : "unsupported";
   const ready = !("serviceWorker" in navigator) || !!navigator.serviceWorker.controller;
   const permText = { granted: ready ? "브라우저 알림이 켜져 있습니다." : "알림은 허용됐지만 앱 준비가 덜 됐습니다. 앱을 한 번 닫았다 다시 열면 휴대폰 알림이 뜹니다.", denied: "브라우저 알림이 막혀 있습니다. 그동안은 화면 안 알림만 뜹니다.", default: "", unsupported: "이 브라우저는 알림을 지원하지 않아 화면 안 알림만 뜹니다." }[perm];
-  const times = Array.from({ length: al.DAY }, (_, n) => `<option value="${n}">${al.clock(n)}</option>`).join(""), today = al.dayOf();
+  const pick = (n, step, unit) => Array.from({ length: n }, (_, i) => `<option value="${i}">${String(i * step).padStart(2, "0")}${unit}</option>`).join(""), today = al.dayOf();
   view.innerHTML = `<div class="duo"><div><section class="card" id="push"></section>
   <section class="card"><h3>내 알람</h3>
     <p class="muted">정한 시각에 푸시로 알려 줍니다. 몇 분에서 수십 분 늦을 수 있고, 드물게 오지 않을 수 있습니다.</p>
     <div class="chips" id="presets">${G.reminderPresets.map((p, i) => `<button data-i="${i}" type="button">${p.name}</button>`).join("")}<button data-i="-1" type="button">직접 추가</button></div>
     <label class="f" for="a-label">이름</label><input id="a-label" maxlength="30" placeholder="예: 두레 출석">
-    <div class="row"><div><label class="f" for="a-time">시각(한국 시간)</label><select id="a-time">${times}</select></div>
-    <div><label class="f" for="a-rep">반복</label><select id="a-rep">${al.EVERY.map(([n, t]) => `<option value="${n}">${t}</option>`).join("")}</select></div></div>
+    <div class="row"><div><label class="f" for="a-time">시(한국 시간)</label><select id="a-time">${pick(24, 1, "시")}</select></div>
+    <div><label class="f" for="a-min">분</label><select id="a-min">${pick(12, 5, "분")}</select></div></div>
+    <label class="f" for="a-rep">반복</label><select id="a-rep">${al.EVERY.map(([n, t]) => `<option value="${n}">${t}</option>`).join("")}</select>
     <div id="a-every" hidden><label class="f" for="a-last">마지막으로 한 날</label><input id="a-last" type="date" min="2026-01-01" max="${today}" value="${today}"></div>
     <p class="muted notice" id="a-note" hidden></p>
     <button class="btn" id="a-add" type="button">알람 켜기</button><p class="muted perm-help" id="a-msg" role="status"></p></section></div>
@@ -1072,15 +1073,17 @@ function renderAlarms(view) {
   }, 30000);
   $("#perm") && ($("#perm").onclick = async () => { try { await askNotify($("#perm-msg")); } catch { toast("알림 권한을 요청하지 못했습니다"); } if (!$("#perm")) return; renderAlarms(view); if ($("#perm-msg")) { $("#perm-msg").textContent = askAgain(); toast("아직 허용되지 않았습니다"); } });
   let id = 0; // 고치는 알람의 번호. 0은 새로 직접 추가
+  // 모아이는 늦으면 밤 12시를 넘기므로 23시 45분까지만
+  const minutes = () => { const late = id === al.MOAI && $("#a-time").value === "23"; [...$("#a-min").options].forEach((o, i) => { o.hidden = o.disabled = late && i > 9; }); if (late && Number($("#a-min").value) > 9) $("#a-min").value = "9"; };
   const every = () => { $("#a-every").hidden = Number($("#a-rep").value) <= al.DAY; };
   // 칸을 채운다. 모아이는 매일만, 코티지정원은 7일 안에서만 고른다
   const fill = (a) => {
     id = a.id ?? 0;
     document.querySelectorAll("#presets button").forEach((b) => { const p = G.reminderPresets[b.dataset.i]; b.setAttribute("aria-pressed", p ? (p.id ?? p.name) === (id === al.MOAI || id === al.COTTAGE ? id : a.name) : !G.reminderPresets.some((x) => x.id === id && id || x.name === a.name)); });
     $("#a-label").value = a.name ?? ""; $("#a-label").readOnly = id === al.MOAI || id === al.COTTAGE;
-    [...$("#a-rep").options].forEach((o) => { o.hidden = o.disabled = id === al.MOAI ? o.value !== "48" : id === al.COTTAGE && Number(o.value) < al.DAY; });
-    [...$("#a-time").options].at(-1).hidden = [...$("#a-time").options].at(-1).disabled = id === al.MOAI; // 23:30은 늦으면 밤 12시를 넘긴다
-    $("#a-time").value = a.time ?? 42; $("#a-rep").value = a.every ?? al.DAY; $("#a-last").value = a.last ?? al.dayOf();
+    [...$("#a-rep").options].forEach((o) => { o.hidden = o.disabled = id === al.MOAI ? Number(o.value) !== al.DAY : id === al.COTTAGE && Number(o.value) < al.DAY; });
+    $("#a-time").value = Math.floor((a.time ?? 252) / 12); $("#a-min").value = (a.time ?? 0) % 12; minutes();
+    $("#a-rep").value = a.every ?? al.DAY; $("#a-last").value = a.last ?? al.dayOf();
     const note = id === al.MOAI ? "모아이는 매일 밤 12시에 초기화됩니다. 늦게 올 수 있으니 여유 있는 시각을 고르세요." : id === al.COTTAGE ? "적어도 7일 안에 한 번은 수리해야 합니다. 며칠 전에 했다면 '마지막으로 한 날'에서 그날을 고르세요." : "";
     $("#a-note").textContent = note; $("#a-note").hidden = !note;
     $("#a-add").textContent = push.alarms().some((x) => x.id === id) ? "알람 바꾸기" : "알람 켜기"; every();
@@ -1102,9 +1105,9 @@ function renderAlarms(view) {
     if (got && got.r !== "ok") drawChrome();
     return got?.r === "ok";
   };
-  $("#a-rep").onchange = every;
+  $("#a-rep").onchange = every; $("#a-time").onchange = minutes;
   $("#a-add").onclick = async () => {
-    const name = $("#a-label").value.trim(), time = Number($("#a-time").value), rep = Number($("#a-rep").value), last = $("#a-last").value;
+    const name = $("#a-label").value.trim(), time = Number($("#a-time").value) * 12 + Number($("#a-min").value), rep = Number($("#a-rep").value), last = $("#a-last").value;
     if (!name) return toast("이름을 넣어 주세요");
     if (rep > al.DAY && !(last && last <= al.dayOf())) return toast(last ? "마지막으로 한 날은 오늘까지만 넣을 수 있습니다" : "마지막으로 한 날을 골라 주세요");
     const used = push.alarms().filter((x) => al.upcoming(x)).map((x) => x.id), n = id || [3, 4, 5, 6, 7, 8].find((x) => !used.includes(x));
