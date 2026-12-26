@@ -119,6 +119,9 @@ function onSubtabs(screen) {
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 const isInstalled = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+// 카페·카카오톡 같은 앱 안에서 연 화면. 푸시 알림과 파일 저장이 안 된다
+const inApp = () => !isInstalled() && (/KAKAOTALK|NAVER\(inapp|; wv\)/i.test(navigator.userAgent) || (/iPhone|iPad|iPod/.test(navigator.userAgent) && !/Safari\//.test(navigator.userAgent)));
+const IN_APP_FILE = "카페나 카카오톡 앱 안에서는 파일이 저장되지 않을 수 있습니다. 크롬이나 Safari로 열어 다시 해 주세요";
 // 기기 안에서 만든 파일을 건넨다. share면 공유 창을 먼저 쓴다(아이폰의 홈 화면 앱은 내려받기가 잘 안 됨)
 async function handFile(file, share) {
   if (share && navigator.canShare?.({ files: [file] })) {
@@ -128,7 +131,7 @@ async function handFile(file, share) {
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: file.name });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  return "saved";
+  return inApp() ? "inapp" : "saved";
 }
 
 const screens = {
@@ -923,7 +926,7 @@ function planPage(view) {
 // ---------- 알림 ----------
 async function toCalendar(name, text) {
   const how = await handFile(new File([text], `설화봇-${name.replace(/[^\p{L}\p{N}]+/gu, "-")}.ics`, { type: "text/calendar" }), isIOS() && isInstalled());
-  toast({ shared: "달력 파일을 넘겼습니다. 달력에 들어갔는지 확인하세요", cancelled: "달력에 넣기를 취소했습니다", saved: "달력 파일을 만들었습니다. 내려받은 파일을 열어 달력에 넣으세요" }[how]);
+  toast({ shared: "달력 파일을 넘겼습니다. 달력에 들어갔는지 확인하세요", cancelled: "달력에 넣기를 취소했습니다", inapp: IN_APP_FILE, saved: "달력 파일을 만들었습니다. 내려받은 파일을 열어 달력에 넣으세요" }[how]);
 }
 
 const PUSH_KINDS = { event: ["이벤트 마감", "마감 전날 저녁 7시쯤"], notice: ["새 공지", "하루 한 번까지"], update: ["앱 업데이트", "하루 한 번까지"] };
@@ -957,13 +960,14 @@ let noAnswer = false, askStep = "누르기 전";
 // 원인을 가를 글자. 개인정보와 알림 주소는 넣지 않는다
 const askInfo = () => `확인용: 권한 ${window.Notification?.permission ?? "없음"} · ${isInstalled() ? "설치 아이콘" : "일반 탭"} · 삼성 인터넷 ${/SamsungBrowser\/([\d.]+)/.exec(navigator.userAgent)?.[1] ?? "?"} · ${askStep}`;
 function drawChrome() {
-  const box = $("#chrome-box"), perm = window.Notification?.permission;
+  const box = $("#chrome-box"), perm = window.Notification?.permission, app = inApp() && !isIOS();
   if (!box) return;
-  box.innerHTML = isSamsung() && (noAnswer || perm === "denied" || (isInstalled() && perm !== "granted")) ? `<p class="notice perm-help">${isInstalled() ? "홈 화면 아이콘에서는 알림이 안 켜질 수 있습니다. 크롬으로 열어 켜 주세요." : "여기서 안 켜지면 크롬으로 열어 다시 켜 보세요."}</p><a class="btn" id="to-chrome" href="intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end">크롬으로 열기</a><p class="muted">주소: ${location.host}${location.pathname}\n안 열리면 크롬 주소창에 직접 입력하세요. 설화봇에 적어 둔 내용은 크롬으로 옮겨지지 않습니다.</p>${noAnswer || perm === "denied" ? `<p class="muted" id="ask-info">${askInfo()}</p>` : ""}` : "";
+  box.innerHTML = app || isSamsung() && (noAnswer || perm === "denied" || (isInstalled() && perm !== "granted")) ? `${app ? "" : `<p class="notice perm-help">${isInstalled() ? "홈 화면 아이콘에서는 알림이 안 켜질 수 있습니다. 크롬으로 열어 켜 주세요." : "여기서 안 켜지면 크롬으로 열어 다시 켜 보세요."}</p>`}<a class="btn" id="to-chrome" href="intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end">크롬으로 열기</a><p class="muted">주소: ${location.host}${location.pathname}\n안 열리면 크롬 주소창에 직접 입력하세요. 설화봇에 적어 둔 내용은 크롬으로 옮겨지지 않습니다.</p>${!app && (noAnswer || perm === "denied") ? `<p class="muted" id="ask-info">${askInfo()}</p>` : ""}` : "";
 }
 const askAgain = () => (Notification.permission === "default" ? "아직 허용되지 않았습니다. 다시 눌러 '허용'을 골라 주세요. 창이 안 뜨면 이렇게 하세요.\n" + permHow() : "");
 // 푸시 알림을 켤 수 없는 까닭. 켤 수 있으면 빈 글
-const pushWhy = () => (isIOS() && !isInstalled() ? "지금 이 화면에서는 켤 수 없습니다. 아이폰·아이패드는 Safari로 열어 공유 버튼(네모에 위쪽 화살표) → '홈 화면에 추가'를 누른 뒤, 새로 생긴 설화봇 아이콘으로 열어 켜세요(iOS 16.4 이상)."
+const pushWhy = () => (inApp() ? `카페나 카카오톡 같은 앱 안에서 연 화면이라 알림을 켤 수 없습니다. ${isIOS() ? `이 화면의 메뉴나 공유 버튼에서 Safari로 열어 주세요. 안 보이면 Safari 주소창에 아래 주소를 입력하세요.\n주소: ${location.host}${location.pathname}\nSafari에서 공유 버튼(네모에 위쪽 화살표) → '홈 화면에 추가'를 누른 뒤, 새로 생긴 설화봇 아이콘으로 열어 켜세요(iOS 16.4 이상).` : "크롬이나 삼성 인터넷으로 열어 켜 주세요."}`
+  : isIOS() && !isInstalled() ? "지금 이 화면에서는 켤 수 없습니다. 아이폰·아이패드는 Safari로 열어 공유 버튼(네모에 위쪽 화살표) → '홈 화면에 추가'를 누른 뒤, 새로 생긴 설화봇 아이콘으로 열어 켜세요(iOS 16.4 이상)."
   : !push.ready() ? "푸시 알림은 아직 준비하고 있습니다."
   : !push.supported() ? "이 브라우저는 푸시 알림을 받지 못합니다. 안드로이드는 크롬이나 삼성 인터넷으로 열어 주세요."
   : Notification.permission === "denied" ? "알림이 막혀 있습니다. 그래서 허용을 묻는 창이 뜨지 않습니다.\n" + permHow() : "");
@@ -972,8 +976,7 @@ function pushPanel(el, kinds, changed) {
   const why = pushWhy(), on = push.shown();
   pushNow = [el, kinds, changed];
   el.innerHTML = `<h3>푸시 알림</h3><p class="muted">설화봇을 닫아 두어도 알려 줍니다. 가끔 늦거나 오지 않을 수 있으니 중요한 마감은 달력에도 넣으세요.</p>${push.prep() ? `<p class="notice" id="push-prep"><b>아직 준비 중이라 지금은 켜도 알림이 오지 않습니다. 시작하면 업데이트 내역에 적겠습니다.</b></p>` : ""}`
-    + `<div id="chrome-box"></div>`
-    + (why ? `<p class="notice perm-help">${why}</p>` : kinds.map((k) => `<label class="check"><input type="checkbox" data-push="${k}"${on.includes(k) ? " checked" : ""}> <span>${PUSH_KINDS[k][0]} <span class="muted">${PUSH_KINDS[k][1]}</span></span></label>`).join("")
+    + (why ? `<p class="notice perm-help">${why}</p><div id="chrome-box"></div>` : `<div id="chrome-box"></div>` + kinds.map((k) => `<label class="check"><input type="checkbox" data-push="${k}"${on.includes(k) ? " checked" : ""}> <span>${PUSH_KINDS[k][0]} <span class="muted">${PUSH_KINDS[k][1]}</span></span></label>`).join("")
       + `<p class="muted perm-help" role="status">${on.length && push.saved().broken ? "알림 연결을 확인하지 못했습니다. 인터넷을 확인하고 설화봇을 다시 여세요." : ""}</p><p class="muted">켜면 알림을 보내는 데 필요한 이 기기의 주소와 키, 고른 종류를 명단에 적습니다. 내 알람은 번호와 울릴 때만 적고 이름은 적지 않습니다. 모두 끄면 명단에서 지웁니다.</p>${push.prep() && on.length ? `<p class="muted">시험용 기기 번호 <b id="push-code"></b></p>` : ""}`);
   drawChrome();
   const num = $("#push-code", el);
@@ -1051,7 +1054,7 @@ function renderAlarms(view) {
     <div><label class="f" for="a-min">분</label><select id="a-min">${pick(12, 5, "분")}</select></div></div>
     <p class="muted" id="a-late">5분마다 확인해 보내므로 몇 분 늦게 올 수 있습니다. 조금 여유 있게 맞춰 주세요.</p>
     <label class="f" for="a-rep">반복</label><select id="a-rep">${al.EVERY.map(([n, t]) => `<option value="${n}">${t}</option>`).join("")}</select>
-    <div id="a-every" hidden><label class="f" for="a-last">마지막으로 한 날</label><input id="a-last" type="date" min="2026-01-01" max="${today}" value="${today}"></div>
+    <div id="a-every" hidden><label class="f" for="a-last">마지막으로 한 날(이날부터 셉니다)</label><input id="a-last" type="date" min="2026-01-01" max="${today}" value="${today}"></div>
     <p class="muted notice" id="a-note" hidden></p>
     <button class="btn" id="a-add" type="button">알람 켜기</button><p class="muted perm-help" id="a-msg" role="status"></p></section></div>
   <div><section class="card"><h3>켜 둔 알람</h3><div id="m-list"></div></section>
@@ -1112,10 +1115,11 @@ function renderAlarms(view) {
   $("#a-rep").onchange = every; $("#a-time").onchange = minutes;
   $("#a-add").onclick = async () => {
     const name = $("#a-label").value.trim(), time = Number($("#a-time").value) * 12 + Number($("#a-min").value), rep = Number($("#a-rep").value), last = $("#a-last").value;
-    if (!name) return toast("이름을 넣어 주세요");
-    if (rep > al.DAY && !(last && last <= al.dayOf())) return toast(last ? "마지막으로 한 날은 오늘까지만 넣을 수 있습니다" : "마지막으로 한 날을 골라 주세요");
+    const stop = (why, el) => { toast(why); $("#a-msg").textContent = why; el?.focus(); }; // 잠깐 뜨는 글을 놓쳐도 단추 아래에 남게
+    if (!name) return stop("이름을 넣어 주세요", $("#a-label"));
+    if (rep > al.DAY && !(last && last <= al.dayOf())) return stop(last ? "마지막으로 한 날은 오늘까지만 넣을 수 있습니다" : "마지막으로 한 날을 골라 주세요", $("#a-last"));
     const used = push.alarms().filter((x) => al.upcoming(x)).map((x) => x.id), n = id || [3, 4, 5, 6, 7, 8].find((x) => !used.includes(x));
-    if (!n) return toast("직접 추가하는 알람은 6개까지 켤 수 있습니다");
+    if (!n) return stop("직접 추가하는 알람은 6개까지 켤 수 있습니다");
     if (await put(n, { id: n, name, every: rep, next: al.first({ every: rep, time, last }) }, `'${name}' 알람을`) && $("#a-label")) fill({});
   };
   $("#presets").onclick = (e) => {
@@ -1205,7 +1209,7 @@ function transfer(view) {
     if (!mergeAll({}, [], got, G.defaultRecipes).lines.length) return msg("아직 내보낼 값이 없습니다.");
     const file = new File([text], `설화봇-전체-${nowLocal().slice(0, 10)}.json`, { type: "application/json" });
     if (file.size > MAX_FILE) return msg("값이 너무 많아 한 파일에 담지 못합니다. 안 보는 시세 기록을 지운 뒤 다시 해 주세요.", true);
-    msg({ shared: "파일을 넘겼습니다.", cancelled: "내보내기를 취소했습니다.", saved: "파일로 만들었습니다. 다운로드 폴더에서 '설화봇-전체'를 찾으세요." }[await handFile(file, isIOS())]);
+    msg({ shared: "파일을 넘겼습니다.", cancelled: "내보내기를 취소했습니다.", inapp: IN_APP_FILE + ".", saved: "파일로 만들었습니다. 다운로드 폴더에서 '설화봇-전체'를 찾으세요." }[await handFile(file, isIOS())]);
   };
   $("#x-import").onclick = () => $("#x-file").click();
   $("#x-file").onchange = async (e) => {
