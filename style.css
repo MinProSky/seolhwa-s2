@@ -75,6 +75,8 @@ h3 { font-size:1.16rem }
 h4,legend { font-size:1rem; color:var(--blue); font-weight:700 }
 .muted,.notice,.f,.stat span,.ci-text small,.st-sum,.rh-sub { color:var(--muted); font-size:.875rem }
 .notice { font-size:.82rem }
+.done-more { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px }
+.done-more > :is(.btn,.pane-link) { margin:0 }
 .perm-help,#chrome-box .muted { white-space:pre-line }
 #ask-info { font-size:.75rem }
 .perm-help { color:var(--ink); white-space:pre-line; margin:8px 0 }

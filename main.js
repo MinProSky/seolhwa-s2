@@ -459,7 +459,7 @@ function tamjakPane(pane) {
       <div class="stat"><span>최종 재배시간</span><b id="t-min">—</b></div><div class="stat"><span>타임 소모</span><b id="t-leaf">—</b></div>
       <div class="stat"><span>손익분기 특 시세</span><b id="t-be">—</b></div><div class="stat"><span>수익률</span><b id="t-rate">—</b></div></div>
       <p id="t-warn"></p><p id="t-tip"></p>
-      <p class="muted" id="t-wait"></p><button class="btn ghost" id="t-alarm" type="button">타임 안 쓰고 기다릴 때 수확 알림</button>
+      <p class="muted" id="t-wait"></p><div id="t-done"></div>
       <p class="muted notice">씨앗·상토·회복제 등 다른 비용은 넣지 않았습니다. 재배시간 구간표(1~17개)를 넘는 작물은 '더 보기'에서 타임 수를 직접 넣으세요. ${ask("unverified", "leaf", "재배 시간별 타임 개수")}</p></section>`;
   const { tPrice, ...rest } = store.get("calc");
   const was = tPrice != null && findCrop(rest.tCrop ?? "연수");
@@ -467,20 +467,21 @@ function tamjakPane(pane) {
   fill(pane, "calc");
   $("#t-crop").onfocus = (e) => e.target.select(); // 적힌 이름이 남아 있으면 목록이 그 작물만 보인다
   let waitMin = null;
+  const drawDone = doneAlarm($("#t-done"), "t-alarm", () => waitMin && { minutes: waitMin, name: `${findCrop($("#t-crop").value)?.name ?? "작물"} 수확` });
   const calc = () => {
     const crop = findCrop($("#t-crop").value), cut = Number($("#t-cut").value), box = $("#t-price");
     if (crop && box.dataset.k !== `tPrice:${crop.name}`) { // 작물마다 시세를 따로 둔다. 처음 값은 기준가
       box.dataset.k = `tPrice:${crop.name}`;
       box.value = store.get("calc")[box.dataset.k] ?? crop.price ?? "";
     }
-    if (!crop) { delete box.dataset.k; $("#t-log").innerHTML = ""; $("#t-info").textContent = "맞는 작물이 없습니다."; ["#t-min", "#t-leaf", "#t-be", "#t-rate", "#t-net"].forEach((id) => ($(id).textContent = "—")); $("#t-net-sub").textContent = "맞는 작물이 없습니다. 작물 이름을 확인해 주세요"; $("#t-warn").textContent = $("#t-tip").textContent = $("#t-wait").textContent = ""; $("#t-ranks").innerHTML = ""; waitMin = null; $("#t-alarm").disabled = true; return; }
+    if (!crop) { delete box.dataset.k; $("#t-log").innerHTML = ""; $("#t-info").textContent = "맞는 작물이 없습니다."; ["#t-min", "#t-leaf", "#t-be", "#t-rate", "#t-net"].forEach((id) => ($(id).textContent = "—")); $("#t-net-sub").textContent = "맞는 작물이 없습니다. 작물 이름을 확인해 주세요"; $("#t-warn").textContent = $("#t-tip").textContent = $("#t-wait").textContent = ""; $("#t-ranks").innerHTML = ""; waitMin = null; drawDone(); return; }
     const seen = topPrice(store.get("prices").log, crop.name); // 시세 쪽에 적어 둔 값. 누를 때만 넣는다
     $("#t-log").innerHTML = seen ? `<button class="btn ghost" id="t-uselog" type="button" data-price="${seen.price}" aria-describedby="t-lognote">적어 둔 시세 ${seen.price.toLocaleString("ko-KR", { maximumFractionDigits: 2 })} 골드 넣기</button><p class="muted notice" id="t-lognote">${hm(new Date(seen.at))}에 ${seen.top ? "특으로 적음. 1개 값인지" : "등급 없이 적음. 1개의 특 시세가 맞는지"} 확인하세요.</p>` : "";
     const reqText = (req) => (req == null ? "요구기술 자료 없음" : `요구기술 ${esc(req)}, ${rf.canCut(req, v("#t-skill") ?? 0)}`);
     const m = rf.cutMinutes(crop);
     $("#t-info").innerHTML = `<b>${esc(crop.name)}</b> · Lv ${crop.lv ?? "—"} · ${esc(crop.cat ?? "")} · 기준 ${dur(m.base)} · 특 기준가 ${fmt(crop.price)} G<br>
       3단축 ${dur(m.t3)} (${reqText(crop.req3)}) · 6단축 ${dur(m.t6)} (${reqText(crop.req6)})${crop.note ? `<br>메모: ${esc(crop.note.replace("농촌진흥청 우리작물 / ", ""))}` : ""} ${ask("unverified", `tamjak:${crop.name}`, `${crop.name} 자료`)}`;
-    if (stopAt(pane, badNum(pane))) { $("#t-warn").textContent = $("#t-tip").textContent = $("#t-wait").textContent = ""; $("#t-ranks").innerHTML = ""; waitMin = null; $("#t-alarm").disabled = true; return; }
+    if (stopAt(pane, badNum(pane))) { $("#t-warn").textContent = $("#t-tip").textContent = $("#t-wait").textContent = ""; $("#t-ranks").innerHTML = ""; waitMin = null; drawDone(); return; }
     const r = rf.tamjak({ crop, cut, skill: v("#t-skill") ?? 0, bulkPrice: (v("#t-bulk") ?? 0) * MAN, yieldPerField: v("#t-yield") ?? 0, price: v("#t-price") ?? 0, leaves: v("#t-force"), brackets: G.timeleafBrackets });
     const noPrice = v("#t-price") == null;
     setNum("#t-net", noPrice ? "—" : gold(r.net), !noPrice && r.net < 0);
@@ -491,8 +492,8 @@ function tamjakPane(pane) {
     $("#t-warn").innerHTML = ({ "가능": "", "가능(추정)": "", "자료 없음": `<span class="short">이 단축의 요구기술 자료가 없어 쓸 수 있는지 모릅니다.</span>`, "올기+기옷": `<span class="short">올기와 기옷이 있어야 합니다.</span>` }[r.able] ?? `<span class="short">이 단축은 ${r.able}입니다.</span>`);
     $("#t-tip").textContent = r.wait > 0 ? `${r.wait}분 기다리면 타임 1개를 아낍니다(${r.leavesAfterWait}개).` : "";
     waitMin = r.minutes;
-    $("#t-wait").textContent = waitMin ? `타임을 안 쓰면 지금 심을 때 ${hm(new Date(Date.now() + waitMin * 6e4))}에 수확합니다.` : "";
-    $("#t-alarm").disabled = !waitMin;
+    $("#t-wait").innerHTML = waitMin ? `타임을 안 쓰면 지금 심을 때 <span data-ms="${waitMin * 6e4}"></span>에 수확합니다.` : "";
+    drawDone();
   };
   pane.addEventListener("input", (e) => { const el = e.target.closest("[data-k]"); if (el) { store.patch("calc", { [el.dataset.k]: el.value }); checkSaved(); } calc(); });
   $("#t-log").onclick = (e) => {
@@ -502,10 +503,6 @@ function tamjakPane(pane) {
     $("#t-uselog").focus(); toast("특 시세에 넣었습니다");
   };
   $("#t-tomake").onclick = () => store.patch("calc", { mItem: "타임리프" }); // 링크로 가면 타임리프를 골라 둔다
-  $("#t-alarm").onclick = () => {
-    if (!waitMin) return;
-    addAlarm({ label: `${findCrop($("#t-crop").value)?.name ?? "작물"} 수확`, repeat: "once", at: new Date(Date.now() + waitMin * 6e4).toISOString() }, "알림에 등록했습니다");
-  };
   $("#t-rank").onclick = () => {
     const bad = badNum(pane, ":not(#t-force, #t-price)"); if (bad) return toast(bad);
     const cut = Number($("#t-cut").value), skill = v("#t-skill") ?? 0;
@@ -895,7 +892,7 @@ function planPage(view) {
     };
     const toGet = Object.entries(plan.toGet);
     $("#c-out").innerHTML = `<div class="stat-grid">
-        <div class="stat"><span>모두 끝나는 시각</span><b>${noTime.length ? "시간 비어 있음" : hm(sch.end)}</b></div>
+        <div class="stat"><span>모두 끝나는 시각</span><b>${noTime.length ? "시간 비어 있음" : `<span data-ms="${sch.end - start}"></span>`}</b></div>
         <div class="stat"><span>걸리는 시간</span><b>${noTime.length ? "—" : dur(sch.minutes)}</b></div>
         <div class="stat"><span>공장 가동</span><b>${fmt(Object.values(plan.runs).reduce((a, k) => a + k, 0))}번</b></div>
         <div class="stat"><span>구해야 할 재료</span><b>${toGet.length}종</b></div></div>
@@ -903,13 +900,14 @@ function planPage(view) {
       ${lack.length ? `<p class="short">품앗이 이웃이 모자랄 수 있습니다. 한 사람은 기계 돌리기를 5번까지만 돕습니다. ${lack.join(", ")}이면 이 결과대로 만들 수 있습니다.</p>` : ""}
       <h3 id="c-need" tabindex="-1">구해야 할 재료</h3>${toGet.length ? `<ul class="shortage">${toGet.map(([m, k]) => `<li><span class="short">${m === "골드" ? `골드(제조비 합계) ${fmt(k)} G` : `${esc(m)} ${fmt(k)}`}</span></li>`).join("")}</ul>` : `<p class="ok">창고에 다 있습니다.</p>`}
       <h3>재료 트리</h3><ul class="tree">${Object.keys(goal).map((n) => tree(n)).join("")}</ul>
-      <h3>공장 시간표</h3><ul class="plan">${Object.entries(sch.items).map(([n, t]) => `<li><b>${esc(n)}</b> ${esc(eff[n].facility)} · ${fmt(plan.runs[n])}번 · ${t.minutes ? `${hm(t.start)} → ${hm(t.end)}` : "시간 비어 있음"}</li>`).join("")}</ul>
+      <h3>공장 시간표</h3><ul class="plan">${Object.entries(sch.items).map(([n, t]) => `<li><b>${esc(n)}</b> ${esc(eff[n].facility)} · ${fmt(plan.runs[n])}번 · ${t.minutes ? `<span data-ms="${t.start - start}"></span> → <span data-ms="${t.end - start}"></span>` : "시간 비어 있음"}</li>`).join("")}</ul>
       ${Object.keys(plan.leftover).length ? `<p class="muted">남는 것: ${Object.entries(plan.leftover).map(([n, k]) => `${esc(n)} ${fmt(k)}`).join(", ")}</p>` : ""}
-      <button class="btn accent" id="c-alarm" type="button" ${noTime.length || !sch.minutes ? "disabled" : ""}>끝나면 알림</button>
+      <div id="c-done"></div>
       <p class="muted notice">같은 시설에서 다른 품목을 기다리는 시간은 빠져 있습니다.</p>
       <a class="pane-link" id="c-tomake" href="#calc?make">${esc(Object.keys(goal)[0] ?? "")} 공장 1회 손익 보기</a>`;
     $("#c-tomake").onclick = () => store.patch("calc", { mItem: Object.keys(goal)[0] });
-    $("#c-alarm").onclick = () => { addAlarm({ label: `${Object.keys(goal).join("·")} 제작 끝`, repeat: "once", at: sch.end.toISOString() }, "알림에 등록했습니다"); };
+    const made = Object.keys(goal), ready = !noTime.length && sch.minutes;
+    doneAlarm($("#c-done"), "c-alarm", () => ready && { minutes: (sch.end - start) / 6e4, name: `${made[0]}${made.length > 1 ? ` 외 ${made.length - 1}개` : ""} 제작`, old: `${made.join("·")} 제작 끝` });
   };
   drawTargets();
   $("#c-jump").onclick = () => { const el = $("#c-need") ?? $("#c-out"); el.scrollIntoView(); el.focus({ preventScroll: true }); };
@@ -1027,14 +1025,44 @@ async function pushDo(run, on, out, what) {
   return { r, help };
 }
 
-let alarmTick;
-function addAlarm(a, done) {
-  const list = rem.load();
-  list.push({ id: crypto.randomUUID(), on: true, game: G.meta.id, ...a });
-  if (!rem.save(list)) return toast("이 기기에 저장하지 못해 알림을 등록하지 못했습니다");
-  rem.schedule(list, fire);
-  toast(done);
-  return true;
+let alarmTick, doneTick;
+// 탐작과 제작이 끝나는 때를 한 번짜리 내 알람으로 켠다. get: 지금 시작하면 걸릴 분과 이름. 켤 것이 없으면 null
+function doneAlarm(box, id, get) {
+  box.innerHTML = `<p class="muted perm-help"></p><button class="btn accent" id="${id}" type="button">끝나면 푸시 알람 받기</button><p class="muted perm-help" role="status"></p><div class="done-more"></div>`;
+  const [note, btn, out, more] = box.children;
+  const plan = () => { const x = get(), end = Date.now() + x?.minutes * 6e4; return x && { ...x, end, next: al.after(end) }; };
+  const draw = () => {
+    const x = plan(), mine = push.alarms();
+    document.querySelectorAll("#view [data-ms]").forEach((e) => { e.textContent = hm(new Date(Date.now() + Number(e.dataset.ms))); }); // 화면을 켜 두어도 '지금 시작하면'이 맞게
+    const no = !x ? "" : pushWhy() ? "여기서는 푸시 알람을 켤 수 없습니다. 까닭과 켜는 방법을 확인해 주세요."
+      : x.next > al.slot() + al.FAR ? "8일 안에 끝나는 것만 알람을 켤 수 있습니다. 달력에 넣어 주세요."
+      : !al.free(mine) ? "켤 수 있는 알람 6개가 모두 찼습니다. 켜 둔 알람에서 하나를 끄고 다시 눌러 주세요." : "";
+    btn.disabled = !x || !!no; btn.hidden = !!no;
+    note.textContent = !x ? "" : no || `지금 시작하면 알람은 ${hm(al.time(x.next))}입니다. ${x.minutes < 10 ? "곧 끝나는 일이라 끝난 뒤 10분쯤 늦게 올 수 있습니다." : "5분 단위로 올려 맞추며, 몇 분 늦게 올 수 있습니다."}`;
+    const html = (no ? `<button class="btn ghost" type="button">달력에 넣기</button>` : "") + (no || mine.some((a) => a.timer && al.upcoming(a)) ? `<a class="pane-link" href="#alarms">${no && pushWhy() ? "켜는 방법 보기" : "켜 둔 알람 보기"}</a>` : "");
+    if (more.dataset.html !== html) { more.dataset.html = html; more.innerHTML = html; }
+  };
+  more.onclick = (e) => { const x = e.target.matches("button") && plan(); if (x) toCalendar(x.name, alarmIcs({ id: crypto.randomUUID(), repeat: "once", label: `${x.name} 끝` }, new Date(x.end))); };
+  btn.onclick = async () => {
+    if (pushBusy) return pushWait();
+    const x = plan(), mine = push.alarms(), n = al.free(mine);
+    if (!x || !n) return draw();
+    if (mine.some((a) => a.name === x.name && a.next === x.next)) return toast("이미 켜 둔 알람입니다");
+    const next = () => Math.max(x.next, al.after(Date.now())); // 허락을 묻는 사이 지나갔으면 바로 다음 칸
+    let at;
+    const got = await pushDo(() => push.setAlarm(n, { id: n, name: x.name, every: 0, next: at = next(), timer: true }), true, out, `'${x.name}' 알람을`);
+    if (got?.r === "ok") {
+      out.textContent = `${hm(al.time(at))} 알람을 켰습니다. 설화봇을 닫아 두어도 옵니다.`;
+      // 예전 판에서 켠 같은 타이머가 함께 울리지 않게 꺼 둔다(지우지는 않는다)
+      const old = rem.load(), same = (r) => r.on && r.repeat === "once" && r.label === (x.old ?? x.name) && Math.abs(Date.parse(r.at) - x.end) < 6e5;
+      if (old.some(same)) { const list = old.map((r) => (same(r) ? { ...r, on: false } : r)); rem.save(list); rem.schedule(list, fire); }
+    }
+    draw();
+  };
+  clearInterval(doneTick);
+  doneTick = setInterval(() => (box.isConnected ? draw() : clearInterval(doneTick)), 15000);
+  draw();
+  return draw;
 }
 
 function fire(r) { if (r.event) remindEvents(true); else toast(rem.notify(r)); }
@@ -1053,7 +1081,7 @@ function renderAlarms(view) {
   const perm = "Notification" in window ? Notification.permission : "unsupported";
   const ready = !("serviceWorker" in navigator) || !!navigator.serviceWorker.controller;
   const permText = { granted: ready ? "브라우저 알림이 켜져 있습니다." : "알림은 허용됐지만 앱 준비가 덜 됐습니다. 앱을 한 번 닫았다 다시 열면 휴대폰 알림이 뜹니다.", denied: "브라우저 알림이 막혀 있습니다. 그동안은 화면 안 알림만 뜹니다.", default: "", unsupported: "이 브라우저는 알림을 지원하지 않아 화면 안 알림만 뜹니다." }[perm];
-  const pick = (n, step, unit) => Array.from({ length: n }, (_, i) => `<option value="${i}">${String(i * step).padStart(2, "0")}${unit}</option>`).join(""), today = al.dayOf();
+  const pick = (n, step, unit) => Array.from({ length: n }, (_, i) => `<option value="${i}">${String(i * step).padStart(2, "0")}${unit}</option>`).join(""), today = al.dayOf(), timers = rem.load().length > 0;
   view.innerHTML = `<div class="duo"><div><section class="card" id="push"></section>
   <section class="card"><h3>내 알람</h3>
     <p class="muted">정한 시각에 푸시로 알려 줍니다.</p>
@@ -1066,10 +1094,10 @@ function renderAlarms(view) {
     <div id="a-every" hidden><label class="f" for="a-last">마지막으로 한 날(이날부터 셉니다)</label><input id="a-last" type="date" min="2026-01-01" max="${today}" value="${today}"></div>
     <p class="muted notice" id="a-note" hidden></p>
     <button class="btn" id="a-add" type="button">알람 켜기</button><p class="muted perm-help" id="a-msg" role="status"></p></section></div>
-  <div><section class="card"><h3>켜 둔 알람</h3><div id="m-list"></div></section>
-  <section class="card"><h3>타이머</h3>
-    <p class="muted">탐작과 제작에서 켠 타이머가 모입니다. 설화봇이 열려 있을 때만 울립니다. 화면이 꺼지면 울리지 않으니 중요한 것은 달력에 넣으세요.</p>
-    ${isIOS() && !isInstalled() ? "" : perm === "default" ? `<button class="btn" id="perm" type="button">타이머 알림 허용하기</button><p class="muted perm-help" id="perm-msg" role="status"></p>` : `<p>${permText}</p>`}<div id="a-list"></div></section></div></div>` + resetBtn("알람과 타이머 모두 지우기");
+  <div><section class="card"><h3>켜 둔 알람</h3><p class="muted">탐작과 제작에서 켠 알람도 여기에 모입니다.</p><div id="m-list"></div></section>
+  <section class="card"${timers ? "" : " hidden"}><h3>전에 켠 타이머</h3>
+    <p class="muted">예전 판에서 켠 것입니다. 설화봇이 열려 있을 때만 울립니다. 이제 탐작과 제작에서는 닫아 두어도 오는 알람을 켤 수 있습니다.</p>
+    ${isIOS() && !isInstalled() ? "" : perm === "default" ? `<button class="btn" id="perm" type="button">타이머 알림 허용하기</button><p class="muted perm-help" id="perm-msg" role="status"></p>` : `<p>${permText}</p>`}<div id="a-list"></div></section></div></div>` + resetBtn(timers ? "알람과 타이머 모두 지우기" : "알람 모두 지우기");
   const left = (t) => { const m = Math.max(0, Math.round((t - Date.now()) / 60000)); return `${dur(m)} 남음`; };
   const draw = () => {
     if (!$("#a-list")) return clearInterval(alarmTick);
@@ -1111,7 +1139,7 @@ function renderAlarms(view) {
     const list = push.alarms().map((a) => ({ ...a, on: al.upcoming(a) })).filter((a) => a.on).sort((a, b) => a.on - b.on);
     $("#m-list").innerHTML = list.map((a) => { const name = esc(a.name), did = a.id === al.COTTAGE ? "수리했어요" : "오늘 했어요";
       return `<div class="alarm row-box"><div><b>${name}</b><br><span class="muted">${al.EVERY.find(([n]) => n === a.every)[1]} · 다음 ${al.when(a.on)}</span></div>
-        ${a.every > al.DAY ? `<button class="btn ghost" type="button" data-did="${a.id}" aria-label="${name} ${did}">${did}</button>` : ""}<button class="btn ghost" type="button" data-fix="${a.id}" aria-label="${name} 고치기">고치기</button><button class="btn ghost del" type="button" data-off="${a.id}" aria-label="${name} 끄기">끄기</button></div>`; }).join("") || `<p class="muted">켜 둔 알람이 없습니다.</p>`;
+        ${a.every > al.DAY ? `<button class="btn ghost" type="button" data-did="${a.id}" aria-label="${name} ${did}">${did}</button>` : ""}${a.timer ? "" : `<button class="btn ghost" type="button" data-fix="${a.id}" aria-label="${name} 고치기">고치기</button>`}<button class="btn ghost del" type="button" data-off="${a.id}" aria-label="${name} 끄기">끄기</button></div>`; }).join("") || `<p class="muted">켜 둔 알람이 없습니다.</p>`;
   };
   // a가 없으면 끄기. 바꾼 뒤 화면을 새로 그린다
   const put = async (n, a, what) => {
@@ -1127,8 +1155,8 @@ function renderAlarms(view) {
     const stop = (why, el) => { toast(why); $("#a-msg").textContent = why; el?.focus(); }; // 잠깐 뜨는 글을 놓쳐도 단추 아래에 남게
     if (!name) return stop("이름을 넣어 주세요", $("#a-label"));
     if (rep > al.DAY && !(last && last <= al.dayOf())) return stop(last ? "마지막으로 한 날은 오늘까지만 넣을 수 있습니다" : "마지막으로 한 날을 골라 주세요", $("#a-last"));
-    const used = push.alarms().filter((x) => al.upcoming(x)).map((x) => x.id), n = id || [3, 4, 5, 6, 7, 8].find((x) => !used.includes(x));
-    if (!n) return stop("직접 추가하는 알람은 6개까지 켤 수 있습니다");
+    const n = id || al.free(push.alarms());
+    if (!n) return stop("직접 추가한 것과 탐작·제작 알람을 더해 6개까지 켤 수 있습니다");
     if (await put(n, { id: n, name, every: rep, next: al.first({ every: rep, time, last }) }, `'${name}' 알람을`) && $("#a-label")) fill({});
   };
   $("#presets").onclick = (e) => {
@@ -1155,7 +1183,7 @@ function renderAlarms(view) {
     rem.save(list); rem.schedule(list, fire); draw();
     (tid ? $(`[data-toggle="${CSS.escape(tid)}"]`) : $("#a-label"))?.focus(); // 삭제 뒤에도 키보드 위치를 잃지 않게
   };
-  onReset("alarms", () => renderAlarms(view), "알림", "켜 둔 알람과 타이머를 모두 지울까요? 푸시 알림의 이벤트·공지·업데이트는 그대로 둡니다.");
+  onReset("alarms", () => renderAlarms(view), "알림", timers ? "켜 둔 알람과 타이머를 모두 지울까요? 푸시 알림의 이벤트·공지·업데이트는 그대로 둡니다." : "켜 둔 알람을 모두 지울까요? 푸시 알림의 이벤트·공지·업데이트는 그대로 둡니다.");
   draw(); mine(); fill({});
   pushPanel($("#push"), push.KINDS, () => { draw(); mine(); if (Notification.permission !== "default") { $("#perm")?.remove(); $("#perm-msg")?.remove(); } });
 }

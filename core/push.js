@@ -49,7 +49,8 @@ export const forget = () => write({ kinds: [] });
 // 켠 종류와 내 알람을 맞춘다. touch는 이번에 바꾼 알람 번호(나머지는 서버가 아직 안 보낸 차례를 지킨다). 답: ok, 새로 켜는 사람이 많아 막힘(hour 한 시간 몫, day 하루 몫, all 자리 없음, full 까닭 모름, busy 구글이 바쁨), fail
 export let at = ""; // 어디까지 갔는지(안 켜질 때 화면에 보이는 확인용 글자)
 async function apply(kinds, list, touch = []) {
-  list = list.filter((a) => upcoming(a)); // 끝난 한 번짜리는 치운다
+  const keep = list.filter((a) => upcoming(a) || a.next > slot() - 12); // 끝난 한 번짜리는 늦게 올 수 있어 한 시간은 이름과 번호를 남긴다
+  list = list.filter((a) => upcoming(a));
   at = "앱 준비 확인";
   const reg = await navigator.serviceWorker.getRegistration();
   let sub = reg && await limit(reg.pushManager.getSubscription());
@@ -65,16 +66,16 @@ async function apply(kinds, list, touch = []) {
     at = "기기 등록";
     sub ??= await limit(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(PUSH.key) }));
     at = "명단 적기";
-    await post("set", sub, { kinds, alarms: list.map((a) => [a.id, a.every, upcoming(a, slot())]), touch });
+    await post("set", sub, { kinds, alarms: list.map((a) => [a.id, a.every, upcoming(a, slot()) ?? slot() + 1]), touch });
   } catch (e) {
     at += e.message === "slow" ? " 20초 답 없음" : ` 오류 ${e.name}`;
     // 답만 잃어버렸을 수도 있다. 처음 켠 것은 명단에서도 지우고, 쓰던 것은 다음에 열 때 화면에 보이는 대로 다시 맞춘다
     if (!fresh) write({ ...saved(), broken: true });
-    else if (sub && !(await drop(sub))) write({ kinds, alarms: list, key: PUSH.key, endpoint: sub.endpoint, broken: true }); // 되돌리지도 못했으면 켜진 것으로 보여 끌 수 있게
+    else if (sub && !(await drop(sub))) write({ kinds, alarms: keep, key: PUSH.key, endpoint: sub.endpoint, broken: true }); // 되돌리지도 못했으면 켜진 것으로 보여 끌 수 있게
     return ["hour", "day", "all", "full", "busy"].includes(e.message) ? e.message : "fail";
   }
-  await remember(list);
-  if (write({ kinds, alarms: list, key: PUSH.key, endpoint: sub.endpoint })) return "ok";
+  await remember(keep);
+  if (write({ kinds, alarms: keep, key: PUSH.key, endpoint: sub.endpoint })) return "ok";
   await drop(sub); // 켠 것을 기억하지 못하면 끌 수도 없다
   return "fail";
 }
