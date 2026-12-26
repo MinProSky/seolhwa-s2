@@ -27,6 +27,9 @@ async function drop(sub) {
   return await sub.unsubscribe().catch(() => false) || told;
 }
 
+// 푸시 회사가 답하지 않으면 화면이 영영 '켜는 중'에 멈추므로 20초만 기다린다. 늦게 만들어진 주소는 다음에 누를 때 버리고 새로 만든다
+const limit = (p) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(no, 20000, new Error("slow")); })]).finally(() => clearTimeout(t)); };
+
 // 창 두 개에서 함께 눌러도 차례로, 그때의 저장값에서 바꾼다
 // shortcut: 다른 창이 방금 저장한 값은 조금 늦게 보여서 0.2초 기다렸다 읽는다, 그래도 어긋나면 저장을 IndexedDB로 옮기기
 const alone = (run) => (navigator.locks ? navigator.locks.request(KEY, () => new Promise((ok) => setTimeout(ok, 200)).then(run)) : run());
@@ -38,16 +41,16 @@ export const forget = () => write({ kinds: [] });
 // 켠 종류를 kinds로 맞춘다. 답: ok, full(자리 없음), fail
 async function apply(kinds) {
   const reg = await navigator.serviceWorker.getRegistration();
-  let sub = await reg?.pushManager.getSubscription();
+  let sub = reg && await limit(reg.pushManager.getSubscription());
   if (!kinds.length) {
     if (sub && !(await drop(sub))) return "fail";
     return write({ kinds: [] }) ? "ok" : "fail";
   }
   if (!reg) return "fail";
-  if (sub && saved().key !== PUSH.key) { await drop(sub); if (await reg.pushManager.getSubscription()) return "fail"; sub = null; } // 공개 키가 바뀌면 옛 주소로는 보낼 수 없다
+  if (sub && saved().key !== PUSH.key) { await drop(sub); if (await limit(reg.pushManager.getSubscription())) return "fail"; sub = null; } // 공개 키가 바뀌면 옛 주소로는 보낼 수 없다
   const fresh = !sub;
   try {
-    sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(PUSH.key) });
+    sub ??= await limit(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(PUSH.key) }));
     await post("set", sub, kinds);
   } catch (e) {
     // 답만 잃어버렸을 수도 있다. 처음 켠 것은 명단에서도 지우고, 쓰던 것은 다음에 열 때 화면에 보이는 대로 다시 맞춘다
@@ -72,7 +75,7 @@ export const sync = () => alone(async () => {
   if (!p.kinds.length || !ready() || !supported() || Notification.permission !== "granted") return;
   const reg = await navigator.serviceWorker.getRegistration(); // ready는 등록이 없으면 끝나지 않아 끄기까지 막는다
   if (!reg) return;
-  const sub = await reg.pushManager.getSubscription();
+  const sub = await limit(reg.pushManager.getSubscription());
   if (sub?.endpoint === p.endpoint && p.key === PUSH.key && !p.broken) return;
   if (await apply(p.kinds) !== "ok") write({ ...p, broken: true });
 });

@@ -893,6 +893,7 @@ const permHow = () => (isIOS() ? "아이폰 설정 → 알림 → 설화봇에�
   : "주소창 왼쪽 단추의 사이트 설정에서 알림을 허용하고") + " 설화봇을 다시 여세요.";
 // 휴대폰이 창을 띄우지 않고 답도 주지 않을 수 있어, 묻는 동안 할 일을 먼저 보여 준다
 function askNotify(out) {
+  if (out.textContent) toast("다시 묻고 있습니다. 창이 안 뜨면 화면의 안내대로 해 주세요"); // 또 눌렀을 때도 반응이 보이게
   if (Notification.permission === "default") out.textContent = "알림을 묻는 창이 뜨면 '허용'을 눌러 주세요. 창이 안 뜨면 이렇게 하세요.\n" + permHow();
   return Notification.requestPermission();
 }
@@ -912,7 +913,7 @@ function pushPanel(el, kinds, changed) {
   if (num) push.code().then((c) => { num.textContent = c; });
   el.onchange = async (e) => {
     const kind = e.target.dataset.push, on = e.target.checked;
-    if (pushBusy) return void (e.target.checked = !on);
+    if (pushBusy) { e.target.checked = !on; return toast("앞에 누른 것을 처리하고 있습니다. 잠시 기다려 주세요"); }
     let msg, help = "";
     try {
       // 아이폰은 누른 바로 그때만 허락을 물을 수 있어 다른 일보다 먼저 묻는다. 답이 없어도 다시 누를 수 있게 아직 잠그지 않는다
@@ -987,7 +988,7 @@ function renderAlarms(view) {
     if (timers.some((t) => new Date(t.dataset.at) <= Date.now())) return draw(); // 울린 알림은 '끝남'이나 다음 시각으로
     timers.forEach((t) => (t.textContent = left(new Date(t.dataset.at)))); // 평소에는 남은 시간만 갱신(버튼은 그대로)
   }, 30000);
-  $("#perm") && ($("#perm").onclick = async () => { try { await askNotify($("#perm-msg")); } catch { toast("알림 권한을 요청하지 못했습니다"); } if (!$("#perm")) return; renderAlarms(view); if ($("#perm-msg")) $("#perm-msg").textContent = askAgain(); });
+  $("#perm") && ($("#perm").onclick = async () => { try { await askNotify($("#perm-msg")); } catch { toast("알림 권한을 요청하지 못했습니다"); } if (!$("#perm")) return; renderAlarms(view); if ($("#perm-msg")) { $("#perm-msg").textContent = askAgain(); toast("아직 허용되지 않았습니다"); } });
   $("#a-add").onclick = () => {
     const label = $("#a-label").value.trim(), time = $("#a-time").value, repeat = $("#a-rep").value;
     if (!label || !time) return toast("이름과 시각을 넣어 주세요");
