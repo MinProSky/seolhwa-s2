@@ -34,7 +34,7 @@ export function canCut(req, skill) {
 
 // 재배 시간 → 타임 소모 수. 구간표를 넘으면 null(엑셀도 임의로 늘리지 않는다).
 export function leavesFor(minutes, brackets) {
-  if (!(minutes >= 0) || minutes > brackets.at(-1)[1]) return null;
+  if (minutes == null || !(minutes >= 0) || minutes > brackets.at(-1)[1]) return null;
   return brackets.findLast(([start]) => start <= minutes)[2];
 }
 
