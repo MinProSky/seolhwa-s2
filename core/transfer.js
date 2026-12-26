@@ -1,6 +1,6 @@
 // 저장값 전체를 한 파일로 옮긴다. 파일은 남이 고쳤을 수 있으니 하나라도 이상하면 통째로 거절한다.
 import { cleanLog, newRows, parseFile } from "./prices.js";
-import { valid as validAlarm } from "./reminders.js";
+import { today, valid as validAlarm } from "./reminders.js";
 
 export const MAX_FILE = 2 * 1024 * 1024; // shortcut: 시세 약 4만 개까지, 넘으면 내보낼 때 알린다. 기록이 그만큼 쌓이면 나눠 담기를 넣는다
 const APP = "설화봇", KIND = "전체";
@@ -26,7 +26,7 @@ const CLEAN = {
     buy: names(o.buy),
   } : null),
   todo: (o) => ({ done: keep(o?.done, time), hide: names(o?.hide) }),
-  alarms: (l) => (Array.isArray(l) ? l.filter((r) => plain(r) && validAlarm(r) && typeof r.id === "string" && typeof r.label === "string" && r.label && typeof r.on === "boolean" && Object.values(r).every((v) => typeof v === "boolean" || (typeof v === "string" && v.length <= 2000))) : []),
+  alarms: (l) => (Array.isArray(l) ? l.filter((r) => plain(r) && validAlarm(r) && typeof r.id === "string" && typeof r.label === "string" && r.label && typeof r.on === "boolean" && Object.values(r).every((v) => typeof v === "boolean" || Number.isInteger(v) || (typeof v === "string" && v.length <= 2000))) : []),
 };
 const LABEL = { log: "시세 기록", crops: "작물 즐겨찾기", recipeFavs: "레시피 즐겨찾기", calc: "계산 입력값", craft: "제작 계획", todo: "하루 할 일", alarms: "알림" };
 
@@ -58,7 +58,7 @@ export function parseAll(str) {
 }
 
 const recipeKey = (r) => JSON.stringify([r?.facility ?? "", r?.minutes ?? null, r?.price ?? null, Object.entries(r?.inputs ?? {}).sort()]);
-const alarmKey = (r) => JSON.stringify(r.event ? [r.event] : [r.label, r.repeat, r.time, r.at]); // 이벤트 알림은 날짜가 고쳐져도 같은 알림
+const alarmKey = (r) => JSON.stringify(r.event ? [r.event] : [r.label, r.repeat, r.time, r.at, r.days]); // 이벤트 알림은 날짜가 고쳐져도 같은 알림
 const sorted = (v) => (plain(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, sorted(x)])) : v);
 
 // 파일(got)을 지금 값에 합친 결과와, 무엇이 바뀌는지 적은 줄들. 겹치면 파일 것을 쓰고 파일에 없는 것은 그대로 둔다.
@@ -99,8 +99,10 @@ export function mergeAll(state, alarms, got, defaults) {
 
   // 같은 알림도 기기마다 id가 달라 내용으로 견준다
   const list = [...alarms]; let more = 0, turned = 0;
-  for (const r of got.alarms) {
+  for (let r of got.alarms) {
     const i = list.findIndex((x) => alarmKey(x) === alarmKey(r));
+    if (r.last > today()) r = { ...r, last: today() }; // 시계가 틀린 기기에서 온 앞날
+    if (r.last < list[i]?.last) r = { ...r, last: list[i].last }; // 옛 파일이 더 늦게 한 날을 지우지 않게
     if (i < 0) { list.push(list.some((x) => x.id === r.id) ? { ...r, id: crypto.randomUUID() } : r); more++; }
     else if (!same(sorted({ ...list[i], id: 0 }), sorted({ ...r, id: 0 }))) { list[i] = { ...r, id: list[i].id }; turned++; }
   }

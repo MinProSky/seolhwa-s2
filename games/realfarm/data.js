@@ -110,6 +110,7 @@ export const todos = [
   { id: "mine", name: "광산 일일 미션", daily: true, verified: "official", source: "S19·S20", note: "" },
   { id: "party", name: "잔치 게임 참여", daily: true, verified: "official", source: "S19·S20", note: "잔치가 열릴 때만 있습니다." },
   { id: "pumasi", name: "품앗이 5번", verified: "wiki", source: "S4", note: "0시에 다시 채워진다고 합니다.", facts: [["품앗이 하루 횟수", "5번"], ["품앗이가 다시 채워지는 때", "0시"]] },
+  { id: "moai", name: "모아이 새싹 물주기", verified: "unverified", source: "S28·S29", note: "한 새싹에게 7일 동안 하루도 빠짐없이 물을 주면 레알을 받고 석상 레벨이 오른다고 합니다.", facts: [["모아이 물주기를 다시 할 수 있는 때", null], ["모아이 새싹 하나를 키우는 날수", "7일"]] },
   { id: "quest", name: "일일 퀘스트", daily: true, verified: "official", source: "S23", note: "어제 받은 것은 끝내면 바로, 오늘 받은 것은 끝낸 뒤 내일 다시 들어오면 새로 나옵니다." },
   { id: "challenge", name: "도전 퀘스트", verified: "wiki", source: "S4·S24", note: "3개까지, 일반 레벨 70부터는 5개까지 합니다. 6시간마다 새로 나온다고 합니다.", facts: [["도전 퀘스트가 새로 나오는 간격", "6시간"]] },
 ];
@@ -129,7 +130,7 @@ export const events = [
 
 // 출처. 값마다 source에 이 기호를 남긴다(여러 개면 ·). author·date(글 날짜)·checked(우리가 확인한 날)·license·changed(우리가 바꾼 것)
 // kind: wiki 위키, official 공식/공공, community 카페·블로그 글, calculator 남의 계산기(공식만 참고, 코드·글·화면은 가져오지 않음)
-const C = "2026-12-23", C2 = "2026-12-24", C3 = "2026-12-25";
+const C = "2026-12-23", C2 = "2026-12-24", C3 = "2026-12-25", C4 = "2026-12-26";
 export const sources = {
   S1: { name: "App Store 레알팜 소개", author: "네오게임즈(개발사)", date: null, checked: C, url: "https://apps.apple.com/kr/app/id1067716366", license: "저작권 개발사", changed: "사실만 우리 말로 요약", kind: "official" },
   S2: { name: "한국콘텐츠진흥원 WelCon 레알팜", author: "한국콘텐츠진흥원", date: null, checked: C, url: "https://welcon.kocca.kr/en/directory/content/real-farm--799", license: "표기 없음", changed: "사실만 우리 말로 요약", kind: "official" },
@@ -156,6 +157,9 @@ export const sources = {
   S25: { name: "라운지 공략 「장비와 추가옵션 줄임말 정리 개정판」", author: "카페 이용자의 글(운영자 계정이 옮겨 실음)", date: "2021-04-15", checked: C3, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/235009", license: "표기 없음", changed: "줄임말(썬·헬)의 뜻만 우리 말로 요약", kind: "community" },
   S26: { name: "알바·품앗이 한 사람이 맡는 수(5개까지)", author: "주인이 게임에서 확인한 값", date: "2026-12-25", checked: C3, url: null, license: "해당 없음", changed: "5개를 기계 5대를 한 번씩 돕는 것으로 봄. S4·S27의 설명과 S15·S17의 계산도 같음. 공식 자료는 찾지 못함", kind: "owner" },
   S27: { name: "라운지 글 「초보일때 알아두면 좋은 것들」", author: "라운지 이용자", date: "2021-07-16", checked: C3, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/297075", license: "표기 없음", changed: "알바는 품을 5회 해 준다는 뜻만 우리 말로 요약", kind: "community" },
+  S28: { name: "라운지 글 「모아이석상 잘아시는분~~」의 답글", author: "라운지 이용자", date: "2022-01-11", checked: C4, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/449449", license: "표기 없음", changed: "7일 동안 매일 물주기와 보상만 우리 말로 요약. S29와 내용이 같음. 다시 할 수 있는 시각은 나오지 않음", kind: "community" },
+  S29: { name: "라운지 글 「모아이석상」의 답글", author: "라운지 이용자", date: "2022-01-13", checked: C4, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/450922", license: "표기 없음", changed: "물주기를 거르지 않아야 한다는 것과 보상만 우리 말로 요약", kind: "community" },
+  S30: { name: "코티지정원을 때마다 수리해야 한다는 것", author: "주인이 게임에서 확인한 값", date: "2026-12-26", checked: C4, url: null, license: "해당 없음", changed: "며칠마다인지는 공개 자료에서 찾지 못해 이용자가 직접 정함", kind: "owner" },
 };
 
 // 데이터 라이선스(앱 정보 화면에 보임)
@@ -188,10 +192,13 @@ export const defaultRecipes = {
 
 
 // 알림 빠른 등록 틀
+// repeat가 days인 것은 바로 넣지 않고 '새 알림' 칸을 채워 준다(며칠마다인지는 이용자가 정한다)
 export const reminderPresets = [
+  { label: "모아이 새싹 물주기", chip: "모아이 새싹 물주기(매일 밤 9시)", time: "21:00", repeat: "daily" },
+  { label: "코티지정원 수리", chip: "코티지정원 수리(며칠마다)", time: "21:00", repeat: "days" },
   { label: "품앗이 다시 채워짐(밤 0시)", time: "00:00", repeat: "daily" },
   { label: "도전 퀘스트 확인", time: "06:00", repeat: "every6h" },
 ];
 
 // 엑셀 계산기의 상수(입자가속기 단계표, 고옷 기대 개수, 보따 공식)는 core/realfarm.js에 있고 출처는 calcSources를 따른다.
-export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8·S15·S17·S26·S27", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15·S26·S27", guide: "S1·S2·S3·S4·S8·S19·S20·S23·S24", events: "S19·S21", manual: "S4·S22·S25·S26", enhance: "S17", costume: "S8·S18", recipes: "S15·S17·S7" };
+export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8·S15·S17·S26·S27", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15·S26·S27", guide: "S1·S2·S3·S4·S8·S19·S20·S23·S24·S28·S29", alarms: "S4·S28·S29·S30", events: "S19·S21", manual: "S4·S22·S25·S26", enhance: "S17", costume: "S8·S18", recipes: "S15·S17·S7" };

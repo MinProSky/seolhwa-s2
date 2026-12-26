@@ -20,5 +20,11 @@
   }
  ],
  "notices": [],
- "updates": []
+ "updates": [
+  {
+   "id": "repeat-alarms-2026-12",
+   "title": "모아이와 코티지정원 수리 알림을 넣었습니다",
+   "date": "2026-12-26"
+  }
+ ]
 }
