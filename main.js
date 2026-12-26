@@ -988,6 +988,8 @@ function pushPanel(el, kinds, changed) {
     pushPanel(el, kinds, changed); const st = $("[role=status]", el); if (st && !st.textContent) st.textContent = got.help; $(`[data-push="${kind}"]`, el)?.focus(); changed?.();
   };
 }
+// 새로 켜는 사람이 몰려 막혔을 때의 까닭
+const MANY = "지금 알림을 켜는 분이 많아 잠시 막았습니다.", REST = "공략과 계산은 그대로 쓸 수 있습니다.";
 const pushWait = () => toast("앞에 누른 것을 처리하고 있습니다. 잠시 기다려 주세요");
 // 허락을 묻고 명단을 바꾼다. 푸시 종류와 내 알람이 같이 쓴다. 답: { r, help }, 다시 눌러 밀려났으면 null
 async function pushDo(run, on, out, what) {
@@ -1004,7 +1006,8 @@ async function pushDo(run, on, out, what) {
       r = await run();
       if (r === "ok" && on) startAlarms();
       noAnswer = r === "fail" && on && isSamsung(); askStep = push.at; // 허용한 뒤 등록이 멈추는 일도 있다
-      msg = { ok: `${what} ${on ? "켰습니다" : "껐습니다"}`, full: "지금은 새로 켤 수 없습니다. 내일 다시 눌러 주세요", fail: `${on ? "켜지" : "끄지"} 못했습니다. 인터넷을 확인하고 다시 눌러 주세요` }[r];
+      msg = { ok: `${what} ${on ? "켰습니다" : "껐습니다"}`, hour: `${MANY} 1시간쯤 뒤에 다시 눌러 주세요. ${REST}`, full: `${MANY} 1시간쯤 뒤에 다시 눌러 주세요. ${REST}`, day: `오늘 새로 켤 수 있는 인원이 찼습니다. 내일 다시 눌러 주세요. ${REST}`,
+        all: `알림을 받을 수 있는 자리가 모두 찼습니다. ${REST}`, busy: "지금 누르는 사람이 많습니다. 1분쯤 뒤에 다시 눌러 주세요", fail: `${on ? "켜지" : "끄지"} 못했습니다. 인터넷을 확인하고 다시 눌러 주세요` }[r];
       if (r !== "ok") help = msg;
     }
   } catch { if (tap !== pushTap) return null; if (pushBusy) { noAnswer = on && isSamsung(); askStep = push.at; } msg = help = "바꾸지 못했습니다. 잠시 뒤 다시 눌러 주세요"; }

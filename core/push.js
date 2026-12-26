@@ -23,7 +23,7 @@ async function post(op, sub, more) {
   const r = await fetch(PUSH.url, { method: "POST", headers: { "Content-Type": "text/plain" }, credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(20000),
     body: JSON.stringify({ op, endpoint, p256dh: bare(keys.p256dh), auth: bare(keys.auth), ...more }) });
   const a = await r.json();
-  if (!a?.ok) throw new Error(a?.error);
+  if (!a?.ok) throw new Error(a?.error === "full" && ["hour", "day", "all"].includes(a.when) ? a.when : a?.error); // 옛 구글 코드는 까닭 없이 full만 답한다
 }
 
 // 명단에서 지우고 이 기기의 주소도 없앤다. 둘 중 하나만 돼도 알림은 더 오지 않는다(없앤 주소는 다음에 보낼 때 명단에서 지워진다)
@@ -46,7 +46,7 @@ export const off = () => alone(() => apply([], []));
 // 허락이 풀린 동안 꺼진 것으로 보였던 종류가, 하나를 켤 때 함께 살아나지 않게 한다
 export const forget = () => write({ kinds: [] });
 
-// 켠 종류와 내 알람을 맞춘다. touch는 이번에 바꾼 알람 번호(나머지는 서버가 아직 안 보낸 차례를 지킨다). 답: ok, full(자리 없음), fail
+// 켠 종류와 내 알람을 맞춘다. touch는 이번에 바꾼 알람 번호(나머지는 서버가 아직 안 보낸 차례를 지킨다). 답: ok, 새로 켜는 사람이 많아 막힘(hour 한 시간 몫, day 하루 몫, all 자리 없음, full 까닭 모름, busy 구글이 바쁨), fail
 export let at = ""; // 어디까지 갔는지(안 켜질 때 화면에 보이는 확인용 글자)
 async function apply(kinds, list, touch = []) {
   list = list.filter((a) => upcoming(a)); // 끝난 한 번짜리는 치운다
@@ -71,7 +71,7 @@ async function apply(kinds, list, touch = []) {
     // 답만 잃어버렸을 수도 있다. 처음 켠 것은 명단에서도 지우고, 쓰던 것은 다음에 열 때 화면에 보이는 대로 다시 맞춘다
     if (!fresh) write({ ...saved(), broken: true });
     else if (sub && !(await drop(sub))) write({ kinds, alarms: list, key: PUSH.key, endpoint: sub.endpoint, broken: true }); // 되돌리지도 못했으면 켜진 것으로 보여 끌 수 있게
-    return e.message === "full" ? "full" : "fail";
+    return ["hour", "day", "all", "full", "busy"].includes(e.message) ? e.message : "fail";
   }
   await remember(list);
   if (write({ kinds, alarms: list, key: PUSH.key, endpoint: sub.endpoint })) return "ok";
