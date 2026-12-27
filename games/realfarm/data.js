@@ -120,7 +120,7 @@ export const guide = [
       "타임리프: 작물을 바로 거두게 해 주는 물건. 고미(고농축 미네랄)와 시균(시간의 균열)으로 만듭니다.",
       "알바: 이웃의 기계에 품앗이를 해 주고 골드를 받는 일.",
       "이삭: 이웃 삭제. 알바가 끝나면 이삭해 달라고 합니다."] },
-  { group: "처음 시작", title: "게임 속 시간", verified: "wiki", source: "S4",
+  { group: "처음 시작", title: "게임 속 시간", verified: "wiki", source: "S4", to: ["calc?plant", "작물을 심을 시각 보기"],
     facts: [["게임 속 하루", "현실 1분"], ["게임 속 한 달", "현실 약 30분"], ["게임 속 1년", "현실 6시간 5분(윤년 6시간 6분)"]],
     body: "현실 1분이 게임 속 하루입니다. 현실 1시간이면 약 두 달, 6시간 5분(윤년은 6시간 6분)이면 1년이 지납니다. 현실 약 30분이 게임 속 한 달이니, 심기 전에 게임 속 달을 확인하세요." },
   { group: "처음 시작", title: "초기화 시각", verified: "official", source: "S19·S20·S23",
@@ -382,4 +382,4 @@ export const reminderPresets = [
 ];
 
 // 엑셀 계산기의 상수(입자가속기 단계표, 고옷 기대 개수, 보따 공식)는 core/realfarm.js에 있고 출처는 calcSources를 따른다.
-export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8·S15·S17·S26·S27", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15·S26·S27", guide: "S1·S2·S3·S4·S8·S19·S20·S23·S24·S26·S27·S28·S29·S30·S31·S32·S33·S34·S35·S36·S37·S38·S39·S40·S41·S42·S43·S44·S45·S46·S47·S48·S49·S50·S51·S52·S53·S54·S55·S56·S57·S58·S59·S60·S61", alarms: "S4·S28·S29·S30", events: "S19·S21", manual: "S4·S22·S25·S26", enhance: "S17", costume: "S8·S18", recipes: "S15·S17·S7" };
+export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8·S15·S17·S26·S27", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15·S26·S27", guide: "S1·S2·S3·S4·S8·S19·S20·S23·S24·S26·S27·S28·S29·S30·S31·S32·S33·S34·S35·S36·S37·S38·S39·S40·S41·S42·S43·S44·S45·S46·S47·S48·S49·S50·S51·S52·S53·S54·S55·S56·S57·S58·S59·S60·S61", alarms: "S4·S28·S29·S30", events: "S19·S21", manual: "S4·S22·S25·S26", enhance: "S17", costume: "S8·S18", plant: "S3·S4", recipes: "S15·S17·S7" };

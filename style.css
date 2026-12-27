@@ -148,6 +148,7 @@ h3 > .ask { margin-left:7px }
 .ci-icon[src$="enhance.svg"] { background:#eee9ff }
 .ci-icon[src$="bodda.svg"] { background:#fff1db }
 .ci-icon[src$="goot.svg"] { background:#ffe7ef }
+.ci-icon[src$="plant.svg"] { background:#edf7d6 }
 .ci-icon[src$="costume.svg"] { background:#def5ff }
 .ci-text { display:flex; flex-wrap:wrap; align-items:baseline; gap:1px 9px; font-size:1.06rem }
 .ci-text small,.st-sum { font-size:.8125rem }

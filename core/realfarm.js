@@ -14,6 +14,29 @@ export function plantIn(season, month) {
   return has(inn) ? inn.replace(/\s*(상시|\d.*)$/, "") : null;
 }
 
+// 게임 속 하루 = 현실 1분, 1년 = 365분이고 4년마다 하루 더(S4 위키, 확인 필요)
+const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const dayOfYear = (month, day) => MONTH_DAYS.slice(0, month - 1).reduce((a, b) => a + b, 0) + Math.min(Math.max(1, day), MONTH_DAYS[month - 1]) - 1;
+// 맞춘 날에서 현실 minutes분이 지난 게임 속 달과 날
+export function gameDate(month, day, minutes = 0) {
+  let n = (dayOfYear(month, day) + minutes - Math.floor(minutes / 1461)) % 365, m = 0; // 윤년의 하루는 4년에 한 번 뺀다
+  while (n >= MONTH_DAYS[m]) n -= MONTH_DAYS[m++];
+  return { month: m + 1, day: n + 1 };
+}
+// 작물을 심을 수 있을 때까지 wait분, 그때부터 심을 수 있는 동안 last분(1년 내내면 null). 바깥 밭에 못 심으면 바깥 밭은 빠지고, 시설 줄은 바깥 밭의 달도 함께 센다
+export function plantWait(season, month, day) {
+  const by = MONTH_DAYS.map((_, i) => plantIn(season, i + 1)), house = by.find(Boolean), today = dayOfYear(month, day);
+  return [["바깥 밭", (p) => p === ""], ...(house ? [[house, (p) => p != null]] : [])].flatMap(([place, ok]) => {
+    const open = by.flatMap((p, i) => Array(MONTH_DAYS[i]).fill(ok(p))), at = (k) => open[(today + k) % 365];
+    if (!open.includes(true)) return [];
+    if (!open.includes(false)) return [{ place, wait: 0, last: null }];
+    let wait = 0, last = 0;
+    while (!at(wait)) wait++;
+    while (at(wait + last)) last++;
+    return [{ place, wait, last }];
+  });
+}
+
 // 공략에서 낱말 찾기. 띄어쓰기는 가리지 않고 낱말이 모두 있는 글만, 제목에 있는 것부터. hit는 제목에 없는 낱말이 나온 줄. 찾을 글자가 없으면 null
 export function findGuides(list, q) {
   const flat = (s) => s.replace(/<[^>]*>/g, "").replace(/\s/g, "").toLowerCase();
