@@ -7,7 +7,7 @@ import * as push from "./core/push.js";
 import * as al from "./core/alarms.js";
 import { createStore } from "./core/store.js";
 import * as rf from "./core/realfarm.js";
-import { alarmIcs, deadline, dueEvents, icsText, remindAt, syncEvents, todoDone, upcoming } from "./core/events.js";
+import { alarmIcs, deadline, dueEvents, ending, icsText, remindAt, syncEvents, todoDone, upcoming } from "./core/events.js";
 import { cleanLog, priceItems, sparkPoints, topPrice } from "./core/prices.js";
 import { MAX_FILE, OWN_NAME, ownId, exportAll, mergeAll, parseAll, parseBook } from "./core/transfer.js";
 import { dur, factsOf, reportText } from "./core/report.js";
@@ -206,10 +206,11 @@ function todoCard(box) {
       const note = [t.note, on && !t.daily ? `${hm(new Date(done[t.id]))}에 표시함.` : ""].filter(Boolean).join(" ");
       return `<li><div class="todo-row"><label class="check"><input type="checkbox" data-todo="${esc(t.id)}"${on ? " checked" : ""}${note ? ` aria-describedby="todo-${t.id}"` : ""}> <span>${t.name}</span>${t.facts || t.own ? "" : badge(t.verified)}</label>${t.own ? `<button class="btn ghost del" type="button" data-del="${esc(t.id)}" aria-label="${t.name} 지우기">지우기</button>` : t.facts ? ask(t.verified, `todo:${t.id}`, t.name) : ""}</div>${note ? `<p class="muted notice" id="todo-${t.id}">${note}</p>` : ""}</li>`;
     };
-    const top = `<h3>하루 할 일</h3>${show.length ? `<ul class="todo">${show.map(row).join("")}</ul>` : `<p class="muted">모든 항목을 숨겼습니다.</p>`}`, html = `<p class="muted notice">'공식 확인' 표시가 붙은 일과 모아이 새싹 물주기, 내가 넣은 일은 한국 시간 0시에 체크가 저절로 풀립니다. 나머지는 직접 풀어 주세요.</p>
-      <details${open ? " open" : ""}><summary>보일 항목 고르기</summary>${G.todos.map((t) => `<label class="check"><input type="checkbox" data-show="${t.id}"${hide.includes(t.id) ? "" : " checked"}> ${t.name}</label>`).join("")}</details>`;
+    const soon = hide.includes("events") ? [] : ending(G.events); // "events": '보일 항목 고르기'에서 껐다
+    const top = `${soon.length ? `<h3>곧 끝나는 이벤트</h3><div class="ending">${soon.map((e) => `<a href="#guide?events" data-ending="${esc(e.id)}"><b>${esc(e.name)}</b><span class="badge ${e.days ? "official" : "timer"}">${e.left}</span></a>`).join("")}</div>` : ""}<h3>하루 할 일</h3>${show.length ? `<ul class="todo">${show.map(row).join("")}</ul>` : `<p class="muted">모든 항목을 숨겼습니다.</p>`}`, html = `<p class="muted notice">'공식 확인' 표시가 붙은 일과 모아이 새싹 물주기, 내가 넣은 일은 한국 시간 0시에 체크가 저절로 풀립니다. 나머지는 직접 풀어 주세요.</p>
+      <details${open ? " open" : ""}><summary>보일 항목 고르기</summary>${[{ id: "events", name: "곧 끝나는 이벤트" }, ...G.todos].map((t) => `<label class="check"><input type="checkbox" data-show="${t.id}"${hide.includes(t.id) ? "" : " checked"}> ${t.name}</label>`).join("")}</details>`;
     if (top + html === last) return;
-    const el = document.activeElement, f = el?.dataset ?? {}, sel = rest.contains(el) && el.matches("summary") ? "summary" : f.todo ? `[data-todo="${CSS.escape(f.todo)}"]` : f.show ? `[data-show="${f.show}"]` : f.ask ? `[data-ask="${f.ask}"]` : null;
+    const el = document.activeElement, f = el?.dataset ?? {}, sel = rest.contains(el) && el.matches("summary") ? "summary" : f.todo ? `[data-todo="${CSS.escape(f.todo)}"]` : f.show ? `[data-show="${f.show}"]` : f.ask ? `[data-ask="${f.ask}"]` : f.ending ? `[data-ending="${CSS.escape(f.ending)}"]` : null;
     list.innerHTML = top; rest.innerHTML = html; last = top + html;
     if (sel) $(sel, box)?.focus(); // 다시 그려도 키보드 위치를 잃지 않게
   };

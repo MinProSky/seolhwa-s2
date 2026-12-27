@@ -24,6 +24,9 @@ export function upcoming(events, now = new Date()) {
 // 마감 알림: 마감 12시간 전(자정에 끝나면 마지막 날 낮 12시). 하루짜리 일정은 시작하기 전이 마감이다.
 export const deadline = (e) => new Date(e.oneDay ? e.start : e.end);
 export const remindAt = (e) => new Date(deadline(e) - 12 * 36e5);
+// 첫 화면에 보일 곧 끝나는 것: 챙길 수 있는 마지막 날까지 7일이 안 남은 것만, 먼저 끝나는 순서. days가 0이면 오늘이 그 마지막 날
+export const ending = (events, now = new Date()) => events.map((e) => ({ ...e, ...eventState(e, now), days: dayNo(deadline(e) - 1) - dayNo(now) }))
+  .filter((e) => (e.state === "now" || e.oneDay) && now < deadline(e) && e.days < 7).sort((a, b) => deadline(a) - deadline(b));
 // 새 판에서 이벤트 날짜가 바뀌면 알림 시각도 맞춘다
 export const syncEvents = (list, events) => list.map((r) => {
   const e = r.event && events.find((x) => x.name === r.event), at = e && remindAt(e).toISOString();
