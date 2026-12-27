@@ -318,6 +318,11 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
 .todo { list-style:none; margin:0; padding:0 }
 .todo .notice { margin:-6px 0 8px 28px }
 .todo .check { font-weight:700 }
+.todo .del { margin:0 0 0 auto; flex:none }
+.todo-row:has(.del) { gap:16px; margin-top:6px }
+.todo .check span { overflow-wrap:anywhere }
+#todo form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; margin:8px 0 14px }
+#todo form .btn { margin:0 }
 
 /* 설명서 탭 */
 .man h4 { margin:12px 0 2px; font-size:.875rem; color:var(--blue) }

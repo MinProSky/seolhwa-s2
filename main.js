@@ -9,7 +9,7 @@ import { createStore } from "./core/store.js";
 import * as rf from "./core/realfarm.js";
 import { alarmIcs, deadline, dueEvents, icsText, remindAt, syncEvents, todoDone, upcoming } from "./core/events.js";
 import { cleanLog, priceItems, sparkPoints, topPrice } from "./core/prices.js";
-import { MAX_FILE, exportAll, mergeAll, parseAll, parseBook } from "./core/transfer.js";
+import { MAX_FILE, OWN_NAME, ownId, exportAll, mergeAll, parseAll, parseBook } from "./core/transfer.js";
 import { dur, factsOf, reportText } from "./core/report.js";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -184,32 +184,49 @@ function guidePage(view) {
 
 // 하루 할 일: 표시한 시각을 저장하고, 비울 때가 됐는지는 볼 때마다 따진다(며칠 만에 열어도 맞게)
 function todoCard(box) {
-  const state = () => { const s = store.get("todo"); return { done: { ...s.done }, hide: Array.isArray(s.hide) ? s.hide : [] }; };
+  const state = () => { const s = store.get("todo"); return { done: { ...s.done }, hide: Array.isArray(s.hide) ? s.hide : [], own: Array.isArray(s.own) ? s.own : [] }; };
+  box.innerHTML = `<div></div><form><label class="sr-only" for="todo-name">내 할 일 이름</label><input id="todo-name" maxlength="${OWN_NAME}" placeholder="내 할 일(예: 두레 출석)" autocomplete="off" enterkeyhint="done"><button class="btn ghost" type="submit">넣기</button></form><div></div>`;
+  const [list, form, rest] = box.children;
   let last, open = false;
   const draw = () => {
-    const { done, hide } = state(), show = G.todos.filter((t) => !hide.includes(t.id));
+    const { done, hide, own } = state(), show = [...G.todos.filter((t) => !hide.includes(t.id)), ...own.map((t) => ({ ...t, name: esc(t.name), daily: true, own: true }))];
     const row = (t) => {
       const on = todoDone(t, done[t.id]);
       const note = [t.note, on && !t.daily ? `${hm(new Date(done[t.id]))}에 표시함.` : ""].filter(Boolean).join(" ");
-      return `<li><div class="todo-row"><label class="check"><input type="checkbox" data-todo="${t.id}"${on ? " checked" : ""}${note ? ` aria-describedby="todo-${t.id}"` : ""}> <span>${t.name}</span>${t.facts ? "" : badge(t.verified)}</label>${t.facts ? ask(t.verified, `todo:${t.id}`, t.name) : ""}</div>${note ? `<p class="muted notice" id="todo-${t.id}">${note}</p>` : ""}</li>`;
+      return `<li><div class="todo-row"><label class="check"><input type="checkbox" data-todo="${esc(t.id)}"${on ? " checked" : ""}${note ? ` aria-describedby="todo-${t.id}"` : ""}> <span>${t.name}</span>${t.facts || t.own ? "" : badge(t.verified)}</label>${t.own ? `<button class="btn ghost del" type="button" data-del="${esc(t.id)}" aria-label="${t.name} 지우기">지우기</button>` : t.facts ? ask(t.verified, `todo:${t.id}`, t.name) : ""}</div>${note ? `<p class="muted notice" id="todo-${t.id}">${note}</p>` : ""}</li>`;
     };
-    const html = `<h3>하루 할 일</h3>${show.length ? `<ul class="todo">${show.map(row).join("")}</ul>` : `<p class="muted">모든 항목을 숨겼습니다.</p>`}
-      <p class="muted notice">'공식 확인' 표시가 붙은 일은 한국 시간 0시에 체크가 저절로 풀립니다. 나머지는 직접 풀어 주세요.</p>
+    const top = `<h3>하루 할 일</h3>${show.length ? `<ul class="todo">${show.map(row).join("")}</ul>` : `<p class="muted">모든 항목을 숨겼습니다.</p>`}`, html = `<p class="muted notice">'공식 확인' 표시가 붙은 일과 모아이 새싹 물주기, 내가 넣은 일은 한국 시간 0시에 체크가 저절로 풀립니다. 나머지는 직접 풀어 주세요.</p>
       <details${open ? " open" : ""}><summary>보일 항목 고르기</summary>${G.todos.map((t) => `<label class="check"><input type="checkbox" data-show="${t.id}"${hide.includes(t.id) ? "" : " checked"}> ${t.name}</label>`).join("")}</details>`;
-    if (html === last) return;
-    const el = document.activeElement, f = el?.dataset ?? {}, sel = box.contains(el) && el.matches("summary") ? "summary" : f.todo ? `[data-todo="${f.todo}"]` : f.show ? `[data-show="${f.show}"]` : f.ask ? `[data-ask="${f.ask}"]` : null;
-    box.innerHTML = last = html;
+    if (top + html === last) return;
+    const el = document.activeElement, f = el?.dataset ?? {}, sel = rest.contains(el) && el.matches("summary") ? "summary" : f.todo ? `[data-todo="${CSS.escape(f.todo)}"]` : f.show ? `[data-show="${f.show}"]` : f.ask ? `[data-ask="${f.ask}"]` : null;
+    list.innerHTML = top; rest.innerHTML = html; last = top + html;
     if (sel) $(sel, box)?.focus(); // 다시 그려도 키보드 위치를 잃지 않게
   };
+  const save = (s) => { open = $("details", rest).open; store.set("todo", s); checkSaved(); draw(); };
   box.onchange = (e) => {
     const { todo, show } = e.target.dataset, s = state();
+    if (!todo && !show) return;
     if (todo) e.target.checked ? (s.done[todo] = Date.now()) : delete s.done[todo];
     if (show) s.hide = e.target.checked ? s.hide.filter((x) => x !== show) : [...s.hide, show];
-    open = $("details", box).open;
-    store.set("todo", s); checkSaved(); draw();
+    save(s);
+  };
+  list.onclick = (e) => {
+    const id = e.target.dataset.del, s = state();
+    if (!id) return;
+    s.own = s.own.filter((t) => t.id !== id); delete s.done[id];
+    save(s); ($("[data-del]", list) ?? $("summary", rest)).focus({ preventScroll: true }); // 입력칸에 두면 휴대폰 글자판이 올라온다
+  };
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const input = $("input", form), name = input.value.trim(), s = state();
+    const why = !name ? "할 일 이름을 넣어 주세요" : [...G.todos, ...s.own].some((t) => t.name === name) ? "이미 있는 할 일입니다" : s.own.length >= 10 ? "내 할 일은 10개까지 넣을 수 있습니다" : "";
+    input.focus({ preventScroll: true });
+    if (why) return toast(why);
+    s.own.push({ id: ownId(), name }); input.value = "";
+    save(s); toast("내 할 일에 넣었습니다");
   };
   draw();
-  eventTick = setInterval(() => { open = $("details", box).open; draw(); }, 1000); // 켜 둔 채 0시가 지나도 비운다
+  eventTick = setInterval(() => { open = $("details", rest).open; draw(); }, 1000); // 켜 둔 채 0시가 지나도 비운다
 }
 
 let eventTick;

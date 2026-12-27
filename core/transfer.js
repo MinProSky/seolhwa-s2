@@ -3,6 +3,8 @@ import { cleanLog, newRows, parseFile } from "./prices.js";
 import { valid as validAlarm } from "./reminders.js";
 
 export const MAX_FILE = 2 * 1024 * 1024; // shortcut: 시세 약 4만 개까지, 넘으면 내보낼 때 알린다. 기록이 그만큼 쌓이면 나눠 담기를 넣는다
+export const OWN_NAME = 30; // 내 할 일 이름의 글자 수
+export const ownId = () => `my-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 const APP = "설화봇", KIND = "전체";
 const plain = (o) => !!o && typeof o === "object" && !Array.isArray(o);
 const text = (s) => typeof s === "string" && s.length > 0 && s.length <= 200 && s !== "__proto__";
@@ -25,7 +27,10 @@ const CLEAN = {
     stock: keep(o.stock, (v) => Number.isFinite(v) && v > 0),
     buy: names(o.buy),
   } : null),
-  todo: (o) => ({ done: keep(o?.done, time), hide: names(o?.hide) }),
+  todo: (o) => { // own: 내가 넣은 할 일. 없으면 칸을 만들지 않아 예전 파일과 모양이 같다
+    const own = (Array.isArray(o?.own) ? o.own : []).filter((t, i, l) => plain(t) && typeof t.id === "string" && /^my-[\w-]{1,40}$/.test(t.id) && typeof t.name === "string" && t.name && t.name.length <= OWN_NAME && l.findIndex((x) => x?.id === t.id) === i).map(({ id, name }) => ({ id, name }));
+    return { done: keep(o?.done, time), hide: names(o?.hide), ...(own.length && { own }) };
+  },
   alarms: (l) => (Array.isArray(l) ? l.filter((r) => plain(r) && validAlarm(r) && typeof r.id === "string" && typeof r.label === "string" && r.label && typeof r.on === "boolean" && Object.values(r).every((v) => typeof v === "boolean" || (typeof v === "string" && v.length <= 2000))) : []),
 };
 const LABEL = { log: "시세 기록", crops: "작물 즐겨찾기", recipeFavs: "레시피 즐겨찾기", calc: "계산 입력값", craft: "제작 계획", todo: "하루 할 일", alarms: "알림" };
@@ -91,10 +96,17 @@ export function mergeAll(state, alarms, got, defaults) {
     lines.push(state.craft ? "제작 계획: 지금 계획을 지우고 파일 것으로 바뀜" : "제작 계획: 추가");
   }
 
-  const todo = CLEAN.todo(state.todo), later = Object.entries(got.todo.done).filter(([k, t]) => !(todo.done[k] >= t)), hide = got.todo.hide.filter((x) => !todo.hide.includes(x)); // 옛 파일이 오늘 한 표시를 지우지 않게 더 늦은 표시를 쓴다
-  if (later.length || hide.length) {
-    next.todo = { done: { ...todo.done, ...Object.fromEntries(later) }, hide: [...todo.hide, ...hide] };
-    lines.push(`하루 할 일: ${[later.length && `표시 ${later.length}개 추가`, hide.length && `숨긴 항목 ${hide.length}개 추가`].filter(Boolean).join(", ")}`);
+  const todo = CLEAN.todo(state.todo), hide = got.todo.hide.filter((x) => !todo.hide.includes(x)), done = { ...todo.done }, later = new Set();
+  const ours = [...(todo.own ?? [])], had = ours.length, ids = {}; // 같은 이름의 내 할 일은 하나로 보고, 파일의 표시는 이 기기의 id로 옮긴다
+  for (const { id, name } of got.todo.own ?? []) {
+    let to = ours.find((x) => x.name === name)?.id;
+    if (!to) ours.push({ id: to = ours.some((x) => x.id === id) ? ownId() : id, name });
+    ids[id] = to;
+  }
+  for (const [k, t] of Object.entries(got.todo.done)) { const id = ids[k] ?? k; if (!(done[id] >= t)) { done[id] = t; later.add(id); } } // 옛 파일이 오늘 한 표시를 지우지 않게 더 늦은 표시를 쓴다
+  if (later.size || hide.length || ours.length > had) {
+    next.todo = { done, hide: [...todo.hide, ...hide], ...(ours.length && { own: ours }) };
+    lines.push(`하루 할 일: ${[ours.length > had && `내 할 일 ${ours.length - had}개 추가`, later.size && `표시 ${later.size}개 추가`, hide.length && `숨긴 항목 ${hide.length}개 추가`].filter(Boolean).join(", ")}`);
   }
 
   // 같은 알림도 기기마다 id가 달라 내용으로 견준다
