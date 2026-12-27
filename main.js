@@ -431,6 +431,7 @@ const CALCS = [
   ["costume", "의상", "의상을 바꾸면 체력·기술이 얼마가 되나", costumePane, true],
 ];
 const PER_ITEM = { tamjak: /^tPrice:/, make: /^(mMat|mPrice|mMin):/ }; // 작물·품목마다 따로 저장하는 값
+const NO_EXAMPLE = ["make", "goal"]; // 공장은 값을 넣어야 결과가 나오고, 목표 모으기는 순이익을 가져온 뒤에도 보이는 안내가 따로 있다
 const calcOf = (k) => CALCS.find((c) => c[0] === k);
 function renderCalc(view, focus) {
   const c = calcOf(focus);
@@ -443,13 +444,17 @@ function renderCalc(view, focus) {
   const [k, , , pane, excel] = c;
   view.innerHTML = `<div id="pane" data-calc="${k}"></div>` + resetBtn("이 계산기 초기화");
   const el = $("#pane");
-  const render = () => { pane(el); sideBySide(el); sumSteps(el); el.addEventListener("input", () => sumSteps(el)); };
+  const mine = (key) => el.querySelector(`[data-k="${CSS.escape(key)}"]`) || PER_ITEM[k]?.test(key); // 이 계산기에 저장된 칸인가
+  const render = () => {
+    pane(el); sideBySide(el); sumSteps(el);
+    if (!NO_EXAMPLE.includes(k) && !Object.keys(store.get("calc")).some(mine)) $(".result-hero", el).insertAdjacentHTML("beforeend", `<span class="rh-ex">예시로 셈한 결과입니다. 모두 내 값으로 바꾸세요.</span>`);
+    el.addEventListener("input", () => { sumSteps(el); $(".rh-ex", el)?.remove(); });
+  };
   excel ? withExcel(el, render) : render();
   // 이 계산기의 칸만 지운다(다른 계산기 값은 남김)
   $("#reset").onclick = async () => {
     if (!(await confirmBox(`${c[1]} 초기화`, `${c[1]}에 넣은 값을 지울까요? 되돌릴 수 없습니다.`))) return;
-    const mine = new Set([...el.querySelectorAll("[data-k]")].map((x) => x.dataset.k));
-    const rest = Object.fromEntries(Object.entries(store.get("calc")).filter(([key]) => !mine.has(key) && !(PER_ITEM[k]?.test(key))));
+    const rest = Object.fromEntries(Object.entries(store.get("calc")).filter(([key]) => !mine(key)));
     store.set("calc", rest); toast(`${c[1]} 초기화를 마쳤습니다`);
     if (el.isConnected) renderCalc(view, focus);
   };
@@ -586,7 +591,7 @@ function makePane(pane) {
     wk.placeholder = `자동 ${res.needed}`;
     const noPrice = v("#m-price") == null && r.price == null;
     setNum("#m-net", noPrice ? "—" : gold(res.net), !noPrice && res.net < 0); toGoal("m", noPrice ? null : res.net);
-    $("#m-net-sub").textContent = noPrice ? "완성품 값을 넣으면 순이익이 나옵니다" : res.perHour == null ? "제조 시간을 넣으면 시간당 순이익이 나옵니다" : `시간당 ${gold(res.perHour)}`;
+    $("#m-net-sub").textContent = noPrice ? "완성품과 재료 값을 넣으세요. 빈 재료는 0으로 셈합니다" : res.perHour == null ? "제조 시간을 넣으면 시간당 순이익이 나옵니다" : `시간당 ${gold(res.perHour)}`;
     $("#m-qty").textContent = `${fmt(res.base)}+${fmt(res.pumasi)}+${Math.round(res.extra * 100) / 100} = ${Math.round(res.total * 100) / 100}개 (${res.hands}손, ${$("#m-nowage").checked ? "맞품" : `알바 ${res.workers}명`})`;
     $("#m-rev").textContent = noPrice ? "—" : gold(res.revenue); $("#m-mat").textContent = gold(res.material); $("#m-wages").textContent = gold(res.wages);
     $("#m-run").textContent = gold(res.run); $("#m-cost").textContent = gold(res.cost); $("#m-roi").textContent = noPrice ? "—" : pct(res.onCost);
