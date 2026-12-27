@@ -90,6 +90,9 @@ h4,legend { font-size:1rem; color:var(--blue); font-weight:700 }
 .ask .badge { margin:0; text-decoration:underline; text-underline-offset:3px; white-space:nowrap }
 h3 > .ask { margin-left:7px }
 .guide-group { margin:22px 4px 10px; font-size:1.16rem; scroll-margin-top:0; outline:none }
+#g-q { margin-bottom:10px }
+#g-n:empty { display:none }
+.hit { margin:-6px 6px 16px }
 .topics { position:relative; margin-bottom:12px }
 .topics .chips { flex-wrap:nowrap; overflow-x:auto; margin:0; padding:4px; scroll-padding-inline:52px; scrollbar-width:none; --l:0px; --r:0px; --fade:linear-gradient(to right, transparent calc(var(--l) * .45), #000 var(--l), #000 calc(100% - var(--r)), transparent calc(100% - var(--r) * .45)); -webkit-mask-image:var(--fade); mask-image:var(--fade) }
 .topics .chips::-webkit-scrollbar { display:none }
@@ -104,7 +107,7 @@ h3 > .ask { margin-left:7px }
 .ask-step { position:relative }
 .ask-step > .ask { position:absolute; top:9px; right:calc(var(--gap) + 24px); margin:0 }
 .ask-step .step > summary { padding-right:0 }
-.ask-step .st-sum { flex:none; width:104px }
+.ask-step .st-sum { flex:none; width:6.5rem }
 .todo-row { display:flex; align-items:center; gap:7px }
 .report h2 { font-size:1.16rem }
 .report textarea { width:100%; background:var(--wash) }

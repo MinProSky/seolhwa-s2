@@ -168,7 +168,14 @@ function guidePage(view) {
   const text = (g) => (g.tips ? `<ul class="tips">${g.tips.map((t) => `<li>${t}</li>`).join("")}</ul>` : `<p>${g.body}</p>`) + (g.to ? `<a class="pane-link" href="#${g.to[0]}">${g.to[1]}</a>` : "");
   const row = (g) => (g.facts ? `<div class="ask-step">${fold(g.title, text(g))}${ask(g.verified, `guide:${g.title}`, g.title)}</div>` : fold(g.title, text(g), badge(g.verified)));
   const groups = [...new Set(G.guide.map((g) => g.group))];
-  view.innerHTML = `<nav class="topics" aria-label="공략 주제 바로 가기"><div class="chips">${groups.map((n) => `<button type="button">${n}</button>`).join("")}</div></nav><div class="duo"><section class="card" id="todo"></section><div>${groups.map((n) => `<h2 class="guide-group" tabindex="-1">${n}</h2>${G.guide.filter((g) => g.group === n).map(row).join("")}`).join("")}</div></div>`;
+  view.innerHTML = `<input id="g-q" type="search" maxlength="40" placeholder="공략 검색(예: 품앗이)" aria-label="공략 검색" autocomplete="off"><p class="muted notice" id="g-n" role="status"></p><nav class="topics" aria-label="공략 주제 바로 가기"><div class="chips">${groups.map((n) => `<button type="button">${n}</button>`).join("")}</div></nav><div class="duo"><section class="card" id="todo"></section><div id="g-list"></div></div>`;
+  const all = `${groups.map((n) => `<h2 class="guide-group" tabindex="-1">${n}</h2>${G.guide.filter((g) => g.group === n).map(row).join("")}`).join("")}`, out = $("#g-list"); out.innerHTML = all;
+  // 찾는 동안에는 주제 버튼과 하루 할 일을 접고 찾은 글만 보인다. 찾은 글자는 저장하지 않는다
+  $("#g-q").oninput = (e) => {
+    const list = rf.findGuides(G.guide, e.target.value);
+    $(".topics").hidden = $("#todo").hidden = !!list; $("#g-n").textContent = list?.length ? `공략 ${list.length}개를 찾았습니다.` : list ? "맞는 공략이 없습니다." : "";
+    out.innerHTML = list ? list.map(({ g, hit }) => row(g) + (hit ? `<p class="muted hit">${hit}</p>` : "")).join("") || `<section class="card"><p>짧은 낱말로 다시 찾아보세요.</p><p>작물 이름은 <a href="#guide?crops">작물표</a>에서, 줄임말과 쓰는 법은 <a href="#manual">설명서</a>에서 볼 수 있습니다.</p></section>` : all;
+  };
   todoCard($("#todo"));
   const bar = $(".topics"), row1 = bar.firstChild, edge = () => { // 옆에 더 있는 쪽만 화살표와 흐림으로 밀 수 있음을 보인다
     bar.classList.toggle("l", row1.scrollLeft > 4); bar.classList.toggle("r", row1.scrollLeft + row1.clientWidth < row1.scrollWidth - 4);

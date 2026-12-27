@@ -14,6 +14,20 @@ export function plantIn(season, month) {
   return has(inn) ? inn.replace(/\s*(상시|\d.*)$/, "") : null;
 }
 
+// 공략에서 낱말 찾기. 띄어쓰기는 가리지 않고 낱말이 모두 있는 글만, 제목에 있는 것부터. hit는 제목에 없는 낱말이 나온 줄. 찾을 글자가 없으면 null
+export function findGuides(list, q) {
+  const flat = (s) => s.replace(/<[^>]*>/g, "").replace(/\s/g, "").toLowerCase();
+  const words = q.toLowerCase().split(/\s+/).map((w) => w.replace(/(?<=[^ㄱ-ㅣ])[ㄱ-ㅣ]+$/, "")).filter(Boolean); // 치는 중인 '품앗ㅇ'도 찾게
+  if (!words.length) return null;
+  return list.flatMap((g) => {
+    const head = flat(g.title), lines = g.tips ?? [g.body], text = [head, ...lines.map(flat)];
+    if (!words.every((w) => text.some((t) => t.includes(w)))) return [];
+    const rest = words.filter((w) => !head.includes(w)), n = (t) => rest.filter((w) => flat(t).includes(w)).length;
+    const best = lines.reduce((a, b) => (n(b) > n(a) ? b : a));
+    return [{ g, hit: n(best) ? best.replace(/<[^>]*>/g, "") : "", rest: rest.length }];
+  }).sort((a, b) => a.rest - b.rest);
+}
+
 // 심을 때 기준 시간: 모종 → 배양 → 나무 → 단일 → 씨앗 순으로 먼저 있는 값
 export const baseMinutes = (c) => [c.seedling, c.culture, c.tree, c.single, c.seed].find(pos) ?? null;
 
