@@ -240,9 +240,8 @@ function eventsPage(view) {
       || `<section class="card"><p>지금 확인된 일정이 없습니다.</p></section>`;
     if (html !== last) view.innerHTML = last = html;
   };
-  view.insertAdjacentHTML("beforebegin", `<section class="card" id="push"></section>`);
+  view.insertAdjacentHTML("afterend", `<p class="muted notice">${G.eventsChecked} 공식 공지 기준입니다. 그 뒤 소식은 게임 안 공지에서 확인하세요.</p><section class="card" id="push"></section>`);
   pushPanel($("#push"), ["event"]);
-  view.insertAdjacentHTML("afterend", `<p class="muted notice">${G.eventsChecked} 공식 공지 기준입니다. 그 뒤 소식은 게임 안 공지에서 확인하세요.</p>`);
   view.onclick = (e) => {
     const cal = G.events.find((x) => x.id === e.target.dataset.cal);
     if (cal) toCalendar(cal.name, icsText(cal));
@@ -273,7 +272,8 @@ function pricesPage(view) {
         <p>${change(i)}</p>
         <details data-name="${esc(i.name)}"${open.has(i.name) ? " open" : ""}><summary>기록 ${i.rows.length}개</summary><ul class="price-log">${[...i.rows].reverse().map((r) =>
           `<li><span>${hm(new Date(r[2]))}</span><b>${price(r[1])}</b><button class="btn ghost del" type="button" data-n="${esc(i.name)}" data-p="${r[1]}" data-t="${r[2]}" aria-label="${esc(i.name)} ${hm(new Date(r[2]))} ${price(r[1])} 골드 기록 지우기">지우기</button></li>`).join("")}</ul></details></section>`).join("")
-      || `<section class="card"><p class="muted">적은 시세가 없습니다. 위에 품목과 값을 적으면 여기에 변화가 보입니다.</p></section>`;
+      || `<section class="card"><p class="muted">적은 시세가 없습니다. 품목과 값을 적으면 여기에 변화가 보입니다.</p></section>`;
+    $("#reset").hidden = !items.length;
   };
   $("#p-form").onsubmit = (e) => {
     e.preventDefault();
@@ -1153,9 +1153,10 @@ function renderAlarms(view) {
     <p class="muted">예전 판에서 켠 것입니다. 설화봇이 열려 있을 때만 울립니다. 이제 탐작과 제작에서는 닫아 두어도 오는 알람을 켤 수 있습니다.</p>
     ${isIOS() && !isInstalled() ? "" : perm === "default" ? `<button class="btn" id="perm" type="button">타이머 알림 허용하기</button><p class="muted perm-help" id="perm-msg" role="status"></p>` : `<p>${permText}</p>`}<div id="a-list"></div></section></div></div>` + resetBtn(timers ? "알람과 타이머 모두 지우기" : "알람 모두 지우기");
   const left = (t) => { const m = Math.max(0, Math.round((t - Date.now()) / 60000)); return `${dur(m)} 남음`; };
+  const noReset = () => { $("#reset").hidden = $("#m-card").hidden && !rem.load().length; }; // 지울 것이 없으면 지우기 단추도 없다
   const draw = () => {
     if (!$("#a-list")) return clearInterval(alarmTick);
-    const list = rem.load();
+    const list = rem.load(); noReset();
     $("#a-list").innerHTML = list.length ? list.map((r) => {
       const n = rem.nextFire(r);
       const rep = { once: "한 번", daily: "매일", every6h: "6시간마다" }[r.repeat];
@@ -1193,7 +1194,7 @@ function renderAlarms(view) {
   const mine = () => {
     if (!$("#m-list")) return;
     const list = push.alarms().map((a) => ({ ...a, on: al.upcoming(a) })).filter((a) => a.on).sort((a, b) => a.on - b.on);
-    $("#m-card").hidden = !list.length; seen = Object.fromEntries(list.map((a) => [a.id, push.mark(a.id)]));
+    $("#m-card").hidden = !list.length; noReset(); seen = Object.fromEntries(list.map((a) => [a.id, push.mark(a.id)]));
     $("#m-list").innerHTML = list.map((a) => { const name = esc(a.name), did = a.id === al.COTTAGE ? "수리했어요" : "오늘 했어요";
       return `<div class="alarm row-box"><div><b>${name}</b><br><span class="muted">${al.EVERY.find(([n]) => n === a.every)[1]} · 다음 ${al.when(a.on)}</span></div>
         ${a.every > al.DAY ? `<button class="btn ghost" type="button" data-did="${a.id}" aria-label="${name} ${did}">${did}</button>` : ""}${a.timer ? "" : `<button class="btn ghost" type="button" data-fix="${a.id}" aria-label="${name} 고치기">고치기</button>`}<button class="btn ghost del" type="button" data-off="${a.id}" aria-label="${name} 끄기">끄기</button></div>`; }).join("");
