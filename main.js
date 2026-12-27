@@ -634,12 +634,12 @@ const toGoal = (id, net) => { const a = $(`#${id}-goal`); a.hidden = net == null
 // 목표 모으기: 한 번 순이익으로 목표 골드까지 몇 번, 며칠
 function goalPane(pane) {
   pane.innerHTML = hero("goal-out", "목표까지")
-    + step(1, "목표와 순이익", field("goal-want", "목표 돈", numIn(10000, 'step="any"'), "만 골드") + field("goal-have", "가진 돈", numIn("", 'step="any" placeholder="0"'), "만 골드")
+    + step(1, "목표와 순이익", `<p class="muted notice">처음 들어 있는 값은 예시입니다. 목표 돈과 하루 횟수도 내 값으로 바꾸세요. 만 골드 칸에 1억 골드는 10000으로 넣습니다.</p>` + field("goal-want", "목표 돈", numIn(10000, 'step="any"'), "만 골드") + field("goal-have", "가진 돈", numIn("", 'step="any" placeholder="0"'), "만 골드")
       + field("goal-net", "한 번 순이익", `type="number" step="any" inputmode="decimal" value="10"`, "만 골드")
       + `<p class="muted notice">탐작은 밭 1개, 공장은 기계 전체를 한 번 돌린 것이 한 번입니다. 하루에 밭 100개를 하면 100번입니다.</p>` + field("goal-day", "하루 횟수", `type="number" min="1" step="1" inputmode="numeric" value="20" placeholder="비워도 됨"`, "번")
       + `<p class="f">순이익을 모르면 아래에서 계산하고 '이 순이익으로 목표 모으기'를 누르세요.</p><a class="pane-link" href="#calc?tamjak">탐작 순이익 계산</a> <a class="pane-link" href="#calc?make">공장 순이익 계산</a>`, true)
     + `<section class="card" aria-live="polite"><div class="stat-grid"><div class="stat"><span>남은 돈</span><b id="goal-left">—</b></div><div class="stat"><span>필요한 횟수</span><b id="goal-runs">—</b></div></div>
-      <p class="muted notice">시세가 바뀌면 순이익도 달라지니 어림값으로 보세요. 만 골드 칸에 1억 골드는 10000으로 넣습니다.</p></section>`;
+      <p class="muted notice">시세가 바뀌면 순이익도 달라지니 어림값으로 보세요.</p></section>`;
   persist(pane, "calc");
   const calc = () => {
     if (stopAt(pane, badNum(pane))) return;
@@ -1010,7 +1010,7 @@ function pushPanel(el, kinds, changed) {
   pushNow = [el, kinds, changed];
   el.innerHTML = `<h3>새 소식 알림</h3><p class="muted">설화봇을 닫아 두어도 새 소식을 알려 줍니다. 가끔 늦거나 오지 않을 수 있으니 중요한 마감은 달력에도 넣으세요.</p>${push.prep() ? `<p class="notice" id="push-prep"><b>아직 준비 중이라 지금은 켜도 알림이 오지 않습니다. 시작하면 업데이트 내역에 적겠습니다.</b></p>` : ""}`
     + (why ? `<p class="notice perm-help">${why}</p><div id="chrome-box"></div>` : `<div id="chrome-box"></div>` + kinds.map((k) => `<label class="check"><input type="checkbox" data-push="${k}"${on.includes(k) ? " checked" : ""}> <span>${PUSH_KINDS[k][0]} <span class="muted">${PUSH_KINDS[k][1]}</span></span></label>`).join("")
-      + `<p class="muted perm-help" role="status">${on.length && push.saved().broken ? "알림 연결을 확인하지 못했습니다. 인터넷을 확인하고 설화봇을 다시 여세요." : ""}</p><details class="muted"><summary>켜면 무엇을 적어 두나요?</summary><p>알림을 보내는 데 필요한 이 기기의 주소와 키, 고른 종류를 명단에 적습니다. 알람은 번호와 울릴 때만 적고 이름은 적지 않습니다. 모두 끄면 명단에서 지웁니다.</p></details>${push.prep() && on.length ? `<p class="muted">시험용 기기 번호 <b id="push-code"></b></p>` : ""}`);
+      + `<p class="muted perm-help" role="status">${on.length && push.saved().broken ? "알림 연결을 확인하지 못했습니다. 인터넷을 확인하고 설화봇을 다시 여세요." : ""}</p><details class="muted"><summary>켜면 어떤 정보를 저장하나요?</summary><p>알림을 보내는 데 필요한 이 기기의 주소와 키, 고른 종류를 명단에 적습니다. 알람은 번호와 울릴 때만 적고 이름은 적지 않습니다. 모두 끄면 명단에서 지웁니다.</p></details>${push.prep() && on.length ? `<p class="muted">시험용 기기 번호 <b id="push-code"></b></p>` : ""}`);
   drawChrome();
   const num = $("#push-code", el);
   if (num) push.code().then((c) => { num.textContent = c; });
@@ -1112,7 +1112,7 @@ function renderAlarms(view) {
   view.innerHTML = `<div class="duo"><div><section class="card" id="m-card" hidden><h3>켜 둔 알람</h3><div id="m-list"></div><p class="muted perm-help" id="m-msg" role="status"></p></section>
   <section class="card" id="push"></section></div>
   <div><section class="card"><h3>알람 더하기</h3>
-    <p class="muted">내가 정한 시각에 알려 줍니다. 하나를 누르면 시각을 고릅니다.</p>
+    <p class="muted">내가 정한 시각에 알려 줍니다. 하나를 누르면 시각을 고릅니다. 새 소식 알림과 따로 켤 수 있습니다.</p>
     <div class="chips" id="presets">${G.reminderPresets.map((p, i) => `<button data-i="${i}" type="button">${p.name}</button>`).join("")}<button data-i="-1" type="button">직접 추가</button></div>
     <div id="a-form" hidden><label class="f" for="a-label">이름</label><input id="a-label" maxlength="30" placeholder="예: 두레 출석">
     <div class="row"><div><label class="f" for="a-time">시(한국 시간)</label><select id="a-time">${pick(24, 1, "시")}</select></div>
