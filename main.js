@@ -802,7 +802,7 @@ function recipesPage(view) {
     const rows = kept?.rows ?? Object.entries(r.inputs ?? {});
     $("#r-form").innerHTML = `<section class="card"><h3>${name ? "레시피 고치기" : "새 레시피"}</h3>
       <label class="f" for="f-name">완성품 이름</label><input id="f-name" maxlength="40" value="${esc(kept?.name ?? name ?? "")}" required>
-      <div class="row"><div><label class="f" for="f-fac">제조 시설</label><input id="f-fac" maxlength="40" value="${esc(r.facility)}" placeholder="예: 입자가속기"></div>
+      <div class="row wrap"><div><label class="f" for="f-fac">제조 시설</label><input id="f-fac" maxlength="40" value="${esc(r.facility)}" placeholder="예: 입자가속기"></div>
       <div><label class="f" for="f-min">한 번 제조 시간(분)</label><input id="f-min" type="number" min="0" inputmode="numeric" value="${r.minutes ?? ""}"></div></div>
       <label class="f" for="f-price">완성품 개당 값(공장 1회 손익의 기본값, 모르면 비움)</label><input id="f-price" type="number" min="0" inputmode="numeric" value="${r.price ?? ""}">
       <span class="f">재료(완성품 1개당)</span><div id="f-inputs">${(kept || rows.length ? rows : [["", 1]]).map(([m, k]) => inputRow(m, k)).join("")}</div>
@@ -924,7 +924,7 @@ function planPage(view) {
       <div class="row"><div><label class="f">건물 수<input type="number" min="1" step="1" inputmode="numeric" data-fk="buildings" value="${v.buildings}"></label></div>
       <div><label class="f">건물당 칸(5~10)<input type="number" min="5" max="10" step="1" inputmode="numeric" data-fk="slots" value="${v.slots}"></label></div></div>
       <label class="f">품앗이 받은 이웃 기술(쉼표로, 예: 450, 320)<input inputmode="numeric" data-fk="helpers" value="${esc(v.helpers)}" placeholder="비우면 품앗이 없음"></label>
-      <div class="row"><div><label class="f">고양이<select data-fk="cat">${[["none","없음"],["siamese","샴(1~7)"],["russian","러시안 블루(1~7)"],["persian","페르시안(3~10)"]].map(([k, t]) => `<option value="${k}" ${v.cat === k ? "selected" : ""}>${t}</option>`).join("")}</select></label></div>
+      <div class="row wrap"><div><label class="f">고양이<select data-fk="cat">${[["none","없음"],["siamese","샴(1~7)"],["russian","러시안 블루(1~7)"],["persian","페르시안(3~10)"]].map(([k, t]) => `<option value="${k}" ${v.cat === k ? "selected" : ""}>${t}</option>`).join("")}</select></label></div>
       <div><label class="f">캣타워<select data-fk="tower">${[["none","없음"],["tower","캣타워(+1~2)"],["luxury","럭셔리(+1~3)"]].map(([k, t]) => `<option value="${k}" ${v.tower === k ? "selected" : ""}>${t}</option>`).join("")}</select></label></div></div>
       <label class="f">한 번에 직접 더할 개수(의상 옵션 등)<input type="number" min="0" step="1" inputmode="numeric" data-fk="extra" value="${v.extra ?? 0}" placeholder="0"></label>
       <p class="muted" data-runinfo></p></fieldset>`; }).join("") || `<p class="muted">필요한 시설이 없습니다(모두 사서 씀).</p>`;
