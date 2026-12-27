@@ -1,6 +1,6 @@
 // 설화봇 오프라인용 서비스 워커. 앱 파일을 고쳐 배포할 때 VERSION을 올리고, index.html의 업데이트 내역에도 적는다.
 // 같은 계정의 다른 Pages 앱과 캐시 저장소를 같이 쓰므로, 이 앱 주소(scope)를 이름에 넣고 자기 캐시만 지운다.
-const VERSION = "v56";
+const VERSION = "v57";
 const PREFIX = `s2:${self.registration.scope}:`;
 const CACHE = PREFIX + VERSION;
 // 설치용 큰 아이콘과 안 쓰는 그림은 넣지 않는다(새 판마다 모두가 다시 받는 양이라 무겁다). banner.jpg는 avif를 못 읽는 옛 아이폰이 쓴다

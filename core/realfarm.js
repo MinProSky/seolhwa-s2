@@ -6,6 +6,14 @@ export const BULK = 396; // 대량 거래 한 묶음 개수(엑셀 기준)
 const xround = (x) => Math.round(Number(x.toPrecision(15))); // 엑셀 ROUND처럼 소수 끝 오차를 먼저 지운다
 const pos = (x) => typeof x === "number" && x > 0;
 
+// 작물표의 '심는 때' 글(예: "3~4·10월(터널 11~2월)")에서 그 달에 심을 수 있나. 바깥 밭이면 "", 시설이 있어야 하면 시설 이름, 못 심으면 null
+export function plantIn(season, month) {
+  const [, out, inn = ""] = season.match(/^([^(]*)(?:\((.*)\))?$/);
+  const has = (s) => s.includes("상시") || [...s.matchAll(/(\d+)(?:~(\d+))?/g)].some(([, a, b = a]) => (+a <= +b ? month >= a && month <= b : month >= a || month <= b));
+  if (has(out)) return out.includes("심기") ? inn : ""; // 나무는 괄호 안이 꼭 있어야 하는 시설
+  return has(inn) ? inn.replace(/\s*(상시|\d.*)$/, "") : null;
+}
+
 // 심을 때 기준 시간: 모종 → 배양 → 나무 → 단일 → 씨앗 순으로 먼저 있는 값
 export const baseMinutes = (c) => [c.seedling, c.culture, c.tree, c.single, c.seed].find(pos) ?? null;
 
