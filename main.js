@@ -164,6 +164,7 @@ function renderGuide(view, focus) {
   onSubtabs("guide");
   ({ guide: guidePage, crops: cropsPage, events: eventsPage, prices: pricesPage })[tab]($("#page"));
 }
+let guideQ = ""; // 공략에서 찾던 글자. 다른 화면에 갔다 와도 남지만 저장하지 않는다
 function guidePage(view) {
   const text = (g) => (g.tips ? `<ul class="tips">${g.tips.map((t) => `<li>${t}</li>`).join("")}</ul>` : `<p>${g.body}</p>`) + (g.to ? `<a class="pane-link" href="#${g.to[0]}">${g.to[1]}</a>` : "");
   const row = (g) => (g.facts ? `<div class="ask-step">${fold(g.title, text(g))}${ask(g.verified, `guide:${g.title}`, g.title)}</div>` : fold(g.title, text(g), badge(g.verified)));
@@ -171,11 +172,14 @@ function guidePage(view) {
   view.innerHTML = `<input id="g-q" type="search" maxlength="40" placeholder="공략 검색(예: 품앗이)" aria-label="공략 검색" autocomplete="off"><p class="muted notice" id="g-n" role="status"></p><nav class="topics" aria-label="공략 주제 바로 가기"><div class="chips">${groups.map((n) => `<button type="button">${n}</button>`).join("")}</div></nav><div class="duo"><section class="card" id="todo"></section><div id="g-list"></div></div>`;
   const all = `${groups.map((n) => `<h2 class="guide-group" tabindex="-1">${n}</h2>${G.guide.filter((g) => g.group === n).map(row).join("")}`).join("")}`, out = $("#g-list"); out.innerHTML = all;
   // 찾는 동안에는 주제 버튼과 하루 할 일을 접고 찾은 글만 보인다. 찾은 글자는 저장하지 않는다
-  $("#g-q").oninput = (e) => {
-    const list = rf.findGuides(G.guide, e.target.value);
+  const find = $("#g-q");
+  find.oninput = () => {
+    guideQ = find.value;
+    const list = rf.findGuides(G.guide, guideQ);
     $(".topics").hidden = $("#todo").hidden = !!list; $("#g-n").textContent = list?.length ? `공략 ${list.length}개를 찾았습니다.` : list ? "맞는 공략이 없습니다." : "";
     out.innerHTML = list ? list.map(({ g, hit }) => row(g) + (hit ? `<p class="muted hit">${hit}</p>` : "")).join("") || `<section class="card"><p>짧은 낱말로 다시 찾아보세요.</p><p>작물 이름은 <a href="#guide?crops">작물표</a>에서, 줄임말과 쓰는 법은 <a href="#manual">설명서</a>에서 볼 수 있습니다.</p></section>` : all;
   };
+  if (guideQ) { find.value = guideQ; find.oninput(); }
   todoCard($("#todo"));
   const bar = $(".topics"), row1 = bar.firstChild, edge = () => { // 옆에 더 있는 쪽만 화살표와 흐림으로 밀 수 있음을 보인다
     bar.classList.toggle("l", row1.scrollLeft > 4); bar.classList.toggle("r", row1.scrollLeft + row1.clientWidth < row1.scrollWidth - 4);
@@ -351,6 +355,7 @@ function cropsPage(view) {
 
 // ---------- 설명서 ----------
 function renderManual(view) {
+  view.onclick = (e) => { if (e.target.closest('a[href="#guide"]')) guideQ = ""; }; // 찾던 글자가 남아 하루 할 일이 숨어 있지 않게
   const rich = (s) => esc(s).replace(/\[(.+?)\]/g, "<b>$1</b>"); // [ ]는 화면에 있는 글자
   const list = (tag, l) => (l.length ? `<${tag}>${l.map((x) => `<li>${rich(x)}</li>`).join("")}</${tag}>` : "");
   const box = (name, body, open = "") => `<details class="step"${open}><summary><span class="st-title">${name}</span><span class="st-sum"></span></summary><div class="step-body man">${body}</div></details>`;
@@ -777,14 +782,14 @@ function recipesPage(view) {
   const save = () => store.patch("recipes", { favs: [...favs], q, onlyFav });
   const draw = () => {
     const b = book();
-    const names = Object.keys(b).filter((n) => n.includes(q) && (!onlyFav || favs.has(n))).sort((x, y) => favs.has(y) - favs.has(x) || x.localeCompare(y, "ko"));
+    const names = Object.keys(b).filter((n) => n.replace(/\s/g, "").includes(q.replace(/\s/g, "")) && (!onlyFav || favs.has(n))).sort((x, y) => favs.has(y) - favs.has(x) || x.localeCompare(y, "ko"));
     $("#r-list").innerHTML = names.map((n) => {
       const r = b[n];
       return `<section class="card recipe"><h3><button class="fav" type="button" data-fav="${esc(n)}" aria-pressed="${favs.has(n)}" aria-label="${esc(n)} 즐겨찾기">★</button> ${esc(n)} ${r.verified === "unverified" ? "" : badge(r.mine ? "mine" : r.verified ?? "mine")}<button class="btn ghost" data-edit="${esc(n)}" type="button" aria-label="${esc(n)} 고치기">고치기</button></h3>
         <p>${esc(r.facility || "시설 비어 있음")} · ${r.minutes ? dur(r.minutes) : "<b class=\"short\">시간 비어 있음</b>"}${r.price != null ? ` · 개당 ${fmt(r.price)} G` : ""}</p>
         <p class="muted">재료(1개당): ${Object.entries(r.inputs ?? {}).map(([m, k]) => `${esc(m)} ${fmt(k)}`).join(", ") || "없음"}</p>
         ${r.note ? `<p class="muted notice">${esc(r.note)}</p>` : ""}</section>`;
-    }).join("") || `<section class="card"><p class="muted">${onlyFav ? "즐겨찾기한 레시피가 없습니다." : "맞는 레시피가 없습니다. '+ 레시피 추가'로 넣어 보세요."}</p></section>`;
+    }).join("") || `<section class="card"><p class="muted">${onlyFav ? (q && Object.keys(b).some((n) => favs.has(n)) ? "즐겨찾기에는 맞는 레시피가 없습니다." : "즐겨찾기한 레시피가 없습니다.") : "맞는 레시피가 없습니다. '+ 레시피 추가'로 넣어 보세요."}</p></section>`;
   };
   const keep = () => {
     draft = { editing, name: $("#f-name").value, facility: $("#f-fac").value, minutes: $("#f-min").value, price: $("#f-price").value,
@@ -1296,7 +1301,7 @@ function renderSources(view, focus) {
   if (all) all.onclick = async () => {
     if (!(await confirmBox("전체 초기화", "즐겨찾기, 시세 기록, 모든 입력값, 레시피, 할 일, 알림을 모두 지울까요? 남겨 두려면 먼저 내보내세요. 되돌릴 수 없습니다."))) return;
     if (push.supported() && await push.off().catch(() => "fail") !== "ok") return toast("푸시 알림을 끄지 못해 초기화하지 않았습니다. 인터넷을 확인하고 다시 눌러 주세요");
-    draft = null; store.resetAll([rem.KEY, push.KEY]); rem.schedule([], fire);
+    draft = null; guideQ = ""; store.resetAll([rem.KEY, push.KEY]); rem.schedule([], fire);
     toast("모두 초기화했습니다");
     location.hash = "#guide";
   };

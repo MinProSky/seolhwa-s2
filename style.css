@@ -113,7 +113,8 @@ h3 > .ask { margin-left:7px }
 .report textarea { width:100%; background:var(--wash) }
 #k-msg { min-height:1.55em; font-size:.92rem; font-weight:700 }
 .short,.rh-num.neg { color:var(--red) }
-.find { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px }
+.find,#todo form { display:flex; flex-wrap:wrap; gap:8px } /* 글자를 키워 칸이 좁아지면 옆 칸이 아래로 내려간다 */
+.find input,#todo form input { flex:1 1 9.5rem; width:auto; min-width:0 }
 .find select { width:auto }
 .place { color:#8a4b00; white-space:nowrap }
 .rh-ex { display:block; margin-top:4px; color:#8a4b00; font-size:.875rem }
@@ -329,7 +330,7 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
 .todo .del { margin:0 0 0 auto; flex:none }
 .todo-row:has(.del) { gap:16px; margin-top:6px }
 .todo .check span { overflow-wrap:anywhere }
-#todo form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; margin:8px 0 14px }
+#todo form { align-items:center; margin:8px 0 14px }
 #todo form .btn { margin:0 }
 
 /* 설명서 탭 */
