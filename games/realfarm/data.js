@@ -145,6 +145,19 @@ export const guide = [
     facts: [["소덩 한 묶음", "99개"], ["대덩 한 묶음", "396개"]],
     tips: ["소덩(소량)은 99개, 대덩(대량)은 396개 묶음입니다. 소덩 4개가 대덩 1개입니다.",
       "값을 200/800처럼 적으면 앞은 소덩, 뒤는 대덩 값입니다. 거래를 끝내기 전에 개수와 값을 다시 보세요."] },
+  { group: "돈 벌기", title: "안전거래로 팔기", verified: "wiki", source: "S4·S31·S49",
+    facts: [["안전거래 여는 곳", "우편함"], ["'물건 사요'로 팔 때 수수료", "없음"], ["'물건 사요'에서 한 번에 파는 개수", "1개부터 4덩(396개)까지"]],
+    tips: ["우편함을 누르고 안전거래로 들어갑니다. 우편으로 바로 주고받으면 사기를 당할 수 있으니 안전거래를 쓰세요.",
+      "'물건 사요'에는 사려는 사람이 물건과 값을 올려 둡니다. 검색해서 여러 값을 비교하고 비싸게 사는 사람에게 파세요.",
+      "사는 사람이 확정을 눌러야 거래가 되고, 거절할 수도 있습니다. 찾는 사람이 적은 물건은 오래 기다릴 수 있습니다."] },
+  { group: "돈 벌기", title: "거래소에 맡겨 팔기", verified: "wiki", source: "S31·S49",
+    facts: [["거래소에서 파는 개수", "1덩(99개)부터 100덩까지"], ["거래소 정산 간격", "30분"], ["거래소 수수료", "3%"], ["거래소에서 못 파는 것", "의상, 농기구, 장신구, 조경, 조각"]],
+    tips: ["팔 값을 정해 올려 두면 저절로 거래되고 30분마다 정산합니다. 값을 낮게 올린 사람의 것부터 팔립니다.",
+      "판 돈에서 수수료 3%를 뗍니다. 수수료는 1만 골드 단위로 올림하니, 값이 싼 물건은 떼고도 남는지 먼저 보세요.",
+      "의상, 농기구, 장신구, 조경, 조각은 거래소에서 팔 수 없습니다. 안전거래의 '물건 사요'에서 파세요."] },
+  { group: "돈 벌기", title: "기차박 조경을 사고팔 때", verified: "official", source: "S60",
+    tips: ["안전거래, 바자회, 우편으로 얻은 기차박 조경은 48시간 동안 다시 거래할 수 없습니다. 바로 되팔 생각으로 사지 마세요.",
+      "2026년 11월 잔치의 조경 티켓은 안전거래로 한 번만 팔 수 있었고, 산 사람은 다시 팔 수 없는 조경을 받았습니다. 다음 잔치에서도 티켓을 사기 전에 공지를 보세요."] },
   { group: "작물", title: "처음에 심기 쉬운 작물", verified: "unverified", source: "S36·S39·S45",
     facts: [["초보가 키우기 쉬운 작물", "고추"]],
     tips: ["고추는 하급 밑거름만으로도 키울 수 있어 초보에게 권하는 글이 여럿입니다. 다만 큰돈이 되는 작물은 아닙니다.",
@@ -314,6 +327,7 @@ export const sources = {
   S57: { name: "라운지 공략 「초보분들을 위한 갈엎 가이드」", author: "라운지 이용자(운영자가 옮겨 실음)", date: "2021-04-23", checked: C4, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/239193", license: "표기 없음", changed: "알로에에서 나오는 재료만 옮김", kind: "community" },
   S58: { name: "헝그리앱 「목걸이 & 반지 정보」", author: "헝그리앱 이용자", date: "2013-08-22", checked: C4, url: "https://m.hungryapp.co.kr/bbs/bbs_view.php?bcode=realfarm&pid=265273", license: "표기 없음", changed: "하루경험·하루레알 장신구를 차는 때와 더 주는 레알만 옮김", kind: "community" },
   S59: { name: "공식 라운지 「10/26(목) 09:00 ~ 11:00 정기점검 및 클라이언트 패치 안내」", author: "네오게임즈(운영자)", date: "2023-10-25", checked: C4, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/2965670", license: "저작권 개발사", changed: "코티지정원 내구도가 0일 때만 우리 말로 요약", kind: "official" },
+  S60: { name: "공식 라운지 「겨울맞이 기차박 잔치 안내(~11/30)」", author: "네오게임즈(운영자)", date: "2026-10-21", checked: "2026-12-27", url: "https://game.naver.com/lounge/REAL_FARM/board/detail/8346794", license: "저작권 개발사", changed: "조경과 조경 티켓의 거래 제한만 우리 말로 요약", kind: "official" },
 };
 
 // 데이터 라이선스(앱 정보 화면에 보임)
@@ -354,4 +368,4 @@ export const reminderPresets = [
 ];
 
 // 엑셀 계산기의 상수(입자가속기 단계표, 고옷 기대 개수, 보따 공식)는 core/realfarm.js에 있고 출처는 calcSources를 따른다.
-export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8·S15·S17·S26·S27", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15·S26·S27", guide: "S1·S2·S3·S4·S8·S19·S20·S23·S24·S26·S27·S28·S29·S30·S31·S32·S33·S34·S35·S36·S37·S38·S39·S40·S41·S42·S43·S44·S45·S46·S47·S48·S49·S50·S51·S52·S53·S54·S55·S56·S57·S58·S59", alarms: "S4·S28·S29·S30", events: "S19·S21", manual: "S4·S22·S25·S26", enhance: "S17", costume: "S8·S18", recipes: "S15·S17·S7" };
+export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8·S15·S17·S26·S27", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15·S26·S27", guide: "S1·S2·S3·S4·S8·S19·S20·S23·S24·S26·S27·S28·S29·S30·S31·S32·S33·S34·S35·S36·S37·S38·S39·S40·S41·S42·S43·S44·S45·S46·S47·S48·S49·S50·S51·S52·S53·S54·S55·S56·S57·S58·S59·S60", alarms: "S4·S28·S29·S30", events: "S19·S21", manual: "S4·S22·S25·S26", enhance: "S17", costume: "S8·S18", recipes: "S15·S17·S7" };
