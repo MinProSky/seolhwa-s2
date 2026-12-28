@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>설화봇</title>
 <meta name="description" content="레알팜 비공식 팬 도구: 공략 요약, 탐작·공장 손익·강화·보따·고옷·의상 계산, 제작 계획, 레시피 책, 일정 알림">
-<meta name="theme-color" content="#f4f9fe">
+<meta name="theme-color" content="#f4f9fe" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0f1722" media="(prefers-color-scheme:dark)">
 <meta property="og:title" content="설화봇">
 <meta property="og:description" content="레알팜 비공식 팬 도구: 공략 요약, 탐작·공장 손익·강화·보따·고옷·의상 계산, 제작 계획, 레시피 책, 일정 알림">
 <meta property="og:type" content="website">
@@ -34,7 +35,7 @@ if (navigator.serviceWorker && !navigator.serviceWorker.controller) for (const f
   <button class="up-btn" id="up-open" type="button" aria-haspopup="dialog">업데이트 내역</button>
 </header>
 <main>
-  <section class="hero"><picture><source type="image/avif" media="(min-width:900px)" srcset="images/seolhwa-banner.avif"><source type="image/avif" srcset="images/seolhwa-banner-mobile.avif"><img src="images/seolhwa-banner.jpg" width="1280" height="714" fetchpriority="high" alt="눈 내리는 겨울밤 설화 그림"></picture></section>
+  <section class="hero"><picture><source type="image/avif" media="(min-width:900px)" srcset="images/seolhwa-banner.avif"><source type="image/avif" srcset="images/seolhwa-banner-mobile.avif"><img src="images/seolhwa-banner.jpg" width="1280" height="714" fetchpriority="high" alt="눈 내리는 겨울밤 설화 그림"></picture><p>레알팜을 돕는 비공식 앱입니다</p></section>
   <h2 class="sr-only" id="screen-h2"></h2>
   <div id="view"></div>
 </main>
@@ -50,6 +51,13 @@ if (navigator.serviceWorker && !navigator.serviceWorker.controller) for (const f
 <dialog id="updates" aria-labelledby="up-title">
   <h2 id="up-title">업데이트 내역</h2>
   <div class="up-list" tabindex="0" role="region" aria-labelledby="up-title">
+    <h3>12월 29일</h3>
+    <ul>
+      <li>휴대폰을 어두운 화면으로 쓰면 설화봇도 어둡게 바뀝니다.</li>
+      <li>첫 화면의 그림을 줄여 할 일과 계산기가 더 위에 보입니다.</li>
+      <li>작물표의 종류 버튼을 '모든 종류' 칸 하나로 모아 표가 더 위에서 시작합니다. 즐겨찾기도 그 칸에 있습니다.</li>
+      <li>만 골드 칸에 넣은 값이 몇 억 골드인지 바로 보여 줍니다. 켜 둔 알람이 없으면 없다고 알려 주고, 글자를 키워도 제작의 × 단추가 다음 줄로 따로 밀리지 않습니다.</li>
+    </ul>
     <h3>12월 28일</h3>
     <ul>
       <li>작물표에 '다시 올 때'를 넣었습니다. 1시간 뒤, 8시간 뒤처럼 고르면 그 안에 다 자라는 작물만 모아 걸리는 시간과 함께 보여 줍니다.</li>

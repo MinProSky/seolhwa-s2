@@ -267,9 +267,9 @@ function pricesPage(view) {
   const log = () => cleanLog(store.get("prices").log);
   const save = (l, done) => { const saved = store.set("prices", { log: l }); toast(saved ? done : "이 기기에 저장하지 못했습니다. 창을 닫으면 사라집니다."); return saved; };
   view.innerHTML = `<div class="duo"><form class="card" id="p-form"><h3>시세 적기</h3>
-      <label class="f" for="p-name">품목</label><input id="p-name" list="p-list" maxlength="40" autocomplete="off" required placeholder="예: 수박"><datalist id="p-list"></datalist>
+      <label class="f" for="p-name">품목</label><input id="p-name" list="p-list" maxlength="40" autocomplete="off" required placeholder="예: 수박 특"><datalist id="p-list"></datalist>
       <label class="f" for="p-price">값(골드)</label><input id="p-price" type="number" min="0.01" max="10000000000" step="0.01" inputmode="decimal" required aria-describedby="p-help">
-      <p class="muted notice" id="p-help">1개 값으로 적으세요. '수박 특'처럼 등급도 적으면 탐작에서 바로 쓰기 좋습니다. 이 기기에만 저장됩니다. <a href="#sources?about">다른 기기로 옮기기</a></p>
+      <p class="muted notice" id="p-help">1개 값으로 적으세요. 등급도 적으면 탐작에서 바로 쓰기 좋습니다. 이 기기에만 저장됩니다. <a href="#sources?about">다른 기기로 옮기기</a></p>
       <button class="btn" type="submit">적기</button></form><div id="p-items"></div></div>` + resetBtn("시세 기록 모두 지우기");
   const spark = (rows) => {
     const pts = sparkPoints(rows, 88, 28), [x, y] = pts.at(-1);
@@ -314,12 +314,12 @@ function cropsPage(view) {
   let away = 0; // 몇 분 뒤에 다시 오나. 저장하지 않는다
   let month = cropMonth; cropMonth = 0; // 게임 속 달. 현실 30분이면 바뀌므로 저장하지 않는다
   let q = month ? "" : st.q ?? "", cat = !q && !month && cats.includes(st.cat) ? st.cat : "전체", sortKey = null; // 찾기와 종류는 한 번에 하나만: 다른 종류에 있는 작물을 못 찾는 일이 없게
-  view.innerHTML = `<section class="card"><h3>작물표${ask("wiki", "crops", "작물표")}</h3><p class="muted">${G.meta.note}<span class="swipe"> 표를 옆으로 밀면 값과 심는 때가 보입니다.</span></p>
+  view.innerHTML = `<section class="card"><h3>작물표${ask("wiki", "crops", "작물표")}</h3><p class="muted">재배 시간은 현실 시간이고, 지금 게임과 다를 수 있습니다.<span class="swipe"> 표를 옆으로 밀면 값과 심는 때가 보입니다.</span></p>
       <div class="find"><input id="q" type="search" placeholder="작물 이름 검색" aria-label="작물 이름 검색" value="${esc(q)}">
+      <select id="q-cat" aria-label="종류">${cats.map((c) => `<option value="${c}"${c === cat ? " selected" : ""}>${c === "전체" ? "모든 종류" : c}</option>`).join("")}</select>
       <select id="q-month" aria-label="심는 달" aria-describedby="month-note"><option value="0">심는 달</option>${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}"${i + 1 === month ? " selected" : ""}>${i + 1}월</option>`).join("")}</select>
       <select id="q-away" aria-label="다시 올 때" aria-describedby="month-note"><option value="0">다시 올 때</option>${[10, 30, 60, 120, 180, 240, 360, 480, 720, 1440].map((n) => `<option value="${n}">${dur(n)} 뒤에 오기</option>`).join("")}</select></div>
       <p class="muted notice" id="month-note" role="status" hidden${month ? ' data-land tabindex="-1"' : ""}></p>
-      <div class="chips" id="cats">${cats.map((c) => `<button aria-pressed="${c === cat}">${c}</button>`).join("")}</div>
       <div class="table-wrap"><table class="crops"><thead><tr><th>★</th>
       ${[["name","작물"],["seedMin","재배 시간"],["seedlingMin","모종"],["priceHigh","상급가"],["priceTop","특급가"]].map(([k, t]) => `<th data-k="${k}"><button type="button" class="sort">${t}</button></th>`).join("")}<th>심는 때</th><th>적정 온도</th>
       </tr></thead><tbody id="rows"></tbody></table></div></section>`
@@ -339,26 +339,26 @@ function cropsPage(view) {
     treeObserver.observe(trees.closest("section"));
   } else showTrees();
   const save = () => store.set("guide", { favs: [...favs], cat, q });
-  const pick = (c) => { cat = c; $("#cats").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.textContent === c)); };
+  const pick = (c) => { $("#q-cat").value = cat = c; };
   const draw = () => {
     let list = G.crops.filter((c) => (cat === "전체" || (cat === "★ 즐겨찾기" ? favs.has(c.name) : c.category === cat)) && c.name.includes(q.replace(/\s/g, ""))).map((c) => ({ ...c, place: month ? rf.plantIn(c.season, month) : "", grow: away ? rf.growIn(c, away) : {} })).filter((c) => c.place != null && c.grow);
-    const house = "시설이 적힌 작물은 그 시설이 있어야 심습니다.";
+    const house = "적힌 시설이 있어야 심습니다.";
     $("#month-note").hidden = !month && !away;
-    $("#month-note").textContent = away ? `${month ? `게임 속 ${month}월에 심어 ` : "지금 심으면 "}${dur(away)} 안에 다 자라는 작물 ${list.length}종${sortKey || !list.length ? "입니다." : "을 오래 걸리는 것부터 보입니다."}${list.some((c) => c.grow.how) ? " '모종'은 모종을 심었을 때 걸리는 시간입니다." : ""} 나무는 뺐습니다. ${month ? house : "심는 달도 고르면 그 달에 심는 것만 나옵니다."}`
+    $("#month-note").textContent = away ? `${month ? `게임 속 ${month}월에 심어 ` : "지금 심으면 "}${dur(away)} 안에 다 자라는 작물 ${list.length}종${sortKey || !list.length ? "입니다." : "을 오래 걸리는 것부터 보입니다."}${list.some((c) => c.grow.how) ? " '모종'은 모종을 심었을 때의 시간입니다." : ""} 나무는 뺐습니다. ${month ? house : ""}`
       : month ? `게임 속 ${month}월에 심는 작물 ${list.length}종입니다. ${house} 게임 속 한 달은 현실 약 30분입니다.` : "";
     if (away && !sortKey) list.sort((a, b) => b.grow.min - a.grow.min);
     if (sortKey) list = [...list].sort((a, b) => (a[sortKey] == null) - (b[sortKey] == null) || (sortKey === "name" ? a.name.localeCompare(b.name, "ko") : a[sortKey] - b[sortKey]));
     $("#rows").innerHTML = list.map((c) => `<tr><td><button class="fav" type="button" data-fav="${esc(c.name)}" aria-pressed="${favs.has(c.name)}" aria-label="${esc(c.name)} 즐겨찾기">★</button></td><td>${c.name}${c.by ? ` <small class="muted">${c.by}</small>` : ""}${c.grow.min ? `<br><small class="muted">${c.grow.how} ${dur(c.grow.min)}</small>` : ""}${c.place ? ` <small class="place">${c.place}</small>` : ""}</td><td>${dur(c.seedMin)}</td><td>${dur(c.seedlingMin)}</td><td>${fmt(c.priceHigh)}</td><td>${fmt(c.priceTop)}</td><td>${c.season}</td><td>${c.temp ?? ask("unverified", `crops:${c.name}:적정 온도`, `${c.name} 적정 온도`)}</td></tr>`).join("")
       || `<tr><td colspan="8" class="muted">${cat === "★ 즐겨찾기" && !favs.size ? "★를 눌러 즐겨찾기를 만드세요." : "맞는 작물이 없습니다."}</td></tr>`;
   };
-  $("#cats").onclick = (e) => { if (e.target.tagName !== "BUTTON") return; pick(e.target.textContent); $("#q").value = q = ""; save(); draw(); };
+  $("#q-cat").onchange = (e) => { pick(e.target.value); $("#q").value = q = ""; save(); draw(); };
   $("#q").oninput = (e) => { q = e.target.value.trim(); if (q) { pick("전체"); $("#q-month").value = month = 0; $("#q-away").value = away = 0; } save(); draw(); };
   $("#q-month").onchange = (e) => { month = Number(e.target.value); if (month) $("#q").value = q = ""; save(); draw(); };
   $("#q-away").onchange = (e) => { // 고르면 가까운 것부터 보이게 표 제목으로 정한 차례는 푼다
     away = Number(e.target.value); if (away) { $("#q").value = q = ""; sortKey = null; heads.forEach((h) => h.toggleAttribute("aria-sort", false)); }
     save(); draw();
   };
-  $("#rows").onclick = (e) => { const n = e.target.dataset.fav; if (!n) return; favs.has(n) ? favs.delete(n) : favs.add(n); save(); draw(); };
+  $("#rows").onclick = (e) => { const n = e.target.dataset.fav; if (!n) return; favs.has(n) ? favs.delete(n) : favs.add(n); if (favs.size === 1 && favs.has(n)) toast("즐겨찾기에 넣었습니다. '모든 종류' 칸에서 '★ 즐겨찾기'를 고르면 모아 봅니다"); save(); draw(); };
   const heads = view.querySelectorAll("th[data-k]");
   heads.forEach((th) => (th.querySelector("button").onclick = () => { sortKey = th.dataset.k; heads.forEach((h) => h.toggleAttribute("aria-sort", false)); th.setAttribute("aria-sort", "ascending"); draw(); }));
   onReset("guide", () => cropsPage(view), "작물표");
@@ -401,6 +401,9 @@ const v = (id) => num($(id)?.value);
 
 // 화면 조각: 한 줄 입력, 단계 묶음, 큰 결과
 const field = (id, label, attrs, unit = "") => `<div class="field"><label for="${id}">${label}${unit ? `<span class="sr-only"> (${unit})</span>` : ""}</label>${attrs.startsWith("<") ? attrs : `<input id="${id}" data-k="${id}" ${attrs}>`}${unit ? `<span class="unit">${unit}</span>` : ""}</div>`;
+// 만 골드 칸에 넣은 값이 얼마인지 바로 읽어 준다
+const manNote = (id) => `<p class="muted notice" id="${id}-man" data-man="${id}"></p>`;
+const drawMan = (pane) => pane.querySelectorAll("[data-man]").forEach((p, i) => { const n = v(`#${p.dataset.man}`); p.textContent = [i ? "" : "1억 골드는 10000으로 넣습니다.", n > 0 ? `지금 넣은 값은 ${gold(n * MAN)}입니다.` : ""].filter(Boolean).join(" "); $(`#${p.dataset.man}`).setAttribute("aria-describedby", p.id); });
 const numIn = (val, extra = "") => `type="number" min="0" inputmode="numeric" value="${val}" ${extra}`;
 const step = (n, title, body, open = false) => `<details class="step"${open ? " open" : ""}><summary><span class="num">${n}</span><span class="st-title">${title}</span><span class="st-sum"></span></summary><div class="step-body">${body}</div></details>`;
 const hero = (id, label, sub = "") => `<section class="result-hero" aria-live="polite"><span class="rh-label">${label}</span><b class="rh-num" id="${id}">—</b><span class="rh-sub" id="${id}-sub">${sub}</span></section>`;
@@ -476,9 +479,9 @@ function renderCalc(view, focus) {
   const el = $("#pane");
   const mine = (key) => el.querySelector(`[data-k="${CSS.escape(key)}"]`) || PER_ITEM[k]?.test(key); // 이 계산기에 저장된 칸인가
   const render = () => {
-    pane(el); sideBySide(el); sumSteps(el);
+    pane(el); sideBySide(el); sumSteps(el); drawMan(el);
     if (!NO_EXAMPLE.includes(k) && !Object.keys(store.get("calc")).some(mine)) $(".result-hero", el).insertAdjacentHTML("beforeend", `<span class="rh-ex">예시로 셈한 결과입니다. 모두 내 값으로 바꾸세요.</span>`);
-    el.addEventListener("input", () => { sumSteps(el); $(".rh-ex", el)?.remove(); });
+    el.addEventListener("input", () => { sumSteps(el); drawMan(el); $(".rh-ex", el)?.remove(); });
   };
   excel ? withExcel(el, render) : render();
   // 이 계산기의 칸만 지운다(다른 계산기 값은 남김)
@@ -501,10 +504,10 @@ function tamjakPane(pane) {
       + `<datalist id="t-list">${G.tamjakCrops.map((c) => `<option value="${esc(c.name)}">`).join("")}</datalist><p id="t-info" class="muted crop-info"></p>`
       + field("t-skill", "내 기술", `<input id="t-skill" data-k="tSkill" ${numIn(901)}>`)
       + field("t-cut", "단축", `<select id="t-cut" data-k="tCut"><option value="0">0단축</option><option value="3">3단축</option><option value="6" selected>6단축</option></select>`), true)
-    + step(2, "값·수확량", field("t-bulk", "타임 396개 값", `<input id="t-bulk" data-k="tBulk" ${numIn(10000)}>`, "만 골드")
+    + step(2, "값·수확량", field("t-bulk", "타임 396개 값", `<input id="t-bulk" data-k="tBulk" ${numIn(10000)}>`, "만 골드") + manNote("t-bulk")
       + field("t-yield", "밭당 수확량", `<input id="t-yield" data-k="tYield" ${numIn(1300)}>`, "개")
       + field("t-price", "특 시세", `<input id="t-price" ${numIn("", 'placeholder="값 넣기"')}>`, "골드")
-      + `<p class="muted notice">만 골드 칸에 1억 골드는 10000으로 넣습니다.</p><div id="t-log"></div>`
+      + `<div id="t-log"></div>`
       + `<a class="pane-link" id="t-tomake" href="#calc?make">타임리프를 직접 만들 때 원가 보기</a> ${goalLink("t")}`, true)
     + step(3, "더 보기", field("t-force", "타임 수 직접", `<input id="t-force" data-k="tForce" type="number" min="1" step="1" inputmode="numeric" placeholder="자동">`, "개")
       + `<button class="btn ghost" id="t-rank" type="button">기준가로 본 순위 20개</button><div id="t-ranks"></div>`)
@@ -582,9 +585,9 @@ function makePane(pane) {
       + field("m-skill", "내 기술", `<input id="m-skill" data-k="mSkill" ${numIn(401)}>`)
       + field("m-min", "제조 시간", `<input id="m-min" ${numIn("", 'placeholder="모르면 비움"')}>`, "분")
       + `<p class="f">기계 대수(1대가 한 번에 만드는 기본 개수별)</p><div class="price-grid three">${[5, 6, 7, 8, 9, 10].map((o) => `<label class="f">${o}개짜리<input type="number" min="0" inputmode="numeric" data-k="mM${o}" value="${o === 5 ? 1 : ""}" placeholder="0"></label>`).join("")}</div>`, true)
-    + step(2, "값(396개 한 묶음)", field("m-price", "완성품", `<input id="m-price" type="number" min="0" inputmode="numeric">`, "만 골드")
-      + `<div id="m-mats"></div><p class="muted notice">만 골드 칸에 1억 골드는 10000으로 넣습니다.</p>${goalLink("m")}`, true)
-    + step(3, "알바·추가 생산", field("m-wage", "1인당 한 번 알바비", `<input id="m-wage" data-k="mWage" ${numIn(0, 'placeholder="0"')}>`, "만 골드")
+    + step(2, "값(396개 한 묶음)", field("m-price", "완성품", `<input id="m-price" type="number" min="0" inputmode="numeric">`, "만 골드") + manNote("m-price")
+      + `<div id="m-mats"></div>${goalLink("m")}`, true)
+    + step(3, "알바·추가 생산", field("m-wage", "1인당 한 번 알바비", `<input id="m-wage" data-k="mWage" ${numIn(0, 'placeholder="0"')}>`, "만 골드") + manNote("m-wage")
       + `<label class="check"><input type="checkbox" id="m-nowage" data-k="mNoWage"> 맞품(알바비 0)</label>`
       + `<label class="check"><input type="checkbox" id="m-sync" data-k="mSync" aria-describedby="m-sync-help"> 알바 수를 기계 대수에 맞추기</label>`
       + field("m-workers", "알바 수", `<input id="m-workers" data-k="mWorkers" type="number" min="0" step="1" placeholder="자동" inputmode="numeric" aria-describedby="m-sync-help">`, "명")
@@ -686,8 +689,8 @@ const toGoal = (id, net) => { const a = $(`#${id}-goal`); a.hidden = net == null
 // 목표 모으기: 한 번 순이익으로 목표 골드까지 몇 번, 며칠
 function goalPane(pane) {
   pane.innerHTML = hero("goal-out", "목표까지")
-    + step(1, "목표와 순이익", `<p class="muted notice">처음 들어 있는 값은 예시입니다. 목표 돈과 하루 횟수도 내 값으로 바꾸세요. 만 골드 칸에 1억 골드는 10000으로 넣습니다.</p>` + field("goal-want", "목표 돈", numIn(10000, 'step="any"'), "만 골드") + field("goal-have", "가진 돈", numIn("", 'step="any" placeholder="0"'), "만 골드")
-      + field("goal-net", "한 번 순이익", `type="number" step="any" inputmode="decimal" value="10"`, "만 골드")
+    + step(1, "목표와 순이익", `<p class="muted notice">처음 들어 있는 값은 예시입니다. 목표 돈과 하루 횟수도 내 값으로 바꾸세요.</p>` + field("goal-want", "목표 돈", numIn(10000, 'step="any"'), "만 골드") + manNote("goal-want") + field("goal-have", "가진 돈", numIn("", 'step="any" placeholder="0"'), "만 골드") + manNote("goal-have")
+      + field("goal-net", "한 번 순이익", `type="number" step="any" inputmode="decimal" value="10"`, "만 골드") + manNote("goal-net")
       + `<p class="muted notice">탐작은 밭 1개, 공장은 기계 전체를 한 번 돌린 것이 한 번입니다. 하루에 밭 100개를 하면 100번입니다.</p>` + field("goal-day", "하루 횟수", `type="number" min="1" step="1" inputmode="numeric" value="20" placeholder="비워도 됨"`, "번")
       + `<p class="f">순이익을 모르면 아래에서 계산하고 '이 순이익으로 목표 모으기'를 누르세요.</p><a class="pane-link" href="#calc?tamjak">탐작 순이익 계산</a> <a class="pane-link" href="#calc?make">공장 순이익 계산</a>`, true)
     + `<section class="card" aria-live="polite"><div class="stat-grid"><div class="stat"><span>남은 돈</span><b id="goal-left">—</b></div><div class="stat"><span>필요한 횟수</span><b id="goal-runs">—</b></div></div>
@@ -844,7 +847,7 @@ function recipesPage(view) {
     $("#r-list").innerHTML = names.map((n) => {
       const r = b[n];
       return `<section class="card recipe"><h3><button class="fav" type="button" data-fav="${esc(n)}" aria-pressed="${favs.has(n)}" aria-label="${esc(n)} 즐겨찾기">★</button> ${esc(n)} ${r.verified === "unverified" ? "" : badge(r.mine ? "mine" : r.verified ?? "mine")}<button class="btn ghost" data-edit="${esc(n)}" type="button" aria-label="${esc(n)} 고치기">고치기</button></h3>
-        <p>${esc(r.facility || "시설 비어 있음")} · ${r.minutes ? dur(r.minutes) : "<b class=\"short\">시간 비어 있음</b>"}${r.price != null ? ` · 개당 ${fmt(r.price)} G` : ""}</p>
+        <p>${esc(r.facility || "시설 비어 있음")} · ${r.minutes ? dur(r.minutes) : "<span class=\"muted\">시간 비어 있음</span>"}${r.price != null ? ` · 개당 ${fmt(r.price)} G` : ""}</p>
         <p class="muted">재료(1개당): ${Object.entries(r.inputs ?? {}).map(([m, k]) => `${esc(m)} ${fmt(k)}`).join(", ") || "없음"}</p>
         ${r.note ? `<p class="muted notice">${esc(r.note)}</p>` : ""}</section>`;
     }).join("") || `<section class="card"><p class="muted">${onlyFav ? (q && Object.keys(b).some((n) => favs.has(n)) ? "즐겨찾기에는 맞는 레시피가 없습니다." : "즐겨찾기한 레시피가 없습니다.") : "맞는 레시피가 없습니다. '+ 레시피 추가'로 넣어 보세요."}</p></section>`;
@@ -947,7 +950,7 @@ function planPage(view) {
     <section class="card side" aria-live="polite"><h3>결과</h3><div id="c-out" tabindex="-1"></div></section></div>` + resetBtn("제작 계획 초기화");
   const drawTargets = () => {
     $("#c-targets").innerHTML = targets.map(([n, k], i) => `<div class="row target"><select data-ti="${i}" aria-label="만들 것">${names.map((x) => `<option ${x === n ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
-      <input type="number" min="1" max="1000000" step="1" inputmode="numeric" data-tq="${i}" value="${k}" aria-label="만들 개수"><button class="btn ghost" type="button" data-trm="${i}" aria-label="이 줄 지우기">×</button></div>`).join("");
+      <span class="pair"><input type="number" min="1" max="1000000" step="1" inputmode="numeric" data-tq="${i}" value="${k}" aria-label="만들 개수"><button class="btn ghost" type="button" data-trm="${i}" aria-label="이 줄 지우기">×</button></span></div>`).join("");
   };
   let lastKeys = "";
   const compute = () => {
@@ -1206,7 +1209,7 @@ function renderAlarms(view) {
   const ready = !("serviceWorker" in navigator) || !!navigator.serviceWorker.controller;
   const permText = { granted: ready ? "브라우저 알림이 켜져 있습니다." : "알림은 허용됐지만 앱 준비가 덜 됐습니다. 앱을 한 번 닫았다 다시 열면 휴대폰 알림이 뜹니다.", denied: "브라우저 알림이 막혀 있습니다. 그동안은 화면 안 알림만 뜹니다.", default: "", unsupported: "이 브라우저는 알림을 지원하지 않아 화면 안 알림만 뜹니다." }[perm];
   const pick = (n, step, unit) => Array.from({ length: n }, (_, i) => `<option value="${i}">${String(i * step).padStart(2, "0")}${unit}</option>`).join(""), today = al.dayOf(), timers = rem.load().length > 0;
-  view.innerHTML = `<div class="duo"><div><section class="card" id="m-card" hidden><h3>켜 둔 알람</h3><div id="m-list"></div><p class="muted perm-help" id="m-msg" role="status"></p></section>
+  view.innerHTML = `<div class="duo"><div><section class="card" id="m-card"><h3>켜 둔 알람</h3><div id="m-list"></div><p class="muted perm-help" id="m-msg" role="status"></p></section>
   <section class="card" id="push"></section></div>
   <div><section class="card"><h3>알람 더하기</h3>
     <p class="muted">내가 정한 시각에 알려 줍니다. 하나를 누르면 시각을 고릅니다. 새 소식 알림과 따로 켤 수 있습니다.</p>
@@ -1223,7 +1226,7 @@ function renderAlarms(view) {
     <p class="muted">예전 판에서 켠 것입니다. 설화봇이 열려 있을 때만 울립니다. 이제 탐작과 제작에서는 닫아 두어도 오는 알람을 켤 수 있습니다.</p>
     ${isIOS() && !isInstalled() ? "" : perm === "default" ? `<button class="btn" id="perm" type="button">타이머 알림 허용하기</button><p class="muted perm-help" id="perm-msg" role="status"></p>` : `<p>${permText}</p>`}<div id="a-list"></div></section></div></div>` + resetBtn(timers ? "알람과 타이머 모두 지우기" : "알람 모두 지우기");
   const left = (t) => { const m = Math.max(0, Math.round((t - Date.now()) / 60000)); return `${dur(m)} 남음`; };
-  const noReset = () => { $("#reset").hidden = $("#m-card").hidden && !rem.load().length; }; // 지울 것이 없으면 지우기 단추도 없다
+  const noReset = () => { $("#reset").hidden = !document.querySelector("#m-list .alarm") && !rem.load().length; }; // 지울 것이 없으면 지우기 단추도 없다
   const draw = () => {
     if (!$("#a-list")) return clearInterval(alarmTick);
     const list = rem.load(); noReset();
@@ -1264,10 +1267,11 @@ function renderAlarms(view) {
   const mine = () => {
     if (!$("#m-list")) return;
     const list = push.alarms().map((a) => ({ ...a, on: al.upcoming(a) })).filter((a) => a.on).sort((a, b) => a.on - b.on);
-    $("#m-card").hidden = !list.length; noReset(); seen = Object.fromEntries(list.map((a) => [a.id, push.mark(a.id)]));
+    seen = Object.fromEntries(list.map((a) => [a.id, push.mark(a.id)]));
     $("#m-list").innerHTML = list.map((a) => { const name = esc(a.name), did = a.id === al.COTTAGE ? "수리했어요" : "오늘 했어요";
       return `<div class="alarm row-box"><div><b>${name}</b><br><span class="muted">${al.EVERY.find(([n]) => n === a.every)[1]} · 다음 ${al.when(a.on)}</span></div>
-        ${a.every > al.DAY ? `<button class="btn ghost" type="button" data-did="${a.id}" aria-label="${name} ${did}">${did}</button>` : ""}${a.timer ? "" : `<button class="btn ghost" type="button" data-fix="${a.id}" aria-label="${name} 고치기">고치기</button>`}<button class="btn ghost del" type="button" data-off="${a.id}" aria-label="${name} 끄기">끄기</button></div>`; }).join("");
+        ${a.every > al.DAY ? `<button class="btn ghost" type="button" data-did="${a.id}" aria-label="${name} ${did}">${did}</button>` : ""}${a.timer ? "" : `<button class="btn ghost" type="button" data-fix="${a.id}" aria-label="${name} 고치기">고치기</button>`}<button class="btn ghost del" type="button" data-off="${a.id}" aria-label="${name} 끄기">끄기</button></div>`; }).join("") || `<p class="muted">켜 둔 알람이 없습니다. 켜면 여기에 보이고, 여기서 끕니다.</p>`;
+    noReset();
   };
   // a가 없으면 끄기. 바꾼 뒤 화면을 새로 그린다
   const put = async (n, a, what, out, was) => {
