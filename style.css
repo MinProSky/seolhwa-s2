@@ -21,7 +21,7 @@
     --card:#182332; --field:#121c29; --edge:#6d86a1; --edge-soft:#4d6681; --fill:#1c63b8; --toast:#1d4a5e;
     --green:#7fd6bd; --purple:#cdb6ff; --purple-bg:#32284b; --amber:#ffc680; --amber-bg:#3d2d17; --red-bg:#3a1f2a; --red-line:#7a4352;
   }
-  .tab-icon,.back img { filter:invert(1) hue-rotate(180deg) } /* 남색 선 그림을 밝은 하늘색으로 */
+  .tab-icon,.back img,.ci-icon { filter:invert(1) hue-rotate(180deg) } /* 남색 선은 밝은 하늘색으로, 계산기 그림의 밝은 바탕은 어둡게 */
   select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23eaf2fb' stroke-width='2'/%3E%3C/svg%3E") !important }
 }
 * { box-sizing:border-box; min-width:0 }
@@ -68,10 +68,6 @@ a { color:var(--blue); text-underline-offset:3px }
 .tabs a[aria-current="page"] { background:var(--wash); color:var(--blue); font-weight:800 }
 main { max-width:960px; margin:auto }
 #view { padding:var(--gap) max(var(--gap),env(safe-area-inset-right)) 24px max(var(--gap),env(safe-area-inset-left)) }
-.hero {
-  position:relative; background:var(--card) url(images/seolhwa-banner.jpg) center 53%/cover;
-  background-image:image-set(url(images/seolhwa-banner-mobile.avif) type("image/avif"),url(images/seolhwa-banner.jpg) type("image/jpeg"));
-}
 .hero picture { display:block; position:relative }
 .hero img { width:100%; height:clamp(90px,28vw,170px); object-fit:cover; object-position:center 33%; display:block }
 .hero p { margin:0; padding:4px var(--gap) 0; background:var(--paper); text-align:center; font-size:.875rem; font-weight:600 }
@@ -183,7 +179,7 @@ h3.st-title { margin:0; font-size:inherit }
 .step-body { border-top:1px solid var(--line); padding:8px 0 14px }
 .field { display:flex; gap:8px; align-items:center; min-height:56px; font-size:.92rem }
 .field label { flex:1 }
-.field :is(input,.seg) { flex:0 1 48%; margin:0 }
+.field input { flex:0 1 48%; margin:0 }
 .field select { flex:0 1 auto; width:auto; min-width:60%; max-width:100%; margin:0 0 0 auto }
 .field:has(select) { flex-wrap:wrap } /* 고른 이름이 칸보다 길면 이름표 아래로 내려간다 */
 .field:has(select) label { flex:1 1 4em }
@@ -202,16 +198,16 @@ input[type=number],input[inputmode=numeric] { text-align:right; appearance:textf
 input[type=number]::-webkit-inner-spin-button { appearance:none }
 ::placeholder { color:var(--muted); opacity:1 }
 textarea { min-height:96px; resize:vertical }
-.btn,.chips button,.seg button,.subtabs button,.pane-link {
+.btn,.chips button,.subtabs button,.pane-link {
   padding:7px 12px; background:var(--card); border:1px solid var(--edge-soft); font-size:.9rem; font-weight:600;
 }
 a.btn { border-radius:10px; text-decoration:none }
 .btn { width:100%; margin-top:12px; font-size:1rem; justify-content:center }
-.chips,.seg,.subtabs { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 }
+.chips,.subtabs { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 }
 .chips button { border-radius:24px }
-.seg,.subtabs { background:var(--wash); border-radius:14px; padding:4px; gap:4px }
-.seg button,.subtabs button { flex:1 1 auto; background:transparent; border-color:transparent; padding-inline:6px }
-.btn,:is(.chips,.seg,.subtabs) button[aria-pressed=true] { color:white; background:var(--fill); border-color:var(--blue) }
+.subtabs { background:var(--wash); border-radius:14px; padding:4px; gap:4px }
+.subtabs button { flex:1 1 auto; background:transparent; border-color:transparent; padding-inline:6px }
+.btn,:is(.chips,.subtabs) button[aria-pressed=true] { color:white; background:var(--fill); border-color:var(--blue) }
 [data-man]:empty { display:none }
 .btn.accent,.chips button.accent { color:white; background:#106550; border-color:#106550 }
 .btn.ghost,.btn.danger { width:auto; background:var(--card); color:var(--blue); border-color:var(--edge-soft); font-size:.9rem }
@@ -274,7 +270,6 @@ ul.plain { list-style:none; padding:0; margin:8px 0 0; display:grid; gap:10px }
 ul.plain li { padding:10px 12px; background:var(--paper); border:1px solid var(--line); border-radius:10px; overflow-wrap:anywhere }
 
 .step[tabindex]:focus { outline:2px solid var(--blue); outline-offset:2px }
-.src-line { background:var(--paper); padding:10px 12px; border-radius:10px }
 .rank { list-style:none; padding:0; margin:10px 0 0; display:grid; gap:6px; counter-reset:r }
 .rank li { counter-increment:r; display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; padding:8px 12px; background:var(--paper); border:1px solid var(--line); border-radius:10px }
 .rank li::before { content:counter(r) "."; color:var(--blue); font-variant-numeric:tabular-nums; min-width:1.6em }
@@ -285,7 +280,6 @@ legend { padding:0 8px; font-weight:700; color:var(--blue) }
 .crop-info { margin-top:12px; padding:10px 12px; background:var(--paper); border-radius:10px; border:1px solid var(--line) }
 .stat.wide { grid-column:1 / -1 }
 .alarm.row-box { background:var(--paper); padding:12px; border:1px solid var(--line); border-radius:12px; margin-top:8px }
-.pane-desc { margin: -2px 0 8px; font-size: .92rem; line-height: 1.5 }
 .pane-link { display:inline-flex; align-items:center; gap:6px; min-height:44px; margin:2px 0 12px; padding:6px 12px; border-radius:9px; border:1px solid var(--line); background:var(--paper); color:var(--blue); font-weight:600; font-size:.9rem; text-decoration:none }
 .pane-link:hover, .pane-link:focus-visible { border-color:var(--blue) }
 .row.stock { grid-template-columns:minmax(0,1fr) 88px }
@@ -305,7 +299,7 @@ legend { padding:0 8px; font-weight:700; color:var(--blue) }
 
 .plan,.shortage { padding-left:20px }
 .plan li,.shortage li { padding:5px 0 }
-.recipe { border-top:3px solid #bddcfa }
+.recipe { border-top:3px solid var(--edge-soft) }
 .sort::after { content:" ↕" }
 th[aria-sort=descending] .sort::after { content:" ↓" }
 @media (hover:hover) {
@@ -329,7 +323,6 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
   :root { --gap:20px }
   .hero img { height:clamp(150px,21vh,240px); object-position:center 22% }
   .calc-item { min-height:68px }
-  .hero { background-image:image-set(url(images/seolhwa-banner.avif) type("image/avif"),url(images/seolhwa-banner.jpg) type("image/jpeg")) }
   .top { padding-inline:max(20px,50% - 460px) }
   .split,#r-list,#c-fac,#c-stock { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--gap); align-items:start }
   #r-list .card { margin:0 }

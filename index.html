@@ -35,7 +35,7 @@ if (navigator.serviceWorker && !navigator.serviceWorker.controller) for (const f
   <button class="up-btn" id="up-open" type="button" aria-haspopup="dialog">업데이트 내역</button>
 </header>
 <main>
-  <section class="hero"><picture><source type="image/avif" media="(min-width:900px)" srcset="images/seolhwa-banner.avif"><source type="image/avif" srcset="images/seolhwa-banner-mobile.avif"><img src="images/seolhwa-banner.jpg" width="1280" height="714" fetchpriority="high" alt="눈 내리는 겨울밤 설화 그림"></picture><p>레알팜을 돕는 비공식 앱입니다</p></section>
+  <section class="hero"><picture><source type="image/avif" media="(min-width:900px)" srcset="images/seolhwa-banner.avif"><source type="image/avif" srcset="images/seolhwa-banner-mobile.avif"><img src="images/seolhwa-banner.jpg" width="1280" height="714" fetchpriority="high" alt="눈 내리는 겨울밤 설화 그림"></picture><p>레알팜 공략, 계산, 알림을 돕는 비공식 앱입니다</p></section>
   <h2 class="sr-only" id="screen-h2"></h2>
   <div id="view"></div>
 </main>
@@ -53,6 +53,7 @@ if (navigator.serviceWorker && !navigator.serviceWorker.controller) for (const f
   <div class="up-list" tabindex="0" role="region" aria-labelledby="up-title">
     <h3>12월 29일</h3>
     <ul>
+      <li>어두운 화면에서 계산기 그림의 밝은 바탕이 눈에 띄던 것을 고치고, '심을 때 알람'의 헷갈리는 글을 쉽게 바꿨습니다. 새 판을 받을 때 쓰는 데이터도 줄였습니다.</li>
       <li>심는 시각에 '심을 때 알람'을 넣었습니다. 켜면 그 작물을 심을 수 있게 될 때 푸시로 한 번 알려 줍니다. 처음에는 꺼져 있고, 밤에는 울리지 않게 되어 있습니다. 휴대폰 달력에 넣을 수도 있습니다.</li>
       <li>휴대폰을 어두운 화면으로 쓰면 설화봇도 어둡게 바뀝니다.</li>
       <li>첫 화면의 그림을 줄여 할 일과 계산기가 더 위에 보입니다.</li>

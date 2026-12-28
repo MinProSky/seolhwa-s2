@@ -1,17 +1,17 @@
 // 설화봇 오프라인용 서비스 워커. 앱 파일을 고쳐 배포할 때 VERSION을 올리고, index.html의 업데이트 내역에도 적는다.
 // 같은 계정의 다른 Pages 앱과 캐시 저장소를 같이 쓰므로, 이 앱 주소(scope)를 이름에 넣고 자기 캐시만 지운다.
-const VERSION = "v67";
+const VERSION = "v68";
 const PREFIX = `s2:${self.registration.scope}:`;
 const CACHE = PREFIX + VERSION;
-// 설치용 큰 아이콘과 안 쓰는 그림은 넣지 않는다(새 판마다 모두가 다시 받는 양이라 무겁다). banner.jpg는 avif를 못 읽는 옛 아이폰이 쓴다
+// 설치용 아이콘과 넓은 화면·옛 아이폰용 그림은 넣지 않는다(새 판마다 모두가 다시 받는 양이라 무겁다). 그 그림은 쓰는 기기만 열 때 담아 둔다
 const FILES = [
   "./", "index.html", "style.css", "main.js", "manifest.webmanifest",
   "core/alarms.js", "core/craft.js", "core/events.js", "core/factory.js", "core/prices.js", "core/push.js", "core/push-config.js", "core/realfarm.js", "core/reminders.js", "core/report.js", "core/store.js", "core/transfer.js",
   "games/index.js", "games/realfarm/data.js", "games/realfarm/excel.js", "games/realfarm/manual.js",
-  "icons/brand.webp", "icons/icon-192.png", "icons/apple-touch-icon.png",
+  "icons/brand.webp", "icons/icon-192.png",
   "icons/back.svg", "icons/tab-sources.svg", "icons/calc-tamjak.svg", "icons/calc-make.svg", "icons/calc-enhance.svg", "icons/calc-bodda.svg", "icons/calc-goot.svg", "icons/calc-goal.svg", "icons/calc-plant.svg", "icons/calc-costume.svg",
   "icons/tab-guide.svg", "icons/tab-manual.svg", "icons/tab-calc.svg", "icons/tab-craft.svg", "icons/tab-alarms.svg",
-  "images/seolhwa-banner-mobile.avif", "images/seolhwa-banner.avif", "images/seolhwa-banner.jpg", "images/title-seolhwa.svg",
+  "images/seolhwa-banner-mobile.avif",
 ];
 
 self.addEventListener("install", (e) => {
@@ -19,8 +19,13 @@ self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
+// 직전 판에 담아 둔 큰 그림은 다시 받지 않고 옮긴다(새 판이 들어온 바로 뒤에 끊겨도 보이게)
+const carry = async (old) => {
+  const from = await caches.open(old), to = await caches.open(CACHE);
+  for (const f of ["images/seolhwa-banner.avif", "images/seolhwa-banner.jpg"]) { const hit = await from.match(f); if (hit) await to.put(f, hit); }
+};
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => carry(k).catch(() => {}).then(() => caches.delete(k)))))
     .then(() => self.clients.claim()));
 });
 
@@ -30,10 +35,14 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
   const fromCache = async (fallback) => {
     const c = await caches.open(CACHE);
-    const hit = await c.match(req, { ignoreSearch: true }) || (req.mode === "navigate" ? await c.match("./") : undefined);
+    const hit = await c.match(req, { ignoreSearch: true }) || (req.mode === "navigate" ? await c.match("./") : req.url.includes("/images/") ? await c.match("images/seolhwa-banner-mobile.avif") : undefined); // 아직 못 담은 큰 그림은 작은 것으로
     return hit || fallback || Response.error();
   };
-  e.respondWith(fetch(req, { cache: "no-cache" }).then((res) => (res.status >= 500 ? fromCache(res) : res)).catch(() => fromCache()));
+  const keep = (res) => {
+    if (res.status === 200 && req.url.includes("/images/")) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {})); } // 못 담아도 그림은 보인다
+    return res;
+  };
+  e.respondWith(fetch(req, { cache: "no-cache" }).then((res) => (res.status >= 500 ? fromCache(res) : keep(res))).catch(() => fromCache()));
 });
 
 // 푸시 알림. 아이폰은 받고도 알림을 띄우지 않으면 허락을 거두므로, 내용을 못 읽어도 꼭 띄운다.

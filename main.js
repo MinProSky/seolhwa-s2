@@ -207,7 +207,7 @@ function todoCard(box) {
       return `<li><div class="todo-row"><label class="check"><input type="checkbox" data-todo="${esc(t.id)}"${on ? " checked" : ""}${note ? ` aria-describedby="todo-${t.id}"` : ""}> <span>${t.name}</span>${t.facts || t.own ? "" : badge(t.verified)}</label>${t.own ? `<button class="btn ghost del" type="button" data-del="${esc(t.id)}" aria-label="${t.name} 지우기">지우기</button>` : t.facts ? ask(t.verified, `todo:${t.id}`, t.name) : ""}</div>${note ? `<p class="muted notice" id="todo-${t.id}">${note}</p>` : ""}</li>`;
     };
     const soon = hide.includes("events") ? [] : ending(G.events); // "events": '보일 항목 고르기'에서 껐다
-    const top = `${soon.length ? `<h3>곧 끝나는 이벤트</h3><div class="ending">${soon.map((e) => `<a href="#guide?events" data-ending="${esc(e.id)}"><b>${esc(e.name)}</b><span class="badge ${e.days ? "official" : "timer"}">${e.left}</span></a>`).join("")}</div>` : ""}<h3>하루 할 일</h3>${show.length ? `<ul class="todo">${show.map(row).join("")}</ul>` : `<p class="muted">모든 항목을 숨겼습니다.</p>`}`, html = `<p class="muted notice">'공식 확인' 표시가 붙은 일과 모아이 새싹 물주기, 내가 넣은 일은 한국 시간 0시에 체크가 저절로 풀립니다. 나머지는 직접 풀어 주세요.</p>
+    const top = `${soon.length ? `<h3>곧 끝나는 이벤트</h3><div class="ending">${soon.map((e) => `<a href="#guide?events" data-ending="${esc(e.id)}"><b>${esc(e.name)}</b><span class="badge ${e.days ? "official" : "timer"}">${e.left}</span></a>`).join("")}</div>` : ""}<h3>하루 할 일</h3>${show.length ? `<ul class="todo">${show.map(row).join("")}</ul>` : `<p class="muted">모든 항목을 숨겼습니다.</p>`}`, html = `<p class="muted notice">마친 일을 눌러 표시하세요. '공식 확인'이 붙은 일, 모아이 새싹 물주기, 내가 넣은 일은 밤 12시(한국 시간)에 표시가 저절로 풀립니다. 나머지는 직접 풀어 주세요.</p>
       <details${open ? " open" : ""}><summary>보일 항목 고르기</summary>${[{ id: "events", name: "곧 끝나는 이벤트" }, ...G.todos].map((t) => `<label class="check"><input type="checkbox" data-show="${t.id}"${hide.includes(t.id) ? "" : " checked"}> ${t.name}</label>`).join("")}</details>`;
     if (top + html === last) return;
     const el = document.activeElement, f = el?.dataset ?? {}, sel = rest.contains(el) && el.matches("summary") ? "summary" : f.todo ? `[data-todo="${CSS.escape(f.todo)}"]` : f.show ? `[data-show="${f.show}"]` : f.ask ? `[data-ask="${f.ask}"]` : f.ending ? `[data-ending="${CSS.escape(f.ending)}"]` : null;
@@ -717,9 +717,9 @@ function plantPane(pane) {
       + field("pw-crop", "심을 작물", `<select id="pw-crop" data-k="pw-crop">${cats.map((c) => `<optgroup label="${c}">${G.crops.filter((x) => x.category === c).map((x) => `<option${x.name === "수박" ? " selected" : ""}>${x.name}</option>`).join("")}</optgroup>`).join("")}</select>`)
       + `<p class="muted notice" id="pw-set"></p>`, true)
     + step(2, "심을 때 알람", `<label class="check"><input type="checkbox" id="pw-quiet" data-k="pw-quiet" checked> 밤에는 울리지 않기</label>
-      <div class="row" id="pw-night"><label class="f">밤 시작<select id="pw-q1" data-k="pw-q1">${hours(23)}</select></label><label class="f">아침<select id="pw-q2" data-k="pw-q2">${hours(8)}</select></label></div>
+      <div class="row" id="pw-night"><label class="f">몇 시부터<select id="pw-q1" data-k="pw-q1">${hours(23)}</select></label><label class="f">몇 시까지<select id="pw-q2" data-k="pw-q2">${hours(8)}</select></label></div>
       <div id="pw-bell"><p></p><button class="btn accent" id="pw-on" type="button">심을 때 푸시 알람 받기</button><button class="btn ghost" id="pw-off" type="button">이 알람 끄기</button><p class="muted perm-help" role="status"></p><div class="done-more"></div></div>
-      <p class="muted notice">누를 때마다 한 번만 울립니다. 심을 때 알람은 한 번에 1개만 켜 둘 수 있고, 하루 3번까지 울립니다. 작물 이름은 서버로 보내지 않습니다.</p>`)
+      <p class="muted notice">한 번 울리면 저절로 꺼집니다. 심을 때 알람은 한 번에 1개만 켤 수 있고, 하루 3번까지 울립니다. 작물 이름과 밤 시간은 이 기기에만 저장됩니다.</p>`)
     + `<section class="card"><div class="stat-grid" id="pw-places"></div><p class="muted" id="pw-season"></p><a class="pane-link" id="pw-crops" href="#guide?crops">작물표 보기</a>
       <p class="muted notice">게임 속 하루가 현실 1분이라고 보고 셉니다. 점검 뒤에는 어긋날 수 있으니 다시 맞추세요. ${ask("wiki", "guide:게임 속 시간", "게임 속 시간")}</p></section>`;
   persist(pane, "calc");
@@ -727,7 +727,7 @@ function plantPane(pane) {
   // 맞춘 날짜와 그때. 날을 비우면 달의 가운데로 본다
   const base = () => ({ month: Number(month.value), day: v("#pw-day") ?? 15, at: Date.now() });
   let set = { ...base(), at: Math.min(num(saved["pw-at"]) ?? Date.now(), Date.now()) }, old = "", fresh = false, thisMonth = 0, touched = 0; // touched: 날짜 칸을 마지막으로 만진 때. fresh: 이 화면에서 방금 맞췄다. thisMonth: 지금 게임 속 달
-  const clock = (t) => { const d = new Date(t); const day = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toDateString(); }; return `${d.toDateString() === day(0) ? "" : d.toDateString() === day(1) ? "내일 " : `${d.getMonth() + 1}월 ${d.getDate()}일 `}${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}쯤`; };
+  const clock = (t) => { const d = new Date(t); const day = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toDateString(); }; return `${d.toDateString() === day(0) ? "" : d.toDateString() === day(1) ? "내일 " : `${d.getMonth() + 1}월 ${d.getDate()}일 `}${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }).replace("오후 12:", "낮 12:")}쯤`; };
   const bell = plantAlarm($("#pw-bell"), clock);
   const put = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html; }; // 같은 글은 다시 쓰지 않아 화면 읽기가 되풀이하지 않는다
   const draw = () => {
@@ -1212,13 +1212,13 @@ function plantAlarm(box, clock) {
     x = to;
     const p = plan(), on = mine();
     put(box.closest(".step").querySelector(".st-sum"), on ? "켜짐" : "꺼짐");
-    const no = pushWhy() ? "여기서는 푸시 알람을 켤 수 없습니다. 까닭과 켜는 방법을 확인해 주세요." : full(p) ? `같은 날 울리는 알람은 ${al.PLANT_MAX}번까지입니다. 달력에 넣어 주세요.`
+    const no = pushWhy() ? "여기서는 푸시 알람을 켤 수 없습니다. 까닭과 켜는 방법을 확인해 주세요." : full(p) ? `심을 때 알람은 하루 ${al.PLANT_MAX}번까지라 그날은 더 켤 수 없습니다. 대신 휴대폰 달력에 넣을 수 있습니다.`
       : !al.free(push.alarms()) ? "켤 수 있는 알람 6개가 모두 찼습니다. 켜 둔 알람에서 하나를 끄고 다시 눌러 주세요." : "";
     $("#pw-night").hidden = !$("#pw-quiet").checked;
     btn.hidden = !p || !!on || !!no; off.hidden = !on;
     put(note, on ? `'${esc(on.name)}' 알람이 켜져 있습니다. ${clock(al.time(on.next))} 한 번 울립니다.${p && x.crop === on.name.replace(/ 심기$/, "") && Math.abs(p.next - on.next) > 2 ? " 지금 셈한 때와 다릅니다. 끄고 다시 켜면 맞춰집니다." : " 다른 작물로 바꾸려면 먼저 끄세요."}`
       : !x ? "위에서 게임 속 달을 고르면 켤 수 있습니다." : x.now ? "지금 심을 수 있어 알람이 필요 없습니다." : !p ? "밤으로 고른 시간이 너무 길어 울릴 때가 없습니다. 시간을 줄여 주세요."
-      : no || `${x.place}에 심을 수 있게 되면 ${clock(al.time(p.next))} 한 번 알립니다.${p.skipped ? ` 가장 가까운 때(${clock(x.start)})는 밤이라 그다음에 오는 때로 골랐습니다.` : ""} 몇 분 늦게 올 수 있습니다.`);
+      : no || `${x.place}에 심을 수 있게 되면 ${clock(al.time(p.next))} 한 번 알립니다.${p.skipped ? ` 가장 가까운 때(${clock(x.start)})는 밤이라 그다음에 오는 때로 골랐습니다.` : ""} 알람은 5분 단위이고, 몇 분 늦게 올 수 있습니다.`);
     put(more, (p ? `<button class="btn ghost" type="button">${on ? `${esc(x.crop)} 심기를 ` : ""}휴대폰 달력에 넣기</button>` : "") + (on || no && p ? `<a class="pane-link" href="#alarms">${pushWhy() ? "켜는 방법 보기" : "켜 둔 알람 보기"}</a>` : ""));
   };
   more.onclick = (e) => { const p = e.target.matches("button") && plan(); if (p) toCalendar(`${x.crop} 심기`, alarmIcs({ id: crypto.randomUUID(), repeat: "once", label: `${x.crop} 심기(${x.place})` }, new Date(p.t))); };
@@ -1338,7 +1338,7 @@ function renderAlarms(view) {
     if (!name) return stop("이름을 넣어 주세요", $("#a-label"));
     if (rep > al.DAY && !(last && last <= al.dayOf())) return stop(last ? "마지막으로 한 날은 오늘까지만 넣을 수 있습니다" : "마지막으로 한 날을 골라 주세요", $("#a-last"));
     const n = id || al.free(push.alarms()), mark = id ? was : push.mark(n), tap = turn, form = $("#a-form");
-    if (!n) return stop("직접 추가한 것과 탐작·제작 알람을 더해 6개까지 켤 수 있습니다");
+    if (!n) return stop("직접 추가한 것과 탐작, 제작, 심을 때 알람을 더해 6개까지 켤 수 있습니다");
     if (await put(n, { id: n, name, every: rep, next: al.first({ every: rep, time, last }) }, `'${name}' 알람을`, $("#a-msg"), mark) && form.isConnected && tap === turn) { close(); const b = $(`[data-off="${n}"]`); b?.focus({ preventScroll: true }); b?.closest(".alarm").scrollIntoView({ block: "center" }); } // 켠 알람과 다음 시각을 바로 보여 준다. 그사이 다른 칸을 열었으면 그대로 둔다
   };
   $("#presets").onclick = (e) => {
