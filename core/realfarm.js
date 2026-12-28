@@ -44,6 +44,24 @@ export function plantWait(season, month, day) {
   });
 }
 
+// 게임 속 그날 심을 수 있는 작물을 나눈다. minutes: 돌아올 때까지 현실 몇 분(0이면 안 고름). ready: 그 안에 다 자람, later: 그때는 덜 자람(over분 더), unknown: 나무이거나 시간 자료가 없음
+// place: 바깥 밭이면 "", 아니면 있어야 하는 시설. left: 그 자리에 심을 수 있는 남은 분(1년 내내면 null). 시설이 필요 없는 것을 먼저 놓는다
+export function plantNow(crops, month, day, minutes = 0) {
+  const out = { ready: [], later: [], unknown: [] };
+  for (const c of crops) {
+    const place = plantIn(c.season, month);
+    if (place == null) continue;
+    const spot = plantWait(c.season, month, day), x = { name: c.name, place, left: spot[place ? spot.length - 1 : 0].last };
+    const any = growIn(c, Infinity), fit = growIn(c, minutes || Infinity);
+    if (!any) out.unknown.push(x);
+    else if (fit) out.ready.push({ ...x, ...fit });
+    else { const seed = pos(c.seedMin) && !(c.seedlingMin < c.seedMin && pos(c.seedlingMin)), min = seed ? c.seedMin : c.seedlingMin; out.later.push({ ...x, min, how: seed ? "" : "모종", over: min - minutes }); }
+  }
+  const by = (sign) => (a, b) => !!a.place - !!b.place || sign * (a.min - b.min);
+  out.ready.sort(by(minutes ? -1 : 1)); out.later.sort(by(1)); out.unknown.sort((a, b) => !!a.place - !!b.place);
+  return out;
+}
+
 // 공략에서 낱말 찾기. 띄어쓰기는 가리지 않고 낱말이 모두 있는 글만, 제목에 있는 것부터. hit는 제목에 없는 낱말이 나온 줄. 찾을 글자가 없으면 null
 export function findGuides(list, q) {
   const flat = (s) => s.replace(/<[^>]*>/g, "").replace(/\s/g, "").toLowerCase();

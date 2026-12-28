@@ -306,7 +306,8 @@ function pricesPage(view) {
   draw();
 }
 
-let cropMonth = 0; // 심는 시각에서 넘어올 때 고를 달. 한 번 쓰고 비운다
+let cropMonth = 0; // '지금 심을 것'에서 넘어올 때 고를 달. 한 번 쓰고 비운다
+const AWAY = `<option value="0">다시 올 때</option>${[10, 30, 60, 120, 180, 240, 360, 480, 720, 1440].map((n) => `<option value="${n}">${dur(n)} 뒤에 오기</option>`).join("")}`; // 작물표와 '지금 심을 것'이 함께 쓴다
 function cropsPage(view) {
   const st = store.get("guide");
   const favs = new Set(st.favs ?? []);
@@ -314,11 +315,11 @@ function cropsPage(view) {
   let away = 0; // 몇 분 뒤에 다시 오나. 저장하지 않는다
   let month = cropMonth; cropMonth = 0; // 게임 속 달. 현실 30분이면 바뀌므로 저장하지 않는다
   let q = month ? "" : st.q ?? "", cat = !q && !month && cats.includes(st.cat) ? st.cat : "전체", sortKey = null; // 찾기와 종류는 한 번에 하나만: 다른 종류에 있는 작물을 못 찾는 일이 없게
-  view.innerHTML = `<section class="card"><h3>작물표${ask("wiki", "crops", "작물표")}</h3><p class="muted">재배 시간은 현실 시간이고, 지금 게임과 다를 수 있습니다.<span class="swipe"> 표를 옆으로 밀면 값과 심는 때가 보입니다.</span></p>
+  view.innerHTML = `<section class="card"><h3>작물표${ask("wiki", "crops", "작물표")}</h3><p class="muted">재배 시간은 현실 시간이고, 지금 게임과 다를 수 있습니다.<span class="swipe"> 표를 옆으로 밀면 값과 심는 때가 보입니다.</span> <a href="#calc?now">지금 심을 것만 보기</a></p>
       <div class="find"><input id="q" type="search" placeholder="작물 이름 검색" aria-label="작물 이름 검색" value="${esc(q)}">
       <select id="q-cat" aria-label="종류">${cats.map((c) => `<option value="${c}"${c === cat ? " selected" : ""}>${c === "전체" ? "모든 종류" : c}</option>`).join("")}</select>
       <select id="q-month" aria-label="심는 달" aria-describedby="month-note"><option value="0">심는 달</option>${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}"${i + 1 === month ? " selected" : ""}>${i + 1}월</option>`).join("")}</select>
-      <select id="q-away" aria-label="다시 올 때" aria-describedby="month-note"><option value="0">다시 올 때</option>${[10, 30, 60, 120, 180, 240, 360, 480, 720, 1440].map((n) => `<option value="${n}">${dur(n)} 뒤에 오기</option>`).join("")}</select></div>
+      <select id="q-away" aria-label="다시 올 때" aria-describedby="month-note">${AWAY}</select></div>
       <p class="muted notice" id="month-note" role="status" hidden${month ? ' data-land tabindex="-1"' : ""}></p>
       <div class="table-wrap"><table class="crops"><thead><tr><th>★</th>
       ${[["name","작물"],["seedMin","재배 시간"],["seedlingMin","모종"],["priceHigh","상급가"],["priceTop","특급가"]].map(([k, t]) => `<th data-k="${k}"><button type="button" class="sort">${t}</button></th>`).join("")}<th>심는 때</th><th>적정 온도</th>
@@ -458,14 +459,15 @@ const CALCS = [
   ["tamjak", "탐작", "타임리프로 바로 수확할 때 밭 1개의 손익", tamjakPane, true],
   ["make", "공장 1회 손익", "공장 기계를 한 번 돌릴 때 매출·원가·순이익", makePane],
   ["goal", "목표 모으기", "목표 골드까지 몇 번, 며칠 걸리나", goalPane],
+  ["now", "지금 심을 것", "지금 심을 수 있고 다시 올 때까지 다 자라는 작물", nowPane, true],
   ["plant", "심는 시각", "작물을 심을 수 있는 달이 몇 시쯤 오나", plantPane],
   ["enhance", "강화", "목표 강까지 성공 확률과 기대 순이익", enhancePane],
   ["bodda", "보따 증식", "목표 보따 수까지 걸리는 날", boddaPane],
   ["goot", "고옷 도박", "고옷 도박으로 본 레알 1개의 가치", gootPane],
   ["costume", "의상", "의상을 바꾸면 체력·기술이 얼마가 되나", costumePane, true],
 ];
-const PER_ITEM = { tamjak: /^tPrice:/, make: /^(mMat|mPrice|mMin):/, plant: /^pw-at$/ }; // 작물·품목마다 따로 저장하는 값, 게임 날짜를 맞춘 때
-const NO_EXAMPLE = ["make", "goal", "plant"]; // 공장과 심는 시각은 값을 넣어야 결과가 나오고, 목표 모으기는 순이익을 가져온 뒤에도 보이는 안내가 따로 있다
+const PER_ITEM = { tamjak: /^tPrice:/, make: /^(mMat|mPrice|mMin):/, plant: /^pw-at$/, now: /^pw-at$/ }; // 작물·품목마다 따로 저장하는 값, 게임 날짜를 맞춘 때
+const NO_EXAMPLE = ["make", "goal", "plant", "now"]; // 공장과 심는 시각, 지금 심을 것은 값을 넣어야 결과가 나오고, 목표 모으기는 순이익을 가져온 뒤에도 보이는 안내가 따로 있다
 const calcOf = (k) => CALCS.find((c) => c[0] === k);
 function renderCalc(view, focus) {
   const c = calcOf(focus);
@@ -707,55 +709,103 @@ function goalPane(pane) {
   pane.addEventListener("input", calc); calc();
 }
 
-// 심는 시각: 게임 속 달과 날을 맞춰 두면 1분에 하루씩 이어 세어, 작물을 심을 수 있는 현실 시각을 보인다
+// 게임 날짜: 달과 날을 한 번 맞추면 1분에 하루씩 이어 센다. '지금 심을 것'과 '심는 시각'이 같은 저장값을 쓴다
+const dateFields = () => `<p class="notice">오늘 날짜가 아니라, 게임에 보이는 달과 날을 적으세요.</p>` + field("pw-month", "게임 속 달", `<select id="pw-month" data-k="pw-month"><option value="">고르세요</option>${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}월</option>`).join("")}</select>`)
+  + field("pw-day", "게임 속 날", `<input id="pw-day" data-k="pw-day" type="number" min="1" max="31" step="1" inputmode="numeric" placeholder="비워도 됨">`, "일");
+const DATE_NOTE = "게임 속 하루가 현실 1분이라고 보고 셉니다. 점검 뒤에는 어긋날 수 있으니 위에서 다시 맞추세요.";
+const put = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html; }; // 같은 글은 다시 쓰지 않아 화면 읽기가 되풀이하지 않는다
+// draw(now): now는 지금 게임 날짜 { month, day, from(그날이 시작된 현실 때), exact(날도 넣음) }나 { why }(아직 셀 수 없는 까닭). 1초마다, 칸을 고칠 때마다 부른다
+function gameClock(pane, need, draw) {
+  const month = $("#pw-month"), day = $("#pw-day"), dates = [month, day], saved = store.get("calc");
+  // 맞춘 날짜와 그때. 날을 비우면 달의 가운데로 본다
+  const base = () => ({ month: Number(month.value), day: v("#pw-day") ?? 15, at: Date.now() });
+  let set = { ...base(), at: Math.min(num(saved["pw-at"]) ?? Date.now(), Date.now()) }, fresh = false, touched = 0; // touched: 날짜 칸을 마지막으로 만진 때. fresh: 이 화면에서 방금 맞췄다
+  const tick = () => {
+    const past = Math.floor(Math.max(0, Date.now() - set.at) / 6e4), why = badNum(pane) || (set.month ? "" : need);
+    $("#pw-set").textContent = why ? "날을 모르면 비워 두세요. 달이 막 바뀌었을 때 1일로 맞추면 가장 정확합니다." : `${fresh ? "맞췄습니다. 이제 달과 날이 1분에 하루씩 저절로 넘어갑니다." : `${hm(new Date(set.at))}에 맞춘 뒤로 1분에 하루씩 저절로 넘겼습니다. 게임과 다르면 위 칸을 고치세요.`}${day.value === "" ? " 날을 비워 두어 15분쯤 틀릴 수 있습니다." : ""}`;
+    if (why) { stopAt(pane, why); if (!badNum(pane)) $(".short", pane).className = ""; /* 아직 안 고른 것은 잘못이 아니다 */ return draw({ why }); }
+    const now = rf.gameDate(set.month, set.day, past);
+    if (!dates.includes(document.activeElement) || Date.now() - touched > 6e4) { month.value = now.month; if (day.value !== "") day.value = now.day; } // 고치는 중이 아니면 칸도 지금 날짜로. 고른 뒤 초점이 남아 있어도 1분이 지나면 넘긴다
+    draw({ ...now, from: set.at + past * 6e4, exact: day.value !== "" });
+  };
+  pane.addEventListener("focusin", () => { touched = Date.now(); });
+  pane.addEventListener("input", (e) => {
+    touched = Date.now();
+    if (dates.includes(e.target)) { set = base(); fresh = true; store.patch("calc", { "pw-month": month.value, "pw-day": day.value, "pw-at": set.at }); }
+    tick();
+  });
+  tick();
+  clearInterval(eventTick); eventTick = setInterval(() => { tick(); sumSteps(pane); }, 1000);
+}
+
+// 지금 심을 것: 게임 날짜에 심을 수 있는 작물을 다시 올 때에 맞춰 나눈다. 다시 올 때는 저장하지 않는다
+function nowPane(pane) {
+  const open = { ready: true, h1: true }, all = new Map(G.crops.map((c) => [c.name, c])), lv = new Map(G.tamjakCrops.map((c) => [c.name, c.lv]));
+  pane.innerHTML = hero("now-n", "지금 심을 것") + fold("게임 날짜", dateFields() + `<p class="muted notice" id="pw-set"></p>`, "", store.get("calc")["pw-month"] ? "" : " open")
+    + `<div class="step">${field("now-away", "다시 올 때", `<select id="now-away">${AWAY.replace("다시 올 때", "안 고름")}</select>`)}<p class="muted notice">고르면 그때까지 다 자라는 작물부터 보입니다.</p></div>`
+    + `<div id="now-list"></div><section class="card"><p class="muted notice">재배 시간과 심는 때는 위키 자료라 지금 게임과 다를 수 있습니다. ${ask("wiki", "crops", "재배 시간과 심는 때")}</p>
+      <p class="muted notice">작물을 여는 레벨은 이용자가 정리한 자료입니다. ${badge("unverified")}</p>
+      <p class="muted notice">값은 셈하지 않았습니다. 빨리 자라거나 오래 걸린다고 더 버는 것은 아닙니다.</p>
+      <p class="muted notice">${DATE_NOTE} ${ask("wiki", "guide:게임 속 시간", "게임 속 시간")}</p>
+      <div class="done-more"><a class="pane-link" id="now-crops" href="#guide?crops">작물표에서 값과 온도 보기</a><a class="pane-link" href="#calc?plant">다른 작물을 심는 시각 보기</a></div></section>`;
+  persist(pane, "calc");
+  const list = $("#now-list"), time = (c) => [c.seedMin && `${c.by === "배양" ? "배양" : "씨앗"} ${dur(c.seedMin)}`, c.seedlingMin && `모종 ${dur(c.seedlingMin)}`].filter(Boolean).join(" · ");
+  const row = (x, exact) => {
+    const c = all.get(x.name), end = exact && x.left != null && x.left <= 10;
+    return `<li><b>${x.name}</b><span>${c.by === "나무" ? "첫 수확까지 시간 모름" : time(c) || "시간 모름"}</span><small class="muted">${x.place ? `<span class="place">${x.place} 필요</span>` : "바깥 밭"} · ${lv.get(x.name) ? `${lv.get(x.name)}레벨` : "레벨 모름"}${x.over ? ` · 돌아올 때보다 ${dur(x.over)} 더 걸림` : ""}${end ? ` · <b class="place">심을 때 ${x.left}분쯤 남음</b>` : ""}</small></li>`;
+  };
+  const group = (key, name, items, exact, none = "") => items.length || none ? fold(name, items.length ? `<ul class="now-list">${items.map((x) => row(x, exact)).join("")}</ul>` : `<p>${none}</p>`, `${items.length}종`, ` data-g="${key}"${open[key] ? " open" : ""}`) : "";
+  let html = "", month = 0;
+  $("#now-crops").onclick = () => { cropMonth = month; }; // 작물표를 이 달로 걸러 연다
+  gameClock(pane, "게임 속 달을 고르면 심을 작물이 나옵니다", (now) => {
+    const away = Number($("#now-away").value);
+    let next = ""; month = now.month ?? 0;
+    if (now.why) $(".rh-label", pane).textContent = "지금 심을 것";
+    else {
+      const { ready, later, unknown } = rf.plantNow(G.crops, now.month, now.day, away), g = (...a) => group(...a.slice(0, 3), now.exact, a[3]), in_ = (a, b) => ready.filter((x) => x.min > a && x.min <= b);
+      put($(".rh-label", pane), `게임 속 ${now.month}월${now.exact ? ` ${now.day}일` : ""}에 심기`);
+      put($("#now-n"), `${away ? ready.length : ready.length + unknown.length}종`);
+      put($("#now-n-sub"), away ? `지금 심으면 ${dur(away)} 안에 다 자라는 작물 수입니다` : "지금 심을 수 있는 작물입니다");
+      next = (away ? g("ready", "그때까지 다 자라는 것", ready, `${dur(away)} 안에 다 자라는 작물이 없습니다. 아래에서 덜 걸리는 것을 고르거나 더 늦게 오세요.`) + g("later", "그때까지 다 못 자라는 것", later)
+        : g("h1", "1시간 안에 자라는 것", in_(0, 60)) + g("h4", "4시간 안에 자라는 것", in_(60, 240)) + g("long", "4시간 넘게 걸리는 것", in_(240, Infinity))) + g("unknown", "시간을 모르는 것", unknown);
+    }
+    if (next === html) return;
+    const held = list.contains(document.activeElement) && document.activeElement.closest("[data-g]")?.dataset.g;
+    list.innerHTML = html = next;
+    if (held) $(`[data-g="${held}"] summary`, list)?.focus({ preventScroll: true }); // 다시 그려도 글자판 자리를 잃지 않게
+  });
+  list.addEventListener("toggle", (e) => { open[e.target.dataset.g] = e.target.open; }, true);
+}
+
+// 심는 시각: 고른 작물을 심을 수 있는 달이 현실로 언제 오는지 보인다
 function plantPane(pane) {
   const cats = [...new Set(G.crops.map((c) => c.category))];
   const hours = (on) => Array.from({ length: 24 }, (_, h) => `<option value="${h}"${h === on ? " selected" : ""}>${h < 12 ? "오전" : "오후"} ${h % 12 || 12}시</option>`).join("");
   pane.innerHTML = hero("pw-when", "심는 시각")
-    + step(1, "게임 날짜와 작물", `<p class="notice">게임에 보이는 지금 달과 날을 적으세요.</p>` + field("pw-month", "게임 속 달", `<select id="pw-month" data-k="pw-month"><option value="">고르세요</option>${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}월</option>`).join("")}</select>`)
-      + field("pw-day", "게임 속 날", `<input id="pw-day" data-k="pw-day" type="number" min="1" max="31" step="1" inputmode="numeric" placeholder="비워도 됨">`, "일")
+    + step(1, "게임 날짜와 작물", dateFields()
       + field("pw-crop", "심을 작물", `<select id="pw-crop" data-k="pw-crop">${cats.map((c) => `<optgroup label="${c}">${G.crops.filter((x) => x.category === c).map((x) => `<option${x.name === "수박" ? " selected" : ""}>${x.name}</option>`).join("")}</optgroup>`).join("")}</select>`)
       + `<p class="muted notice" id="pw-set"></p>`, true)
     + step(2, "심을 때 알람", `<label class="check"><input type="checkbox" id="pw-quiet" data-k="pw-quiet" checked> 밤에는 울리지 않기</label>
       <div class="row" id="pw-night"><label class="f">몇 시부터<select id="pw-q1" data-k="pw-q1">${hours(23)}</select></label><label class="f">몇 시까지<select id="pw-q2" data-k="pw-q2">${hours(8)}</select></label></div>
       <div id="pw-bell"><p></p><button class="btn accent" id="pw-on" type="button">심을 때 푸시 알람 받기</button><button class="btn ghost" id="pw-off" type="button">이 알람 끄기</button><p class="muted perm-help" role="status"></p><div class="done-more"></div></div>
       <p class="muted notice">한 번 울리면 저절로 꺼집니다. 심을 때 알람은 한 번에 1개만 켤 수 있고, 하루 3번까지 울립니다. 작물 이름과 밤 시간은 이 기기에만 저장됩니다.</p>`)
-    + `<section class="card"><div class="stat-grid" id="pw-places"></div><p class="muted" id="pw-season"></p><a class="pane-link" id="pw-crops" href="#guide?crops">작물표 보기</a>
-      <p class="muted notice">게임 속 하루가 현실 1분이라고 보고 셉니다. 점검 뒤에는 어긋날 수 있으니 다시 맞추세요. ${ask("wiki", "guide:게임 속 시간", "게임 속 시간")}</p></section>`;
+    + `<section class="card"><div class="stat-grid" id="pw-places"></div><p class="muted" id="pw-season"></p><a class="pane-link" id="pw-crops" href="#calc?now">지금 심을 것 보기</a>
+      <p class="muted notice">${DATE_NOTE} ${ask("wiki", "guide:게임 속 시간", "게임 속 시간")}</p></section>`;
   persist(pane, "calc");
-  const month = $("#pw-month"), day = $("#pw-day"), dates = [month, day], saved = store.get("calc");
-  // 맞춘 날짜와 그때. 날을 비우면 달의 가운데로 본다
-  const base = () => ({ month: Number(month.value), day: v("#pw-day") ?? 15, at: Date.now() });
-  let set = { ...base(), at: Math.min(num(saved["pw-at"]) ?? Date.now(), Date.now()) }, old = "", fresh = false, thisMonth = 0, touched = 0; // touched: 날짜 칸을 마지막으로 만진 때. fresh: 이 화면에서 방금 맞췄다. thisMonth: 지금 게임 속 달
+  let old = "";
   const clock = (t) => { const d = new Date(t); const day = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toDateString(); }; return `${d.toDateString() === day(0) ? "" : d.toDateString() === day(1) ? "내일 " : `${d.getMonth() + 1}월 ${d.getDate()}일 `}${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }).replace("오후 12:", "낮 12:")}쯤`; };
   const bell = plantAlarm($("#pw-bell"), clock);
-  const put = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html; }; // 같은 글은 다시 쓰지 않아 화면 읽기가 되풀이하지 않는다
-  const draw = () => {
-    const past = Math.floor(Math.max(0, Date.now() - set.at) / 6e4), from = set.at + past * 6e4;
-    const crop = G.crops.find((c) => c.name === $("#pw-crop").value) ?? G.crops[0];
+  gameClock(pane, "지금 게임 속 달을 고르면 심을 시각이 나옵니다", (now) => {
+    const crop = G.crops.find((c) => c.name === $("#pw-crop").value) ?? G.crops[0], from = now.from;
     if (old !== crop.name) { old = crop.name; $("#pw-season").innerHTML = `${crop.name} 심는 때: ${crop.season} ${ask("wiki", `crops:${crop.name}:심는 때`, `${crop.name} 심는 때`)}`; }
-    const why = badNum(pane) || (set.month ? "" : "지금 게임 속 달을 고르면 심을 시각이 나옵니다");
-    $("#pw-set").textContent = why ? "날을 모르면 비워 두세요. 달이 막 바뀌었을 때 1일로 맞추면 가장 정확합니다." : `${fresh ? "맞췄습니다. 이제 달과 날이 1분에 하루씩 저절로 넘어갑니다." : `${hm(new Date(set.at))}에 맞춘 뒤로 1분에 하루씩 저절로 넘겼습니다. 게임과 다르면 위 칸을 고치세요.`}${day.value === "" ? " 날을 비워 두어 15분쯤 틀릴 수 있습니다." : ""}`;
-    if (why) { thisMonth = 0; $("#pw-crops").textContent = "작물표 보기"; stopAt(pane, why); if (!badNum(pane)) $(".short", pane).className = ""; /* 아직 안 고른 것은 잘못이 아니다 */ $(".rh-label", pane).textContent = "심는 시각"; $("#pw-places").innerHTML = ""; bell(null); return; }
-    const now = rf.gameDate(set.month, set.day, past);
-    if (thisMonth !== now.month) { thisMonth = now.month; $("#pw-crops").textContent = `게임 속 ${thisMonth}월에 심는 작물 찾기`; }
-    if (!dates.includes(document.activeElement) || Date.now() - touched > 6e4) { month.value = now.month; if (day.value !== "") day.value = now.day; } // 고치는 중이 아니면 칸도 지금 날짜로. 고른 뒤 초점이 남아 있어도 1분이 지나면 넘긴다
+    if (now.why) { $(".rh-label", pane).textContent = "심는 시각"; $("#pw-places").innerHTML = ""; return bell(null); }
     const list = rf.plantWait(crop.season, now.month, now.day), [r] = list, end = (x) => clock(from + (x.wait + x.last) * 6e4);
     put($(".rh-label", pane), `${r.place}에 심기`);
     put($("#pw-when"), r.wait ? `${clock(from + r.wait * 6e4)}부터` : "지금 가능");
     put($("#pw-when-sub"), r.last == null ? "1년 내내 심을 수 있습니다" : r.wait && list[1]?.wait === 0 ? `${end(r)}까지 · ${list[1].place}이 있으면 지금 가능` : `${end(r)}까지 심을 수 있습니다`);
     put($("#pw-places"), list.map((x) => `<div class="stat"><span>${x.place === "바깥 밭" ? x.place : `${x.place}${list.length > 1 ? " 포함" : ""}`}</span><b>${x.wait ? `${dur(x.wait)} 뒤` : "지금 가능"}</b><span>${x.last == null ? "1년 내내" : `${dur(x.last)} 동안`}</span></div>`).join(""));
     bell({ crop: crop.name, place: r.place, start: from + r.wait * 6e4, now: !r.wait });
-  };
-  pane.addEventListener("focusin", () => { touched = Date.now(); });
-  pane.addEventListener("input", (e) => {
-    touched = Date.now();
-    if (dates.includes(e.target)) { set = base(); fresh = true; store.patch("calc", { "pw-month": month.value, "pw-day": day.value, "pw-at": set.at }); }
-    draw();
   });
-  $("#pw-crops").onclick = () => { cropMonth = thisMonth; }; // 작물표를 이 달로 걸러 연다
-  draw();
-  clearInterval(eventTick); eventTick = setInterval(() => { draw(); sumSteps(pane); }, 1000);
 }
 
 function boddaPane(pane) {
@@ -1374,7 +1424,7 @@ function renderAlarms(view) {
 // ---------- 출처 ----------
 // 원작자·출처는 이 탭에만 모은다(화면 곳곳에 적지 않음)
 const EXCEL = "원작: 레알팜 카페 지금이양 님의 엑셀 계산기, 사용자 제공";
-const CALC_NAMES = { tamjak: "탐작", make: "공장 1회 손익", enhance: "강화", bodda: "보따 증식", goot: "고옷 도박", costume: "의상", plant: "심는 시각", craft: "제작 계획", recipes: "레시피 책 기본값", manual: "설명서", guide: "공략·작물표", events: "이벤트", alarms: "알림" };
+const CALC_NAMES = { tamjak: "탐작", make: "공장 1회 손익", enhance: "강화", bodda: "보따 증식", goot: "고옷 도박", costume: "의상", now: "지금 심을 것", plant: "심는 시각", craft: "제작 계획", recipes: "레시피 책 기본값", manual: "설명서", guide: "공략·작물표", events: "이벤트", alarms: "알림" };
 const SRC_TABS = [["calc", "계산기별"], ["all", "자료별"], ["about", "앱 정보"]];
 function sourceItem(k) {
   const s = G.sources[k];

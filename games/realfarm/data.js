@@ -84,7 +84,7 @@ export const crops = [...rows.map(([name, category, seedMin, seedlingMin, nutSee
 
 // group: 주제. 초보에게 먼저 필요한 것부터 놓는다. 글은 body(한 문단)나 tips(한 줄씩) 가운데 하나로 쓴다. to: [이어지는 화면, 단추 글]
 export const guide = [
-  { group: "처음 시작", title: "첫날 할 일", verified: "unverified", source: "S3·S31·S38·S39·S47·S49", to: ["guide?crops", "작물표에서 심을 작물 찾기"],
+  { group: "처음 시작", title: "첫날 할 일", verified: "unverified", source: "S3·S31·S38·S39·S47·S49", to: ["calc?now", "지금 심을 것 보기"],
     facts: [["상추 씨앗이 자라는 시간", "현실 3분"], ["이웃 수 한도", "100명"], ["이웃을 구하는 곳", "게시판 → 사랑방 → 이웃 구해요"]],
     tips: ["이장이 알려 주는 튜토리얼을 끝까지 따라 하세요.",
       "밭에 상추부터 심어 보세요. 씨앗이 현실 3분이면 자랍니다.",
@@ -381,4 +381,4 @@ export const reminderPresets = [
 ];
 
 // 엑셀 계산기의 상수(입자가속기 단계표, 고옷 기대 개수, 보따 공식)는 core/realfarm.js에 있고 출처는 calcSources를 따른다.
-export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8·S15·S17·S26·S27", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15·S26·S27", guide: "S1·S2·S3·S4·S8·S19·S20·S23·S24·S26·S27·S28·S29·S30·S31·S32·S33·S34·S35·S36·S37·S38·S39·S40·S41·S42·S43·S44·S45·S46·S47·S48·S49·S50·S51·S52·S53·S54·S55·S56·S57·S58·S59·S60·S61", alarms: "S4·S28·S29·S30", events: "S19·S21", manual: "S4·S22·S25·S26", enhance: "S17", costume: "S8·S18", plant: "S3·S4", recipes: "S15·S17·S7" };
+export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8·S15·S17·S26·S27", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15·S26·S27", guide: "S1·S2·S3·S4·S8·S19·S20·S23·S24·S26·S27·S28·S29·S30·S31·S32·S33·S34·S35·S36·S37·S38·S39·S40·S41·S42·S43·S44·S45·S46·S47·S48·S49·S50·S51·S52·S53·S54·S55·S56·S57·S58·S59·S60·S61", alarms: "S4·S28·S29·S30", events: "S19·S21", manual: "S4·S22·S25·S26", enhance: "S17", costume: "S8·S18", plant: "S3·S4", now: "S3·S4·S8", recipes: "S15·S17·S7" };
