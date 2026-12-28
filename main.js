@@ -707,7 +707,7 @@ function plantPane(pane) {
   const month = $("#pw-month"), day = $("#pw-day"), dates = [month, day], saved = store.get("calc");
   // 맞춘 날짜와 그때. 날을 비우면 달의 가운데로 본다
   const base = () => ({ month: Number(month.value), day: v("#pw-day") ?? 15, at: Date.now() });
-  let set = { ...base(), at: Math.min(num(saved["pw-at"]) ?? Date.now(), Date.now()) }, old = "", fresh = false, thisMonth = 0; // fresh: 이 화면에서 방금 맞췄다. thisMonth: 지금 게임 속 달
+  let set = { ...base(), at: Math.min(num(saved["pw-at"]) ?? Date.now(), Date.now()) }, old = "", fresh = false, thisMonth = 0, touched = 0; // touched: 날짜 칸을 마지막으로 만진 때. fresh: 이 화면에서 방금 맞췄다. thisMonth: 지금 게임 속 달
   const clock = (t) => { const d = new Date(t); return `${d.toDateString() === new Date().toDateString() ? "" : `${d.getMonth() + 1}월 ${d.getDate()}일 `}${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}쯤`; };
   const put = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html; }; // 같은 글은 다시 쓰지 않아 화면 읽기가 되풀이하지 않는다
   const draw = () => {
@@ -719,14 +719,16 @@ function plantPane(pane) {
     if (why) { thisMonth = 0; $("#pw-crops").textContent = "작물표 보기"; stopAt(pane, why); $(".rh-label", pane).textContent = "심는 시각"; $("#pw-places").innerHTML = ""; return; }
     const now = rf.gameDate(set.month, set.day, past);
     if (thisMonth !== now.month) { thisMonth = now.month; $("#pw-crops").textContent = `게임 속 ${thisMonth}월에 심는 작물 찾기`; }
-    if (!dates.includes(document.activeElement)) { month.value = now.month; if (day.value !== "") day.value = now.day; } // 고치는 중이 아니면 칸도 지금 날짜로
+    if (!dates.includes(document.activeElement) || Date.now() - touched > 6e4) { month.value = now.month; if (day.value !== "") day.value = now.day; } // 고치는 중이 아니면 칸도 지금 날짜로. 고른 뒤 초점이 남아 있어도 1분이 지나면 넘긴다
     const list = rf.plantWait(crop.season, now.month, now.day), [r] = list, end = (x) => clock(from + (x.wait + x.last) * 6e4);
     put($(".rh-label", pane), `${r.place}에 심기`);
     put($("#pw-when"), r.wait ? `${clock(from + r.wait * 6e4)}부터` : "지금 가능");
     put($("#pw-when-sub"), r.last == null ? "1년 내내 심을 수 있습니다" : r.wait && list[1]?.wait === 0 ? `${end(r)}까지 · ${list[1].place}이 있으면 지금 가능` : `${end(r)}까지 심을 수 있습니다`);
     put($("#pw-places"), list.map((x) => `<div class="stat"><span>${x.place === "바깥 밭" ? x.place : `${x.place}${list.length > 1 ? " 포함" : ""}`}</span><b>${x.wait ? `${dur(x.wait)} 뒤` : "지금 가능"}</b><span>${x.last == null ? "1년 내내" : `${dur(x.last)} 동안`}</span></div>`).join(""));
   };
+  pane.addEventListener("focusin", () => { touched = Date.now(); });
   pane.addEventListener("input", (e) => {
+    touched = Date.now();
     if (dates.includes(e.target)) { set = base(); fresh = true; store.patch("calc", { "pw-month": month.value, "pw-day": day.value, "pw-at": set.at }); }
     draw();
   });
