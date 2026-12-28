@@ -44,7 +44,7 @@ function confirmBox(title, body, yes = "지우기", look = "danger", no = "취�
 }
 
 // 제보 안내: 문장을 만들어 복사만 한다. 보내기는 이용자가 게임에서 직접 한다
-const NAME_LABEL = { crops: "작물", trees: "나무", recipes: "레시피", enhance: "장비나 보호제", costume: "의상이나 옵션", make: "공장이나 레시피" };
+const NAME_LABEL = { crops: "작물", tamjaks: "작물", trees: "나무", recipes: "레시피", enhance: "장비나 보호제", costume: "의상이나 옵션", make: "공장이나 레시피" };
 async function askBox(key) {
   const [kind, id, item] = key.split(":");
   if (kind === "trees" && !G.treeMonths) return toast("자료를 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요");
@@ -460,6 +460,7 @@ const CALCS = [
   ["now", "지금 심을 것", "무엇을 심을지 못 정했을 때 고르기", nowPane, true],
   ["plant", "심는 시각", "정한 작물을 현실 몇 시부터 심을 수 있나", plantPane],
   ["tamjak", "탐작", "타임리프로 바로 수확할 때 밭 1개의 손익", tamjakPane, true],
+  ["versus", "탐작 견주기", "작물 두세 개의 밭당 순이익을 나란히 보기", versusPane, true],
   ["make", "공장 1회 손익", "공장 기계를 한 번 돌릴 때 매출·원가·순이익", makePane],
   ["goal", "목표 모으기", "목표 골드까지 몇 번, 며칠 걸리나", goalPane],
   ["enhance", "강화", "목표 강까지 성공 확률과 기대 순이익", enhancePane],
@@ -467,8 +468,8 @@ const CALCS = [
   ["goot", "고옷 도박", "고옷 도박으로 본 레알 1개의 가치", gootPane],
   ["costume", "의상", "의상을 바꾸면 체력·기술이 얼마가 되나", costumePane, true],
 ];
-const PER_ITEM = { tamjak: /^tPrice:/, make: /^(mMat|mPrice|mMin):/, plant: /^pw-at$/, now: /^pw-at$/ }; // 작물·품목마다 따로 저장하는 값, 게임 날짜를 맞춘 때
-const NO_EXAMPLE = ["make", "goal", "plant", "now"]; // 공장과 심는 시각, 지금 심을 것은 값을 넣어야 결과가 나오고, 목표 모으기는 순이익을 가져온 뒤에도 보이는 안내가 따로 있다
+const PER_ITEM = { tamjak: /^tPrice(At)?:/, make: /^(mMat|mPrice|mMin):/, plant: /^pw-at$/, now: /^pw-at$/ }; // 작물·품목마다 따로 저장하는 값, 게임 날짜를 맞춘 때
+const NO_EXAMPLE = ["make", "goal", "plant", "now", "versus"]; // 견주기는 예시인 칸 이름을 스스로 적는다. 공장과 심는 시각, 지금 심을 것은 값을 넣어야 결과가 나오고, 목표 모으기는 순이익을 가져온 뒤에도 보이는 안내가 따로 있다
 const calcOf = (k) => CALCS.find((c) => c[0] === k);
 function renderCalc(view, focus) {
   const c = calcOf(focus);
@@ -481,7 +482,8 @@ function renderCalc(view, focus) {
   const [k, , , pane, excel] = c;
   view.innerHTML = `<div id="pane" data-calc="${k}"></div>` + resetBtn("이 계산기 초기화");
   const el = $("#pane");
-  const mine = (key) => el.querySelector(`[data-k="${CSS.escape(key)}"]`) || PER_ITEM[k]?.test(key); // 이 계산기에 저장된 칸인가
+  const versus = k === "versus"; // 견주기는 고른 작물만 지운다. 조건과 시세는 탐작 것이다
+  const mine = (key) => versus ? /^vs\d$/.test(key) : el.querySelector(`[data-k="${CSS.escape(key)}"]`) || PER_ITEM[k]?.test(key); // 이 계산기에 저장된 칸인가
   const render = () => {
     pane(el); sideBySide(el); sumSteps(el); drawMan(el);
     if (!NO_EXAMPLE.includes(k) && !Object.keys(store.get("calc")).some(mine)) $(".result-hero", el).insertAdjacentHTML("beforeend", `<span class="rh-ex">예시로 셈한 결과입니다. 모두 내 값으로 바꾸세요.</span>`);
@@ -490,7 +492,7 @@ function renderCalc(view, focus) {
   excel ? withExcel(el, render) : render();
   // 이 계산기의 칸만 지운다(다른 계산기 값은 남김)
   $("#reset").onclick = async () => {
-    if (!(await confirmBox(`${c[1]} 초기화`, `${c[1]}에 넣은 값을 지울까요? 되돌릴 수 없습니다.`))) return;
+    if (!(await confirmBox(`${c[1]} 초기화`, versus ? "고른 작물을 지울까요? 시세와 내 조건은 탐작에 그대로 남습니다." : `${c[1]}에 넣은 값을 지울까요? 되돌릴 수 없습니다.`))) return;
     const rest = Object.fromEntries(Object.entries(store.get("calc")).filter(([key]) => !mine(key)));
     store.set("calc", rest); toast(`${c[1]} 초기화를 마쳤습니다`);
     if (el.isConnected) renderCalc(view, focus);
@@ -502,18 +504,33 @@ function findCrop(q) {
   q = (q ?? "").trim();
   return G.tamjakCrops.find((c) => c.name === q) ?? (q ? G.tamjakCrops.find((c) => c.name.includes(q)) : null);
 }
+// 탐작과 견주기가 함께 쓰는 칸과 셈. 셈은 여기 하나뿐이라 두 화면의 값이 늘 같다
+const T_SKILL = () => field("t-skill", "내 기술", `<input id="t-skill" data-k="tSkill" ${numIn(901)}>`)
+      + field("t-cut", "단축", `<select id="t-cut" data-k="tCut"><option value="0">0단축</option><option value="3">3단축</option><option value="6" selected>6단축</option></select>`);
+const T_VALUES = () => field("t-bulk", "타임 396개 값", `<input id="t-bulk" data-k="tBulk" ${numIn(10000)}>`, "만 골드") + manNote("t-bulk")
+      + field("t-yield", "밭당 수확량", `<input id="t-yield" data-k="tYield" ${numIn(1300)}>`, "개");
+const T_FORCE = () => field("t-force", "타임 수 직접", `<input id="t-force" data-k="tForce" type="number" min="1" step="1" inputmode="numeric" placeholder="자동">`, "개");
+const cropList = () => `<datalist id="t-list">${G.tamjakCrops.map((c) => `<option value="${esc(c.name)}">`).join("")}</datalist>`;
+const tamjakOf = (crop, price, leaves = v("#t-force")) => rf.tamjak({ crop, cut: Number($("#t-cut").value), skill: v("#t-skill") ?? 0, bulkPrice: (v("#t-bulk") ?? 0) * MAN, yieldPerField: v("#t-yield") ?? 0, price: price ?? 0, leaves, brackets: G.timeleafBrackets });
+// 시세와 함께 적은 때를 'tPriceAt:작물'에 '값@때'로 둔다. 값이 다르면(옛 판에서 고침, 옛 파일 가져옴) 때를 모르는 것으로 본다
+const savePrice = (key, value, at = Date.now()) => store.patch("calc", { [key]: value, [key.replace(":", "At:")]: `${value}@${at}` });
+const priceAt = (name) => { const c = store.get("calc"), [was, at] = String(c[`tPriceAt:${name}`] ?? "").split("@"); return was === String(c[`tPrice:${name}`]) && at > 0 && at < Date.now() + 864e5 ? Number(at) : null; };
+const logBtn = (seen, id) => (seen ? `<button class="btn ghost" id="${id}" type="button" data-price="${seen.price}" data-at="${seen.at}" aria-describedby="${id}-note">적어 둔 시세 ${seen.price.toLocaleString("ko-KR", { maximumFractionDigits: 2 })} 골드 넣기</button><p class="muted notice" id="${id}-note">${hm(new Date(seen.at))}에 ${seen.top ? "특으로 적음. 1개 값인지" : "등급 없이 적음. 1개의 특 시세가 맞는지"} 확인하세요.</p>` : "");
+function moveOldPrice() {
+  const { tPrice, ...rest } = store.get("calc");
+  const was = tPrice != null && findCrop(rest.tCrop ?? "연수");
+  if (was) store.set("calc", { [`tPrice:${was.name}`]: tPrice, ...rest }); // 옛 판의 하나뿐인 시세를 그 작물 것으로 옮긴다. 작물별로 새로 적은 것이 있으면 그것이 먼저
+}
 function tamjakPane(pane) {
   pane.innerHTML = hero("t-net", "밭당 순이익")
     + step(1, "작물·내 조건", field("t-crop", "작물", `<input id="t-crop" data-k="tCrop" list="t-list" value="연수" autocomplete="off" aria-describedby="t-info">`)
-      + `<datalist id="t-list">${G.tamjakCrops.map((c) => `<option value="${esc(c.name)}">`).join("")}</datalist><p id="t-info" class="muted crop-info"></p>`
-      + field("t-skill", "내 기술", `<input id="t-skill" data-k="tSkill" ${numIn(901)}>`)
-      + field("t-cut", "단축", `<select id="t-cut" data-k="tCut"><option value="0">0단축</option><option value="3">3단축</option><option value="6" selected>6단축</option></select>`), true)
-    + step(2, "값·수확량", field("t-bulk", "타임 396개 값", `<input id="t-bulk" data-k="tBulk" ${numIn(10000)}>`, "만 골드") + manNote("t-bulk")
-      + field("t-yield", "밭당 수확량", `<input id="t-yield" data-k="tYield" ${numIn(1300)}>`, "개")
+      + cropList() + `<p id="t-info" class="muted crop-info"></p>`
+      + T_SKILL(), true)
+    + step(2, "값·수확량", T_VALUES()
       + field("t-price", "특 시세", `<input id="t-price" ${numIn("", 'placeholder="값 넣기"')}>`, "골드")
       + `<div id="t-log"></div>`
-      + `<a class="pane-link" id="t-tomake" href="#calc?make">타임리프를 직접 만들 때 원가 보기</a> ${goalLink("t")}`, true)
-    + step(3, "더 보기", field("t-force", "타임 수 직접", `<input id="t-force" data-k="tForce" type="number" min="1" step="1" inputmode="numeric" placeholder="자동">`, "개")
+      + `<a class="pane-link" id="t-tomake" href="#calc?make">타임리프를 직접 만들 때 원가 보기</a> <a class="pane-link" href="#calc?versus">작물 두세 개 나란히 견주기</a> ${goalLink("t")}`, true)
+    + step(3, "더 보기", T_FORCE()
       + `<button class="btn ghost" id="t-rank" type="button">기준가로 본 순위 20개</button><div id="t-ranks"></div>`)
     + `<section class="card" aria-live="polite"><div class="stat-grid">
       <div class="stat"><span>최종 재배시간</span><b id="t-min">—</b></div><div class="stat"><span>타임 소모</span><b id="t-leaf">—</b></div>
@@ -521,29 +538,27 @@ function tamjakPane(pane) {
       <p id="t-warn"></p><p id="t-tip"></p>
       <p class="muted" id="t-wait"></p><div id="t-done"></div>
       <p class="muted notice">씨앗·상토·회복제 등 다른 비용은 넣지 않았습니다. 재배시간 구간표(1~17개)를 넘는 작물은 '더 보기'에서 타임 수를 직접 넣으세요. ${ask("unverified", "leaf", "재배 시간별 타임 개수")}</p></section>`;
-  const { tPrice, ...rest } = store.get("calc");
-  const was = tPrice != null && findCrop(rest.tCrop ?? "연수");
-  if (was) store.set("calc", { ...rest, [`tPrice:${was.name}`]: tPrice }); // 옛 판의 하나뿐인 시세를 그 작물 것으로 옮긴다
+  moveOldPrice();
   fill(pane, "calc");
   $("#t-crop").onfocus = (e) => e.target.select(); // 적힌 이름이 남아 있으면 목록이 그 작물만 보인다
   let waitMin = null;
   const drawDone = doneAlarm($("#t-done"), "t-alarm", () => waitMin && { minutes: waitMin, name: `${findCrop($("#t-crop").value)?.name ?? "작물"} 수확` });
   const calc = () => {
     toGoal("t", null);
-    const crop = findCrop($("#t-crop").value), cut = Number($("#t-cut").value), box = $("#t-price");
+    const crop = findCrop($("#t-crop").value), box = $("#t-price");
     if (crop && box.dataset.k !== `tPrice:${crop.name}`) { // 작물마다 시세를 따로 둔다. 처음 값은 기준가
       box.dataset.k = `tPrice:${crop.name}`;
       box.value = store.get("calc")[box.dataset.k] ?? crop.price ?? "";
     }
     if (!crop) { delete box.dataset.k; $("#t-log").innerHTML = ""; $("#t-info").textContent = "맞는 작물이 없습니다."; ["#t-min", "#t-leaf", "#t-be", "#t-rate", "#t-net"].forEach((id) => ($(id).textContent = "—")); $("#t-net-sub").textContent = "맞는 작물이 없습니다. 작물 이름을 확인해 주세요"; $("#t-warn").textContent = $("#t-tip").textContent = $("#t-wait").textContent = ""; $("#t-ranks").innerHTML = ""; waitMin = null; drawDone(); return; }
     const seen = topPrice(store.get("prices").log, crop.name); // 시세 쪽에 적어 둔 값. 누를 때만 넣는다
-    $("#t-log").innerHTML = seen ? `<button class="btn ghost" id="t-uselog" type="button" data-price="${seen.price}" aria-describedby="t-lognote">적어 둔 시세 ${seen.price.toLocaleString("ko-KR", { maximumFractionDigits: 2 })} 골드 넣기</button><p class="muted notice" id="t-lognote">${hm(new Date(seen.at))}에 ${seen.top ? "특으로 적음. 1개 값인지" : "등급 없이 적음. 1개의 특 시세가 맞는지"} 확인하세요.</p>` : "";
+    $("#t-log").innerHTML = logBtn(seen, "t-uselog");
     const reqText = (req) => (req == null ? "요구기술 자료 없음" : `요구기술 ${esc(req)}, ${rf.canCut(req, v("#t-skill") ?? 0)}`);
     const m = rf.cutMinutes(crop);
     $("#t-info").innerHTML = `<b>${esc(crop.name)}</b> · Lv ${crop.lv ?? "—"} · ${esc(crop.cat ?? "")} · 기준 ${dur(m.base)} · 특 기준가 ${fmt(crop.price)} G<br>
       3단축 ${dur(m.t3)} (${reqText(crop.req3)}) · 6단축 ${dur(m.t6)} (${reqText(crop.req6)})${crop.note ? `<br>메모: ${esc(crop.note.replace("농촌진흥청 우리작물 / ", ""))}` : ""} ${ask("unverified", `tamjak:${crop.name}`, `${crop.name} 자료`)}`;
     if (stopAt(pane, badNum(pane))) { $("#t-warn").textContent = $("#t-tip").textContent = $("#t-wait").textContent = ""; $("#t-ranks").innerHTML = ""; waitMin = null; drawDone(); return; }
-    const r = rf.tamjak({ crop, cut, skill: v("#t-skill") ?? 0, bulkPrice: (v("#t-bulk") ?? 0) * MAN, yieldPerField: v("#t-yield") ?? 0, price: v("#t-price") ?? 0, leaves: v("#t-force"), brackets: G.timeleafBrackets });
+    const r = tamjakOf(crop, v("#t-price"));
     const noPrice = v("#t-price") == null;
     setNum("#t-net", noPrice ? "—" : gold(r.net), !noPrice && r.net < 0); toGoal("t", noPrice ? null : r.net);
     $("#t-net-sub").textContent = r.leaves == null ? "타임을 몇 개 쓰는지 자료가 없습니다. '더 보기'의 '타임 수 직접'에 넣어 주세요" : noPrice ? "특 시세를 넣으면 순이익이 나옵니다" : `매출 ${gold(r.revenue)} − 타임 비용 ${gold(r.cost)}`;
@@ -556,21 +571,78 @@ function tamjakPane(pane) {
     $("#t-wait").innerHTML = waitMin ? `타임을 안 쓰면 지금 심을 때 <span data-ms="${waitMin * 6e4}"></span>에 수확합니다.` : "";
     drawDone();
   };
-  pane.addEventListener("input", (e) => { const el = e.target.closest("[data-k]"); if (el) { store.patch("calc", { [el.dataset.k]: el.value }); checkSaved(); } calc(); });
+  pane.addEventListener("input", (e) => { const el = e.target.closest("[data-k]"); if (el) { el.id === "t-price" ? savePrice(el.dataset.k, el.value) : store.patch("calc", { [el.dataset.k]: el.value }); checkSaved(); } calc(); });
   $("#t-log").onclick = (e) => {
     if (!e.target.dataset.price) return;
     $("#t-price").value = e.target.dataset.price;
     $("#t-price").dispatchEvent(new Event("input", { bubbles: true })); // 직접 넣은 것과 똑같이 저장하고 계산한다
+    savePrice($("#t-price").dataset.k, e.target.dataset.price, Number(e.target.dataset.at)); // 적은 때는 시세를 적어 둔 그날로
     $("#t-uselog").focus(); toast("특 시세에 넣었습니다");
   };
   $("#t-tomake").onclick = () => store.patch("calc", { mItem: "타임리프" }); // 링크로 가면 타임리프를 골라 둔다
   $("#t-rank").onclick = () => {
     const bad = badNum(pane, ":not(#t-force, #t-price)"); if (bad) return toast(bad);
-    const cut = Number($("#t-cut").value), skill = v("#t-skill") ?? 0;
-    const list = G.tamjakCrops.filter((c) => c.price).map((c) => ({ c, r: rf.tamjak({ crop: c, cut, skill, bulkPrice: (v("#t-bulk") ?? 0) * MAN, yieldPerField: v("#t-yield") ?? 0, price: c.price, brackets: G.timeleafBrackets }) }))
+    const list = G.tamjakCrops.filter((c) => c.price).map((c) => ({ c, r: tamjakOf(c, c.price, null) }))
       .filter(({ r }) => r.net != null && (r.able === "가능" || r.able === "가능(추정)")).sort((a, b) => b.r.net - a.r.net).slice(0, 20);
     $("#t-ranks").innerHTML = `<p class="muted notice">각 작물의 특 기준가로 계산한 순위입니다(실제 시세와 다름). 내 기술로 이 단축을 쓸 수 있다고 확인된 작물만 넣었습니다.</p><ol class="rank">${list.map(({ c, r }) => `<li><b>${esc(c.name)}</b> ${gold(r.net)} · 타임 ${r.leaves}개</li>`).join("")}</ol>`;
   };
+  calc();
+}
+
+// 탐작 견주기: 고른 작물만 이 화면 것이고, 조건과 시세는 탐작에 저장된 것을 함께 쓴다
+function versusPane(pane) {
+  const N = [1, 2, 3];
+  moveOldPrice();
+  pane.innerHTML = hero("vs-n", "탐작 견주기")
+    + step(1, "견줄 작물", N.map((i) => field(`vs-${i}`, `작물 ${i}`, `<input id="vs-${i}" data-k="vs${i}" list="t-list" value="${i === 1 ? esc(store.get("calc").tCrop ?? "연수") : ""}" placeholder="이름 넣기" autocomplete="off">`)
+      + `<div id="vs-b${i}" hidden>${field(`vs-p${i}`, "특 시세", `<input id="vs-p${i}" ${numIn("", 'placeholder="값 넣기"')}>`, "골드")}<div id="vs-l${i}"></div></div>`).join("") + cropList(), true)
+    + step(2, "내 조건", `<p class="muted notice">탐작과 함께 쓰는 값입니다. 여기서 바꾸면 탐작에서도 바뀝니다.</p>` + T_SKILL() + T_VALUES() + T_FORCE())
+    + `<section><p class="muted notice" id="vs-ex"></p><div class="vs-wrap"><ul class="vs" id="vs-out"></ul></div>
+      <p class="muted notice">넣은 값으로 셈한 결과입니다. 어느 작물이 좋다고 권하는 것이 아닙니다. 씨앗·상토·회복제 등 다른 비용은 넣지 않았습니다.</p>
+      <p class="muted notice">재배 시간과 요구 기술 ${ask("unverified", "tamjaks", "재배 시간과 요구 기술")}, 타임 개수 ${ask("unverified", "leaf", "재배 시간별 타임 개수")}는 이용자가 정리한 자료라 지금 게임과 다를 수 있습니다.</p>
+      <a class="pane-link" href="#calc?tamjak">탐작에서 한 작물 자세히 보기</a></section>`;
+  fill(pane, "calc");
+  N.forEach((i) => { $(`#vs-${i}`).onfocus = (e) => e.target.select(); });
+  const calc = () => {
+    const names = N.map((i) => $(`#vs-${i}`).value.trim()), all = names.map(findCrop), crops = all.filter((c, i) => c && all.indexOf(c) === i), saved = store.get("calc");
+    N.forEach((i) => {
+      const crop = all[i - 1], box = $(`#vs-p${i}`), show = crop && all.indexOf(crop) === i - 1;
+      $(`#vs-b${i}`).hidden = !show;
+      if (!show) { delete box.dataset.k; box.value = ""; return put($(`#vs-l${i}`), ""); }
+      if (box.dataset.k !== `tPrice:${crop.name}`) {
+        box.dataset.k = `tPrice:${crop.name}`; box.value = saved[box.dataset.k] ?? "";
+        box.labels[0].firstChild.data = `${crop.name} 특 시세`;
+      }
+      put($(`#vs-l${i}`), logBtn(topPrice(store.get("prices").log, crop.name), `vs-u${i}`));
+    });
+    $("#vs-n").textContent = `${crops.length}종`;
+    const ex = [["tSkill", "내 기술"], ["tCut", "단축"], ["tBulk", "타임 396개 값"], ["tYield", "밭당 수확량"]].filter(([k]) => saved[k] == null).map(([, n]) => n), forced = v("#t-force");
+    $("#vs-ex").textContent = [ex.length ? `아직 예시인 값: ${ex.join(", ")}. '내 조건'을 펴서 내 값으로 바꾸세요.` : "", forced ? `'타임 수 직접'에 넣은 ${fmt(forced)}개를 모든 작물에 똑같이 썼습니다. 작물마다 다르면 비우세요.` : ""].filter(Boolean).join(" ");
+    if (stopAt(pane, badNum(pane))) return put($("#vs-out"), "");
+    const lost = names.find((n, i) => n && !all[i]);
+    $("#vs-n-sub").textContent = lost ? `'${lost}'에 맞는 작물이 없습니다. 이름을 확인해 주세요` : all.filter(Boolean).length > crops.length ? "같은 작물은 한 번만 보입니다. 다른 작물을 골라 주세요"
+      : crops.length > 1 ? "넣은 값으로 셈한 밭당 순이익입니다" : crops.length ? "작물을 하나 더 고르면 나란히 보입니다" : "견줄 작물을 골라 주세요";
+    const row = (name, val, small = "") => `<p><span>${name}</span><b>${val}</b>${small ? `<small class="muted">${small}</small>` : ""}</p>`;
+    put($("#vs-out"), crops.map((c) => {
+      const price = num(saved[`tPrice:${c.name}`]), r = tamjakOf(c, price), at = priceAt(c.name), year = at && new Date(at).getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {};
+      return `<li><h3>${esc(c.name)}</h3>`
+        + row("밭당 순이익", price == null ? `<i>시세를 넣어 주세요</i>` : r.net == null ? `<i>타임 수를 몰라 못 셈</i>` : `<span class="${r.net < 0 ? "short" : ""}">${gold(r.net)}</span>`)
+        + row("특 시세", price == null ? "안 넣음" : `${price.toLocaleString("ko-KR", { maximumFractionDigits: 2 })} 골드`, price == null ? (c.price ? `예시 기준가 ${fmt(c.price)}` : "") : at ? `${new Date(at).toLocaleDateString("ko-KR", { ...year, month: "long", day: "numeric" })}에 적음` : "적은 날 모름")
+        + row("내 기술로", r.able)
+        + row("재배 시간", r.minutes == null ? "자료 없음" : dur(r.minutes))
+        + row("타임", r.leaves == null ? "자료 없음" : `${r.leaves}개`) + `</li>`;
+    }).join(""));
+  };
+  pane.addEventListener("input", (e) => {
+    const el = e.target.closest("[data-k]"), k = el?.dataset.k;
+    if (el) { k.startsWith("tPrice:") ? savePrice(k, el.value) : store.patch("calc", /^vs/.test(k) ? Object.fromEntries(N.map((i) => [`vs${i}`, $(`#vs-${i}`).value])) : { [k]: el.value }); checkSaved(); } // 세 칸을 함께 둔다: 안 만진 작물 1이 탐작에서 보던 작물을 따라 바뀌지 않게
+    calc();
+  });
+  pane.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-price]"); if (!b) return;
+    const box = $(`#vs-p${b.id.at(-1)}`); box.value = b.dataset.price;
+    savePrice(box.dataset.k, box.value, Number(b.dataset.at)); checkSaved(); calc(); sumSteps(pane); toast("특 시세에 넣었습니다");
+  });
   calc();
 }
 
@@ -1423,7 +1495,7 @@ function renderAlarms(view) {
 // ---------- 출처 ----------
 // 원작자·출처는 이 탭에만 모은다(화면 곳곳에 적지 않음)
 const EXCEL = "원작: 레알팜 카페 지금이양 님의 엑셀 계산기, 사용자 제공";
-const CALC_NAMES = { tamjak: "탐작", make: "공장 1회 손익", enhance: "강화", bodda: "보따 증식", goot: "고옷 도박", costume: "의상", now: "지금 심을 것", plant: "심는 시각", craft: "제작 계획", recipes: "레시피 책 기본값", manual: "설명서", guide: "공략·작물표", events: "이벤트", alarms: "알림" };
+const CALC_NAMES = { tamjak: "탐작", versus: "탐작 견주기", make: "공장 1회 손익", enhance: "강화", bodda: "보따 증식", goot: "고옷 도박", costume: "의상", now: "지금 심을 것", plant: "심는 시각", craft: "제작 계획", recipes: "레시피 책 기본값", manual: "설명서", guide: "공략·작물표", events: "이벤트", alarms: "알림" };
 const SRC_TABS = [["calc", "계산기별"], ["all", "자료별"], ["about", "앱 정보"]];
 function sourceItem(k) {
   const s = G.sources[k];

@@ -20,6 +20,7 @@ const FACTS = {
     const c = G.tamjakCrops.find((x) => x.name === name), m = cutMinutes(c);
     return [[name, [["특 기준가", won(c.price)], ["기준 시간", time(m.base)], ["3단축 시간", time(m.t3)], ["3단축 요구기술", c.req3 ?? null], ["6단축 시간", time(m.t6)], ["6단축 요구기술", c.req6 ?? null], ["레벨", c.lv ?? null]]]];
   },
+  tamjaks: (G) => G.tamjakCrops.flatMap((c) => FACTS.tamjak(G, c.name)),
   leaf: (G) => [["", G.timeleafBrackets.map(([from, to, n]) => [`재배 ${dur(from)}~${dur(to)} 타임`, `${n}개`])]],
   goot: () => [["", [["sun", "썬"], ["shirt", "셔츠"], ["pants", "바지"], ["helm", "헬"], ["shoes", "슛"], ["jjol", "쫄"]].map(([k, n]) => [`레알 ${GOOT.reals / 10000}만 개로 나오는 튼${n}`, `평균 ${GOOT.expect[k]}개`])
     .concat([[`레알 ${GOOT.reals / 10000}만 개에 드는 고옷`, `${GOOT.gootUsed.toLocaleString("ko-KR")}개`]])]],

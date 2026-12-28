@@ -381,4 +381,4 @@ export const reminderPresets = [
 ];
 
 // 엑셀 계산기의 상수(입자가속기 단계표, 고옷 기대 개수, 보따 공식)는 core/realfarm.js에 있고 출처는 calcSources를 따른다.
-export const calcSources = { tamjak: "S8·S11·S12·S13·S14", make: "S8·S15·S17·S26·S27", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15·S26·S27", guide: "S1·S2·S3·S4·S8·S19·S20·S23·S24·S26·S27·S28·S29·S30·S31·S32·S33·S34·S35·S36·S37·S38·S39·S40·S41·S42·S43·S44·S45·S46·S47·S48·S49·S50·S51·S52·S53·S54·S55·S56·S57·S58·S59·S60·S61", alarms: "S4·S28·S29·S30", events: "S19·S21", manual: "S4·S22·S25·S26", enhance: "S17", costume: "S8·S18", plant: "S3·S4", now: "S3·S4·S8", recipes: "S15·S17·S7" };
+export const calcSources = { tamjak: "S8·S11·S12·S13·S14", versus: "S8·S11·S12·S13·S14", make: "S8·S15·S17·S26·S27", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15·S26·S27", guide: "S1·S2·S3·S4·S8·S19·S20·S23·S24·S26·S27·S28·S29·S30·S31·S32·S33·S34·S35·S36·S37·S38·S39·S40·S41·S42·S43·S44·S45·S46·S47·S48·S49·S50·S51·S52·S53·S54·S55·S56·S57·S58·S59·S60·S61", alarms: "S4·S28·S29·S30", events: "S19·S21", manual: "S4·S22·S25·S26", enhance: "S17", costume: "S8·S18", plant: "S3·S4", now: "S3·S4·S8", recipes: "S15·S17·S7" };

@@ -150,6 +150,7 @@ h3 > .ask { margin-left:7px }
 .calc-list li + li { border-top:1px solid var(--line) }
 .calc-item { display:flex; gap:13px; min-height:clamp(68px,8.55vh,82px); padding:8px 0; text-decoration:none; color:inherit }
 .ci-icon { width:44px; height:44px; flex:none; border-radius:15px; padding:9px; background:#def7ef }
+.ci-icon[src$="versus.svg"] { background:#e6f3e0 }
 .ci-icon[src$="make.svg"] { background:#e1efff }
 .ci-icon[src$="enhance.svg"] { background:#eee9ff }
 .ci-icon[src$="bodda.svg"] { background:#fff1db }
@@ -346,6 +347,22 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0 }
 
 .todo { list-style:none; margin:0; padding:0 }
+.vs-wrap { container-type:inline-size }
+.vs { list-style:none; margin:10px 0; padding:0; display:grid; gap:10px }
+.vs li { background:var(--card); border:1px solid var(--line); border-radius:15px; padding:10px; min-width:0 }
+.vs h3 { margin:0; text-align:center; overflow-wrap:anywhere }
+.vs p { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 10px; margin:0; padding:7px 0 0 }
+.vs p > span { font-size:.8rem; color:var(--muted) }
+.vs b { margin-left:auto; text-align:right }
+.vs small { flex:1 0 100%; text-align:right }
+.vs i { font-style:normal; font-weight:600; color:var(--muted) }
+/* 자리가 되면 나란히, 줄도 맞춘다. 글자를 크게 해 좁아지면 위아래로 쌓는다 */
+@supports (grid-template-rows:subgrid) { @container (min-width:16rem) {
+  .vs { grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); grid-template-rows:repeat(6,auto); gap:0 6px }
+  .vs li { display:grid; grid-row:span 6; grid-template-rows:subgrid; padding:10px 5px }
+  .vs p { display:block; text-align:center }
+  .vs p > * { display:block; margin:0; text-align:center }
+} }
 .now-list { list-style:none; margin:0; padding:0 }
 .now-list li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 12px; padding:9px 0; border-bottom:1px solid var(--line) }
 .now-list li:last-child { border:0 }
