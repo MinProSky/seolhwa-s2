@@ -423,6 +423,7 @@ function sideBySide(pane) {
 // 닫힌 단계에 넣은 값을 짧게 보여 준다
 function sumSteps(pane) {
   pane.querySelectorAll("details.step").forEach((d) => {
+    if (!d.querySelector(".field")) return; // 심을 때 알람은 켜짐과 꺼짐을 스스로 적는다
     const vals = [...d.querySelectorAll(".field")].slice(0, 3).map((f) => {
       const el = f.querySelector("input, select"); if (!el || el.value === "") return null;
       return el.tagName === "SELECT" ? el.selectedOptions[0]?.textContent : `${el.value}${f.querySelector(".unit")?.textContent.replace(/^만 골드$/, "만") ?? ""}`;
@@ -709,11 +710,16 @@ function goalPane(pane) {
 // 심는 시각: 게임 속 달과 날을 맞춰 두면 1분에 하루씩 이어 세어, 작물을 심을 수 있는 현실 시각을 보인다
 function plantPane(pane) {
   const cats = [...new Set(G.crops.map((c) => c.category))];
+  const hours = (on) => Array.from({ length: 24 }, (_, h) => `<option value="${h}"${h === on ? " selected" : ""}>${h < 12 ? "오전" : "오후"} ${h % 12 || 12}시</option>`).join("");
   pane.innerHTML = hero("pw-when", "심는 시각")
     + step(1, "게임 날짜와 작물", `<p class="notice">게임에 보이는 지금 달과 날을 적으세요.</p>` + field("pw-month", "게임 속 달", `<select id="pw-month" data-k="pw-month"><option value="">고르세요</option>${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}월</option>`).join("")}</select>`)
       + field("pw-day", "게임 속 날", `<input id="pw-day" data-k="pw-day" type="number" min="1" max="31" step="1" inputmode="numeric" placeholder="비워도 됨">`, "일")
       + field("pw-crop", "심을 작물", `<select id="pw-crop" data-k="pw-crop">${cats.map((c) => `<optgroup label="${c}">${G.crops.filter((x) => x.category === c).map((x) => `<option${x.name === "수박" ? " selected" : ""}>${x.name}</option>`).join("")}</optgroup>`).join("")}</select>`)
       + `<p class="muted notice" id="pw-set"></p>`, true)
+    + step(2, "심을 때 알람", `<label class="check"><input type="checkbox" id="pw-quiet" data-k="pw-quiet" checked> 밤에는 울리지 않기</label>
+      <div class="row" id="pw-night"><label class="f">밤 시작<select id="pw-q1" data-k="pw-q1">${hours(23)}</select></label><label class="f">아침<select id="pw-q2" data-k="pw-q2">${hours(8)}</select></label></div>
+      <div id="pw-bell"><p></p><button class="btn accent" id="pw-on" type="button">심을 때 푸시 알람 받기</button><button class="btn ghost" id="pw-off" type="button">이 알람 끄기</button><p class="muted perm-help" role="status"></p><div class="done-more"></div></div>
+      <p class="muted notice">누를 때마다 한 번만 울립니다. 심을 때 알람은 한 번에 1개만 켜 둘 수 있고, 하루 3번까지 울립니다. 작물 이름은 서버로 보내지 않습니다.</p>`)
     + `<section class="card"><div class="stat-grid" id="pw-places"></div><p class="muted" id="pw-season"></p><a class="pane-link" id="pw-crops" href="#guide?crops">작물표 보기</a>
       <p class="muted notice">게임 속 하루가 현실 1분이라고 보고 셉니다. 점검 뒤에는 어긋날 수 있으니 다시 맞추세요. ${ask("wiki", "guide:게임 속 시간", "게임 속 시간")}</p></section>`;
   persist(pane, "calc");
@@ -722,6 +728,7 @@ function plantPane(pane) {
   const base = () => ({ month: Number(month.value), day: v("#pw-day") ?? 15, at: Date.now() });
   let set = { ...base(), at: Math.min(num(saved["pw-at"]) ?? Date.now(), Date.now()) }, old = "", fresh = false, thisMonth = 0, touched = 0; // touched: 날짜 칸을 마지막으로 만진 때. fresh: 이 화면에서 방금 맞췄다. thisMonth: 지금 게임 속 달
   const clock = (t) => { const d = new Date(t); const day = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toDateString(); }; return `${d.toDateString() === day(0) ? "" : d.toDateString() === day(1) ? "내일 " : `${d.getMonth() + 1}월 ${d.getDate()}일 `}${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}쯤`; };
+  const bell = plantAlarm($("#pw-bell"), clock);
   const put = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html; }; // 같은 글은 다시 쓰지 않아 화면 읽기가 되풀이하지 않는다
   const draw = () => {
     const past = Math.floor(Math.max(0, Date.now() - set.at) / 6e4), from = set.at + past * 6e4;
@@ -729,7 +736,7 @@ function plantPane(pane) {
     if (old !== crop.name) { old = crop.name; $("#pw-season").innerHTML = `${crop.name} 심는 때: ${crop.season} ${ask("wiki", `crops:${crop.name}:심는 때`, `${crop.name} 심는 때`)}`; }
     const why = badNum(pane) || (set.month ? "" : "지금 게임 속 달을 고르면 심을 시각이 나옵니다");
     $("#pw-set").textContent = why ? "날을 모르면 비워 두세요. 달이 막 바뀌었을 때 1일로 맞추면 가장 정확합니다." : `${fresh ? "맞췄습니다. 이제 달과 날이 1분에 하루씩 저절로 넘어갑니다." : `${hm(new Date(set.at))}에 맞춘 뒤로 1분에 하루씩 저절로 넘겼습니다. 게임과 다르면 위 칸을 고치세요.`}${day.value === "" ? " 날을 비워 두어 15분쯤 틀릴 수 있습니다." : ""}`;
-    if (why) { thisMonth = 0; $("#pw-crops").textContent = "작물표 보기"; stopAt(pane, why); if (!badNum(pane)) $(".short", pane).className = ""; /* 아직 안 고른 것은 잘못이 아니다 */ $(".rh-label", pane).textContent = "심는 시각"; $("#pw-places").innerHTML = ""; return; }
+    if (why) { thisMonth = 0; $("#pw-crops").textContent = "작물표 보기"; stopAt(pane, why); if (!badNum(pane)) $(".short", pane).className = ""; /* 아직 안 고른 것은 잘못이 아니다 */ $(".rh-label", pane).textContent = "심는 시각"; $("#pw-places").innerHTML = ""; bell(null); return; }
     const now = rf.gameDate(set.month, set.day, past);
     if (thisMonth !== now.month) { thisMonth = now.month; $("#pw-crops").textContent = `게임 속 ${thisMonth}월에 심는 작물 찾기`; }
     if (!dates.includes(document.activeElement) || Date.now() - touched > 6e4) { month.value = now.month; if (day.value !== "") day.value = now.day; } // 고치는 중이 아니면 칸도 지금 날짜로. 고른 뒤 초점이 남아 있어도 1분이 지나면 넘긴다
@@ -738,6 +745,7 @@ function plantPane(pane) {
     put($("#pw-when"), r.wait ? `${clock(from + r.wait * 6e4)}부터` : "지금 가능");
     put($("#pw-when-sub"), r.last == null ? "1년 내내 심을 수 있습니다" : r.wait && list[1]?.wait === 0 ? `${end(r)}까지 · ${list[1].place}이 있으면 지금 가능` : `${end(r)}까지 심을 수 있습니다`);
     put($("#pw-places"), list.map((x) => `<div class="stat"><span>${x.place === "바깥 밭" ? x.place : `${x.place}${list.length > 1 ? " 포함" : ""}`}</span><b>${x.wait ? `${dur(x.wait)} 뒤` : "지금 가능"}</b><span>${x.last == null ? "1년 내내" : `${dur(x.last)} 동안`}</span></div>`).join(""));
+    bell({ crop: crop.name, place: r.place, start: from + r.wait * 6e4, now: !r.wait });
   };
   pane.addEventListener("focusin", () => { touched = Date.now(); });
   pane.addEventListener("input", (e) => {
@@ -1192,6 +1200,47 @@ function doneAlarm(box, id, get) {
   return draw;
 }
 
+// 심는 시각의 '심을 때 알람'. 누른 사람만, 한 번에 하나. clock: 시각을 '오후 3:20쯤'으로. 답은 화면을 새로 그리는 함수: { crop, place, start, now }나 null(날짜를 아직 안 맞춤)
+function plantAlarm(box, clock) {
+  const [note, btn, off, out, more] = box.children, put = (el, t) => { if (el.innerHTML !== t) el.innerHTML = t; };
+  let x = null;
+  const log = () => { let l; try { l = JSON.parse(localStorage.getItem(al.PLANT_KEY)); } catch { /* 처음처럼 */ } return al.plantLog(Array.isArray(l) ? l : [], push.alarms()); };
+  const mine = () => push.alarms().find((a) => a.plant && al.upcoming(a));
+  const plan = (y = x) => y && !y.now && al.plantAt(y.start, $("#pw-quiet").checked ? [Number($("#pw-q1").value), Number($("#pw-q2").value)] : null);
+  const full = (p) => p && al.sameDay(log(), p.next) >= al.PLANT_MAX;
+  const draw = (to = x) => {
+    x = to;
+    const p = plan(), on = mine();
+    put(box.closest(".step").querySelector(".st-sum"), on ? "켜짐" : "꺼짐");
+    const no = pushWhy() ? "여기서는 푸시 알람을 켤 수 없습니다. 까닭과 켜는 방법을 확인해 주세요." : full(p) ? `같은 날 울리는 알람은 ${al.PLANT_MAX}번까지입니다. 달력에 넣어 주세요.`
+      : !al.free(push.alarms()) ? "켤 수 있는 알람 6개가 모두 찼습니다. 켜 둔 알람에서 하나를 끄고 다시 눌러 주세요." : "";
+    $("#pw-night").hidden = !$("#pw-quiet").checked;
+    btn.hidden = !p || !!on || !!no; off.hidden = !on;
+    put(note, on ? `'${esc(on.name)}' 알람이 켜져 있습니다. ${clock(al.time(on.next))} 한 번 울립니다.${p && x.crop === on.name.replace(/ 심기$/, "") && Math.abs(p.next - on.next) > 2 ? " 지금 셈한 때와 다릅니다. 끄고 다시 켜면 맞춰집니다." : " 다른 작물로 바꾸려면 먼저 끄세요."}`
+      : !x ? "위에서 게임 속 달을 고르면 켤 수 있습니다." : x.now ? "지금 심을 수 있어 알람이 필요 없습니다." : !p ? "밤으로 고른 시간이 너무 길어 울릴 때가 없습니다. 시간을 줄여 주세요."
+      : no || `${x.place}에 심을 수 있게 되면 ${clock(al.time(p.next))} 한 번 알립니다.${p.skipped ? ` 가장 가까운 때(${clock(x.start)})는 밤이라 그다음에 오는 때로 골랐습니다.` : ""} 몇 분 늦게 올 수 있습니다.`);
+    put(more, (p ? `<button class="btn ghost" type="button">${on ? `${esc(x.crop)} 심기를 ` : ""}휴대폰 달력에 넣기</button>` : "") + (on || no && p ? `<a class="pane-link" href="#alarms">${pushWhy() ? "켜는 방법 보기" : "켜 둔 알람 보기"}</a>` : ""));
+  };
+  more.onclick = (e) => { const p = e.target.matches("button") && plan(); if (p) toCalendar(`${x.crop} 심기`, alarmIcs({ id: crypto.randomUUID(), repeat: "once", label: `${x.crop} 심기(${x.place})` }, new Date(p.t))); };
+  btn.onclick = async () => {
+    if (pushBusy) return pushWait();
+    const y = x, n = al.free(push.alarms()), was = push.mark(n);
+    if (!plan() || !n || mine()) return draw();
+    let at;
+    const run = () => { const p = plan(y); if (!p || full(p) || mine()) return "moved"; at = p.next; return push.setAlarm(n, { id: n, name: `${y.crop} 심기`, every: 0, next: at, timer: true, plant: y.place }, was); }; // 허락을 묻는 사이 시간이 갔을 수 있어 밤과 횟수를 여기서 다시 본다
+    const got = await pushDo(run, true, out, `'${y.crop} 심기' 알람을`);
+    if (got?.r === "ok") try { localStorage.setItem(al.PLANT_KEY, JSON.stringify([...log(), at])); } catch { /* 횟수를 못 적어도 알람은 켜졌다 */ }
+    if (box.isConnected) { draw(); if (got?.r === "ok") off.focus(); }
+  };
+  off.onclick = async () => {
+    if (pushBusy) return pushWait();
+    const on = mine(); if (!on) return draw();
+    const got = await pushDo(() => push.setAlarm(on.id, null, push.mark(on.id)), false, out, `'${esc(on.name)}' 알람을`);
+    if (box.isConnected) { draw(); if (got?.r === "ok" && !btn.hidden) btn.focus(); }
+  };
+  return draw;
+}
+
 function fire(r) { if (r.event) remindEvents(true); else toast(rem.notify(r)); }
 
 // 고른 이벤트의 마감이 다가왔으면 창으로 한 번 알린다. 시각이 됐을 때와, 그때 닫혀 있었다면 앱을 열 때 부른다.
@@ -1363,7 +1412,7 @@ function renderSources(view, focus) {
   if (all) all.onclick = async () => {
     if (!(await confirmBox("전체 초기화", "즐겨찾기, 시세 기록, 모든 입력값, 레시피, 할 일, 알림을 모두 지울까요? 남겨 두려면 먼저 내보내세요. 되돌릴 수 없습니다."))) return;
     if (push.supported() && await push.off().catch(() => "fail") !== "ok") return toast("푸시 알림을 끄지 못해 초기화하지 않았습니다. 인터넷을 확인하고 다시 눌러 주세요");
-    draft = null; guideQ = ""; store.resetAll([rem.KEY, push.KEY]); rem.schedule([], fire);
+    draft = null; guideQ = ""; store.resetAll([rem.KEY, push.KEY, al.PLANT_KEY]); rem.schedule([], fire);
     toast("모두 초기화했습니다");
     location.hash = "#guide";
   };
