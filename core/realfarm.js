@@ -14,6 +14,13 @@ export function plantIn(season, month) {
   return has(inn) ? inn.replace(/\s*(상시|\d.*)$/, "") : null;
 }
 
+// minutes분 뒤에 다시 올 때 거둘 수 있나. 씨앗과 모종 가운데 그 안에 다 자라면서 더 오래 걸리는 쪽 { min, how }, 없으면 null. 나무는 심고 첫 수확까지의 시간을 몰라 뺀다
+export function growIn(c, minutes) {
+  const fits = (t) => pos(t) && t <= minutes;
+  if (c.by === "나무" || !(fits(c.seedMin) || fits(c.seedlingMin))) return null;
+  return fits(c.seedMin) && !(fits(c.seedlingMin) && c.seedlingMin > c.seedMin) ? { min: c.seedMin, how: "" } : { min: c.seedlingMin, how: "모종" };
+}
+
 // 게임 속 하루 = 현실 1분, 1년 = 365분이고 4년마다 하루 더(S4 위키, 확인 필요)
 const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const dayOfYear = (month, day) => MONTH_DAYS.slice(0, month - 1).reduce((a, b) => a + b, 0) + Math.min(Math.max(1, day), MONTH_DAYS[month - 1]) - 1;

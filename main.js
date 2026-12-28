@@ -311,11 +311,13 @@ function cropsPage(view) {
   const st = store.get("guide");
   const favs = new Set(st.favs ?? []);
   const cats = ["전체", "★ 즐겨찾기", ...new Set(G.crops.map((c) => c.category))];
+  let away = 0; // 몇 분 뒤에 다시 오나. 저장하지 않는다
   let month = cropMonth; cropMonth = 0; // 게임 속 달. 현실 30분이면 바뀌므로 저장하지 않는다
   let q = month ? "" : st.q ?? "", cat = !q && !month && cats.includes(st.cat) ? st.cat : "전체", sortKey = null; // 찾기와 종류는 한 번에 하나만: 다른 종류에 있는 작물을 못 찾는 일이 없게
   view.innerHTML = `<section class="card"><h3>작물표${ask("wiki", "crops", "작물표")}</h3><p class="muted">${G.meta.note}<span class="swipe"> 표를 옆으로 밀면 값과 심는 때가 보입니다.</span></p>
       <div class="find"><input id="q" type="search" placeholder="작물 이름 검색" aria-label="작물 이름 검색" value="${esc(q)}">
-      <select id="q-month" aria-label="심는 달" aria-describedby="month-note"><option value="0">심는 달</option>${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}"${i + 1 === month ? " selected" : ""}>${i + 1}월</option>`).join("")}</select></div>
+      <select id="q-month" aria-label="심는 달" aria-describedby="month-note"><option value="0">심는 달</option>${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}"${i + 1 === month ? " selected" : ""}>${i + 1}월</option>`).join("")}</select>
+      <select id="q-away" aria-label="다시 올 때" aria-describedby="month-note"><option value="0">다시 올 때</option>${[10, 30, 60, 120, 180, 240, 360, 480, 720, 1440].map((n) => `<option value="${n}">${dur(n)} 뒤에 오기</option>`).join("")}</select></div>
       <p class="muted notice" id="month-note" role="status" hidden${month ? ' data-land tabindex="-1"' : ""}></p>
       <div class="chips" id="cats">${cats.map((c) => `<button aria-pressed="${c === cat}">${c}</button>`).join("")}</div>
       <div class="table-wrap"><table class="crops"><thead><tr><th>★</th>
@@ -339,15 +341,23 @@ function cropsPage(view) {
   const save = () => store.set("guide", { favs: [...favs], cat, q });
   const pick = (c) => { cat = c; $("#cats").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.textContent === c)); };
   const draw = () => {
-    let list = G.crops.filter((c) => (cat === "전체" || (cat === "★ 즐겨찾기" ? favs.has(c.name) : c.category === cat)) && c.name.includes(q.replace(/\s/g, ""))).map((c) => ({ ...c, place: month ? rf.plantIn(c.season, month) : "" })).filter((c) => c.place != null);
-    $("#month-note").hidden = !month; $("#month-note").textContent = month ? `게임 속 ${month}월에 심는 작물 ${list.length}종입니다. 이름 옆에 시설이 적힌 작물은 그 시설이 있어야 심습니다. 게임 속 한 달은 현실 약 30분입니다.` : "";
+    let list = G.crops.filter((c) => (cat === "전체" || (cat === "★ 즐겨찾기" ? favs.has(c.name) : c.category === cat)) && c.name.includes(q.replace(/\s/g, ""))).map((c) => ({ ...c, place: month ? rf.plantIn(c.season, month) : "", grow: away ? rf.growIn(c, away) : {} })).filter((c) => c.place != null && c.grow);
+    const house = "시설이 적힌 작물은 그 시설이 있어야 심습니다.";
+    $("#month-note").hidden = !month && !away;
+    $("#month-note").textContent = away ? `${month ? `게임 속 ${month}월에 심어 ` : "지금 심으면 "}${dur(away)} 안에 다 자라는 작물 ${list.length}종${sortKey || !list.length ? "입니다." : "을 오래 걸리는 것부터 보입니다."}${list.some((c) => c.grow.how) ? " '모종'은 모종을 심었을 때 걸리는 시간입니다." : ""} 나무는 뺐습니다. ${month ? house : "심는 달도 고르면 그 달에 심는 것만 나옵니다."}`
+      : month ? `게임 속 ${month}월에 심는 작물 ${list.length}종입니다. ${house} 게임 속 한 달은 현실 약 30분입니다.` : "";
+    if (away && !sortKey) list.sort((a, b) => b.grow.min - a.grow.min);
     if (sortKey) list = [...list].sort((a, b) => (a[sortKey] == null) - (b[sortKey] == null) || (sortKey === "name" ? a.name.localeCompare(b.name, "ko") : a[sortKey] - b[sortKey]));
-    $("#rows").innerHTML = list.map((c) => `<tr><td><button class="fav" type="button" data-fav="${esc(c.name)}" aria-pressed="${favs.has(c.name)}" aria-label="${esc(c.name)} 즐겨찾기">★</button></td><td>${c.name}${c.by ? ` <small class="muted">${c.by}</small>` : ""}${c.place ? ` <small class="place">${c.place}</small>` : ""}</td><td>${dur(c.seedMin)}</td><td>${dur(c.seedlingMin)}</td><td>${fmt(c.priceHigh)}</td><td>${fmt(c.priceTop)}</td><td>${c.season}</td><td>${c.temp ?? ask("unverified", `crops:${c.name}:적정 온도`, `${c.name} 적정 온도`)}</td></tr>`).join("")
+    $("#rows").innerHTML = list.map((c) => `<tr><td><button class="fav" type="button" data-fav="${esc(c.name)}" aria-pressed="${favs.has(c.name)}" aria-label="${esc(c.name)} 즐겨찾기">★</button></td><td>${c.name}${c.by ? ` <small class="muted">${c.by}</small>` : ""}${c.grow.min ? `<br><small class="muted">${c.grow.how} ${dur(c.grow.min)}</small>` : ""}${c.place ? ` <small class="place">${c.place}</small>` : ""}</td><td>${dur(c.seedMin)}</td><td>${dur(c.seedlingMin)}</td><td>${fmt(c.priceHigh)}</td><td>${fmt(c.priceTop)}</td><td>${c.season}</td><td>${c.temp ?? ask("unverified", `crops:${c.name}:적정 온도`, `${c.name} 적정 온도`)}</td></tr>`).join("")
       || `<tr><td colspan="8" class="muted">${cat === "★ 즐겨찾기" && !favs.size ? "★를 눌러 즐겨찾기를 만드세요." : "맞는 작물이 없습니다."}</td></tr>`;
   };
   $("#cats").onclick = (e) => { if (e.target.tagName !== "BUTTON") return; pick(e.target.textContent); $("#q").value = q = ""; save(); draw(); };
-  $("#q").oninput = (e) => { q = e.target.value.trim(); if (q) { pick("전체"); $("#q-month").value = month = 0; } save(); draw(); };
+  $("#q").oninput = (e) => { q = e.target.value.trim(); if (q) { pick("전체"); $("#q-month").value = month = 0; $("#q-away").value = away = 0; } save(); draw(); };
   $("#q-month").onchange = (e) => { month = Number(e.target.value); if (month) $("#q").value = q = ""; save(); draw(); };
+  $("#q-away").onchange = (e) => { // 고르면 가까운 것부터 보이게 표 제목으로 정한 차례는 푼다
+    away = Number(e.target.value); if (away) { $("#q").value = q = ""; sortKey = null; heads.forEach((h) => h.toggleAttribute("aria-sort", false)); }
+    save(); draw();
+  };
   $("#rows").onclick = (e) => { const n = e.target.dataset.fav; if (!n) return; favs.has(n) ? favs.delete(n) : favs.add(n); save(); draw(); };
   const heads = view.querySelectorAll("th[data-k]");
   heads.forEach((th) => (th.querySelector("button").onclick = () => { sortKey = th.dataset.k; heads.forEach((h) => h.toggleAttribute("aria-sort", false)); th.setAttribute("aria-sort", "ascending"); draw(); }));
