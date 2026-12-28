@@ -305,6 +305,7 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
 @media (max-width:719px) and (min-height:560px) {
   #pane > .result-hero { position:sticky; top:var(--head); z-index:2; margin-inline:calc(var(--gap) * -1); padding:6px var(--gap) 10px; background:var(--paper); border-bottom:1px solid var(--line) }
   #pane > .result-hero .rh-num { margin:0; font-size:clamp(1.7rem,9vw,2.4rem) }
+  #pane > .result-hero #pw-when { font-size:min(8.6vw,2.4rem) } /* 시각이 두 줄이 되어 아래 칸을 가리지 않게 */
   :root:has(#pane) { scroll-padding-top:calc(var(--head) + 140px) }
 }
 @media (min-width:900px) {
@@ -345,6 +346,7 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
 .ending .badge { flex:none; margin:0 }
 .ending a::after { content:"›"; content:"›" / ""; margin-left:-2px; font-size:1.3rem; color:var(--blue) }
 .todo-row .ask { flex:none }
+#month-note { outline:none }
 .todo .notice { margin:-6px 0 8px 28px }
 .todo .check { font-weight:700 }
 .todo .del { margin:0 0 0 auto; flex:none }
