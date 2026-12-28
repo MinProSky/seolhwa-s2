@@ -167,9 +167,9 @@ function renderGuide(view, focus) {
 let guideQ = ""; // 공략에서 찾던 글자. 다른 화면에 갔다 와도 남지만 저장하지 않는다
 function guidePage(view) {
   const text = (g) => (g.tips ? `<ul class="tips">${g.tips.map((t) => `<li>${t}</li>`).join("")}</ul>` : `<p>${g.body}</p>`) + (g.to ? `<a class="pane-link" href="#${g.to[0]}">${g.to[1]}</a>` : "");
-  const row = (g) => (g.facts ? `<div class="ask-step">${fold(g.title, text(g))}${ask(g.verified, `guide:${g.title}`, g.title)}</div>` : fold(g.title, text(g), badge(g.verified)));
+  const row = (g) => fold(g.title, text(g) + (g.facts ? `<p>${ask(g.verified, `guide:${g.title}`, g.title)}</p>` : ""), g.verified === "official" ? badge("official") : "");
   const groups = [...new Set(G.guide.map((g) => g.group))];
-  view.innerHTML = `<input id="g-q" type="search" maxlength="40" placeholder="공략 검색(예: 품앗이)" aria-label="공략 검색" autocomplete="off"><p class="muted notice" id="g-n" role="status"></p><nav class="topics" aria-label="공략 주제 바로 가기"><div class="chips">${groups.map((n) => `<button type="button">${n}</button>`).join("")}</div></nav><div class="duo"><section class="card" id="todo"></section><div id="g-list"></div></div>`;
+  view.innerHTML = `<input id="g-q" type="search" maxlength="40" placeholder="공략 검색(예: 품앗이)" aria-label="공략 검색" autocomplete="off"><p class="muted notice" id="g-n" role="status"></p><nav class="topics" aria-label="공략 주제 바로 가기"><div class="chips">${groups.map((n) => `<button type="button">${n}</button>`).join("")}</div></nav><div class="duo"><section class="card" id="todo"></section><div><p class="muted notice">제목 옆에 '공식 확인'이 없는 글은 위키와 이용자 글을 옮긴 것이라 지금 게임과 다를 수 있습니다. 글을 펴면 맨 아래에 '확인 필요' 표시가 있습니다.</p><div id="g-list"></div></div></div>`;
   const all = `${groups.map((n) => `<h2 class="guide-group" tabindex="-1">${n}</h2>${G.guide.filter((g) => g.group === n).map(row).join("")}`).join("")}`, out = $("#g-list"); out.innerHTML = all;
   // 찾는 동안에는 주제 버튼과 하루 할 일을 접고 찾은 글만 보인다. 찾은 글자는 저장하지 않는다
   const find = $("#g-q");
@@ -306,15 +306,15 @@ function pricesPage(view) {
   draw();
 }
 
-let cropMonth = 0; // '지금 심을 것'에서 넘어올 때 고를 달. 한 번 쓰고 비운다
+let cropPick = null; // '지금 심을 것'에서 넘어올 때 고를 달과 다시 올 때 { month, away }. 한 번 쓰고 비운다. back: 뒤로 와서 고르던 종류까지 그대로
+let nowAway = 0; // '지금 심을 것'에서 고른 다시 올 때. 다른 화면에 갔다 와도 남지만 저장하지 않는다
 const AWAY = `<option value="0">다시 올 때</option>${[10, 30, 60, 120, 180, 240, 360, 480, 720, 1440].map((n) => `<option value="${n}">${dur(n)} 뒤에 오기</option>`).join("")}`; // 작물표와 '지금 심을 것'이 함께 쓴다
 function cropsPage(view) {
   const st = store.get("guide");
   const favs = new Set(st.favs ?? []);
   const cats = ["전체", "★ 즐겨찾기", ...new Set(G.crops.map((c) => c.category))];
-  let away = 0; // 몇 분 뒤에 다시 오나. 저장하지 않는다
-  let month = cropMonth; cropMonth = 0; // 게임 속 달. 현실 30분이면 바뀌므로 저장하지 않는다
-  let q = month ? "" : st.q ?? "", cat = !q && !month && cats.includes(st.cat) ? st.cat : "전체", sortKey = null; // 찾기와 종류는 한 번에 하나만: 다른 종류에 있는 작물을 못 찾는 일이 없게
+  let { month, away, back } = cropPick ?? { month: 0, away: 0 }; cropPick = null; // away: 몇 분 뒤에 다시 오나. 저장하지 않는다. month: 게임 속 달. 현실 30분이면 바뀌므로 저장하지 않는다
+  let q = month ? "" : st.q ?? "", cat = !q && (back || !month) && cats.includes(st.cat) ? st.cat : "전체", sortKey = null; // 찾기와 종류는 한 번에 하나만: 다른 종류에 있는 작물을 못 찾는 일이 없게
   view.innerHTML = `<section class="card"><h3>작물표${ask("wiki", "crops", "작물표")}</h3><p class="muted">재배 시간은 현실 시간이고, 지금 게임과 다를 수 있습니다.<span class="swipe"> 표를 옆으로 밀면 값과 심는 때가 보입니다.</span> <a href="#calc?now">지금 심을 것만 보기</a></p>
       <div class="find"><input id="q" type="search" placeholder="작물 이름 검색" aria-label="작물 이름 검색" value="${esc(q)}">
       <select id="q-cat" aria-label="종류">${cats.map((c) => `<option value="${c}"${c === cat ? " selected" : ""}>${c === "전체" ? "모든 종류" : c}</option>`).join("")}</select>
@@ -326,6 +326,7 @@ function cropsPage(view) {
       </tr></thead><tbody id="rows"></tbody></table></div></section>`
     + `<section class="card"><h3>나무 심는 달${ask("unverified", "trees", "나무 심는 달")}</h3><div class="table-wrap"><table><thead><tr><th>달</th><th>심는 나무</th></tr></thead><tbody id="trees"></tbody></table></div></section>`
     + resetBtn("작물표 초기화(즐겨찾기·검색)");
+  $("#q-away").value = away;
   const trees = $("#trees");
   const showTrees = () => withExcel(trees, () => {
     trees.innerHTML = `${Object.entries(G.treeMonths).map(([m, list]) => `<tr><td>${m}월</td><td class="wrap">${list.map(esc).join(", ")}</td></tr>`).join("")}`;
@@ -456,11 +457,11 @@ function stopAt(pane, why) {
 const setNum = (id, text, bad = false) => { const el = $(id); el.textContent = text; el.classList.toggle("neg", bad); };
 
 const CALCS = [
+  ["now", "지금 심을 것", "무엇을 심을지 못 정했을 때 고르기", nowPane, true],
+  ["plant", "심는 시각", "정한 작물을 현실 몇 시부터 심을 수 있나", plantPane],
   ["tamjak", "탐작", "타임리프로 바로 수확할 때 밭 1개의 손익", tamjakPane, true],
   ["make", "공장 1회 손익", "공장 기계를 한 번 돌릴 때 매출·원가·순이익", makePane],
   ["goal", "목표 모으기", "목표 골드까지 몇 번, 며칠 걸리나", goalPane],
-  ["now", "지금 심을 것", "지금 심을 수 있고 다시 올 때까지 다 자라는 작물", nowPane, true],
-  ["plant", "심는 시각", "작물을 심을 수 있는 달이 몇 시쯤 오나", plantPane],
   ["enhance", "강화", "목표 강까지 성공 확률과 기대 순이익", enhancePane],
   ["bodda", "보따 증식", "목표 보따 수까지 걸리는 날", boddaPane],
   ["goot", "고옷 도박", "고옷 도박으로 본 레알 1개의 가치", gootPane],
@@ -472,7 +473,7 @@ const calcOf = (k) => CALCS.find((c) => c[0] === k);
 function renderCalc(view, focus) {
   const c = calcOf(focus);
   if (!c) {
-    view.innerHTML = `<section class="card"><h2 class="list-title">계산기 고르기</h2><p class="muted notice">칸에 처음 들어 있는 값은 예시입니다. 내 값으로 바꾸면 저절로 저장됩니다.</p><ul class="calc-list">${CALCS.map(([k, n, d]) => `<li><a class="calc-item" href="#calc?${k}"><img class="ci-icon" src="icons/calc-${k}.svg" alt=""><span class="ci-text"><b>${n}</b><small>${d}</small></span><span class="ci-go" aria-hidden="true">›</span></a></li>`).join("")}</ul></section>`
+    view.innerHTML = `<section class="card"><h2 class="list-title">계산기 고르기</h2><p class="muted notice">칸에 처음 들어 있는 값은 예시입니다. 내 값으로 바꾸면 저절로 저장됩니다. 작물마다 시간, 값, 온도는 <a href="#guide?crops">작물표</a>에서 찾습니다.</p><ul class="calc-list">${CALCS.map(([k, n, d]) => `<li><a class="calc-item" href="#calc?${k}"><img class="ci-icon" src="icons/calc-${k}.svg" alt=""><span class="ci-text"><b>${n}</b><small>${d}</small></span><span class="ci-go" aria-hidden="true">›</span></a></li>`).join("")}</ul></section>`
       + resetBtn("모든 계산기 초기화");
     onReset("calc", () => renderCalc(view), "모든 계산기");
     return;
@@ -712,7 +713,6 @@ function goalPane(pane) {
 // 게임 날짜: 달과 날을 한 번 맞추면 1분에 하루씩 이어 센다. '지금 심을 것'과 '심는 시각'이 같은 저장값을 쓴다
 const dateFields = () => `<p class="notice">오늘 날짜가 아니라, 게임에 보이는 달과 날을 적으세요.</p>` + field("pw-month", "게임 속 달", `<select id="pw-month" data-k="pw-month"><option value="">고르세요</option>${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}월</option>`).join("")}</select>`)
   + field("pw-day", "게임 속 날", `<input id="pw-day" data-k="pw-day" type="number" min="1" max="31" step="1" inputmode="numeric" placeholder="비워도 됨">`, "일");
-const DATE_NOTE = "게임 속 하루가 현실 1분이라고 보고 셉니다. 점검 뒤에는 어긋날 수 있으니 위에서 다시 맞추세요.";
 const put = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html; }; // 같은 글은 다시 쓰지 않아 화면 읽기가 되풀이하지 않는다
 // draw(now): now는 지금 게임 날짜 { month, day, from(그날이 시작된 현실 때), exact(날도 넣음) }나 { why }(아직 셀 수 없는 까닭). 1초마다, 칸을 고칠 때마다 부른다
 function gameClock(pane, need, draw) {
@@ -743,12 +743,11 @@ function nowPane(pane) {
   const open = { ready: true, h1: true }, all = new Map(G.crops.map((c) => [c.name, c])), lv = new Map(G.tamjakCrops.map((c) => [c.name, c.lv]));
   pane.innerHTML = hero("now-n", "지금 심을 것") + fold("게임 날짜", dateFields() + `<p class="muted notice" id="pw-set"></p>`, "", store.get("calc")["pw-month"] ? "" : " open")
     + `<div class="step">${field("now-away", "다시 올 때", `<select id="now-away">${AWAY.replace("다시 올 때", "안 고름")}</select>`)}<p class="muted notice">고르면 그때까지 다 자라는 작물부터 보입니다.</p></div>`
-    + `<div id="now-list"></div><section class="card"><p class="muted notice">재배 시간과 심는 때는 위키 자료라 지금 게임과 다를 수 있습니다. ${ask("wiki", "crops", "재배 시간과 심는 때")}</p>
-      <p class="muted notice">작물을 여는 레벨은 이용자가 정리한 자료입니다. ${badge("unverified")}</p>
+    + `<div id="now-list"></div><section class="card"><p class="muted notice">재배 시간, 심는 때, 게임 속 하루가 현실 1분이라는 규칙은 위키에서, 레벨은 이용자가 정리한 글에서 옮겨 지금 게임과 다를 수 있습니다. 점검 뒤에는 위에서 날짜를 다시 맞추세요. ${ask("wiki", "crops", "재배 시간과 심는 때, 레벨")}</p>
       <p class="muted notice">값은 셈하지 않았습니다. 빨리 자라거나 오래 걸린다고 더 버는 것은 아닙니다.</p>
-      <p class="muted notice">${DATE_NOTE} ${ask("wiki", "guide:게임 속 시간", "게임 속 시간")}</p>
       <div class="done-more"><a class="pane-link" id="now-crops" href="#guide?crops">작물표에서 값과 온도 보기</a><a class="pane-link" href="#calc?plant">다른 작물을 심는 시각 보기</a></div></section>`;
   persist(pane, "calc");
+  $("#now-away").value = nowAway;
   const list = $("#now-list"), time = (c) => [c.seedMin && `${c.by === "배양" ? "배양" : "씨앗"} ${dur(c.seedMin)}`, c.seedlingMin && `모종 ${dur(c.seedlingMin)}`].filter(Boolean).join(" · ");
   const row = (x, exact) => {
     const c = all.get(x.name), end = exact && x.left != null && x.left <= 10;
@@ -756,9 +755,9 @@ function nowPane(pane) {
   };
   const group = (key, name, items, exact, none = "") => items.length || none ? fold(name, items.length ? `<ul class="now-list">${items.map((x) => row(x, exact)).join("")}</ul>` : `<p>${none}</p>`, `${items.length}종`, ` data-g="${key}"${open[key] ? " open" : ""}`) : "";
   let html = "", month = 0;
-  $("#now-crops").onclick = () => { cropMonth = month; }; // 작물표를 이 달로 걸러 연다
+  $("#now-crops").onclick = () => { cropPick = month ? { month, away: nowAway } : null; }; // 작물표를 같은 조건으로 걸러 연다
   gameClock(pane, "게임 속 달을 고르면 심을 작물이 나옵니다", (now) => {
-    const away = Number($("#now-away").value);
+    const away = nowAway = Number($("#now-away").value);
     let next = ""; month = now.month ?? 0;
     if (now.why) $(".rh-label", pane).textContent = "지금 심을 것";
     else {
@@ -770,11 +769,11 @@ function nowPane(pane) {
         : g("h1", "1시간 안에 자라는 것", in_(0, 60)) + g("h4", "4시간 안에 자라는 것", in_(60, 240)) + g("long", "4시간 넘게 걸리는 것", in_(240, Infinity))) + g("unknown", "시간을 모르는 것", unknown);
     }
     if (next === html) return;
+    for (const d of list.querySelectorAll("[data-g]")) open[d.dataset.g] = d.open; // toggle 소식은 늦게 와서, 펴자마자 다시 그리면 접혔다
     const held = list.contains(document.activeElement) && document.activeElement.closest("[data-g]")?.dataset.g;
     list.innerHTML = html = next;
     if (held) $(`[data-g="${held}"] summary`, list)?.focus({ preventScroll: true }); // 다시 그려도 글자판 자리를 잃지 않게
   });
-  list.addEventListener("toggle", (e) => { open[e.target.dataset.g] = e.target.open; }, true);
 }
 
 // 심는 시각: 고른 작물을 심을 수 있는 달이 현실로 언제 오는지 보인다
@@ -790,7 +789,7 @@ function plantPane(pane) {
       <div id="pw-bell"><p></p><button class="btn accent" id="pw-on" type="button">심을 때 푸시 알람 받기</button><button class="btn ghost" id="pw-off" type="button">이 알람 끄기</button><p class="muted perm-help" role="status"></p><div class="done-more"></div></div>
       <p class="muted notice">한 번 울리면 저절로 꺼집니다. 심을 때 알람은 한 번에 1개만 켤 수 있고, 하루 3번까지 울립니다. 작물 이름과 밤 시간은 이 기기에만 저장됩니다.</p>`)
     + `<section class="card"><div class="stat-grid" id="pw-places"></div><p class="muted" id="pw-season"></p><a class="pane-link" id="pw-crops" href="#calc?now">지금 심을 것 보기</a>
-      <p class="muted notice">${DATE_NOTE} ${ask("wiki", "guide:게임 속 시간", "게임 속 시간")}</p></section>`;
+      <p class="muted notice">게임 속 하루가 현실 1분이라고 보고 셉니다. 점검 뒤에는 어긋날 수 있으니 위에서 다시 맞추세요. ${ask("wiki", "guide:게임 속 시간", "게임 속 시간")}</p></section>`;
   persist(pane, "calc");
   let old = "";
   const clock = (t) => { const d = new Date(t); const day = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toDateString(); }; return `${d.toDateString() === day(0) ? "" : d.toDateString() === day(1) ? "내일 " : `${d.getMonth() + 1}월 ${d.getDate()}일 `}${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }).replace("오후 12:", "낮 12:")}쯤`; };
@@ -1515,12 +1514,25 @@ function watchUpdates() {
   sw.register("sw.js").catch(() => {}); // 오프라인용, 실패해도 앱은 동작
 }
 
+// 뒤로 가기: 화면마다 몇 번째로 연 것인지 적어 두고(n), 돌아오면 펴 둔 글과 보던 자리를 되살린다. 저장하지 않는다
+let cur = -1;
+const seen = new Map();
+let lastY = 0; // 뒤로 갈 때는 브라우저가 route()보다 먼저 자리를 옮기므로, 떠나는 화면의 자리는 마지막 scroll 때 적은 것을 쓴다
+addEventListener("scroll", () => (lastY = scrollY), { passive: true });
+$("#back").onclick = (e) => { if (cur > 0) { e.preventDefault(); history.back(); } }; // 주소로 바로 연 화면이면 계산 목록으로
+
 function route() {
+  const was = cur, folds = () => [...document.querySelectorAll("#view details")];
+  if (was >= 0) seen.set(was, { y: lastY, open: folds().map((d) => d.open), crop: $("#q-away") && { month: Number($("#q-month").value), away: Number($("#q-away").value), back: true } });
+  const kept = history.state?.n, back = kept != null && kept !== was && seen.get(kept);
+  cur = kept ?? was + 1;
+  if (back) cropPick = back.crop;
+  history.replaceState({ n: cur }, "");
   if (stale) return location.reload();
   let [hash, focus] = location.hash.slice(1).split("?");
   if (hash === "info") hash = "sources"; // 옛 주소
-  if (hash === "updates") { hash = "guide"; history.replaceState(null, "", "#guide"); if (!$("#updates").open) $("#updates").showModal(); } // 업데이트 푸시를 눌렀을 때
-  if (hash === "recipes") { hash = "craft"; focus = "recipes"; history.replaceState(null, "", "#craft?recipes"); } // 옛 주소. 바꿔 적어 뒤로 가기에 두 번 걸리지 않게
+  if (hash === "updates") { hash = "guide"; history.replaceState(history.state, "", "#guide"); if (!$("#updates").open) $("#updates").showModal(); } // 업데이트 푸시를 눌렀을 때
+  if (hash === "recipes") { hash = "craft"; focus = "recipes"; history.replaceState(history.state, "", "#craft?recipes"); } // 옛 주소. 바꿔 적어 뒤로 가기에 두 번 걸리지 않게
   const id = Object.hasOwn(screens, hash) ? hash : "guide";
   const sub = id === "calc" && calcOf(focus); // 계산기 하나를 연 하위 화면
   document.querySelectorAll(".tabs a").forEach((a) => (a.dataset.tab === id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
@@ -1536,7 +1548,8 @@ function route() {
   $(".hero").hidden = !((id === "guide" && (!focus || focus === "guide")) || (id === "calc" && !sub));
   screens[id].render(view, focus);
   const target = focus && document.getElementById(`src-${focus}`);
-  if (target) { if (target.tagName === "DETAILS") target.open = true; target.scrollIntoView({ block: "start" }); target.focus(); } else { scrollTo(0, 0); const land = $("[data-land]", view); land?.scrollIntoView(); land?.focus({ preventScroll: true }); } // data-land: 찾은 것이 바로 보이게 여기부터 보인다
+  if (back) { const d = folds(); if (d.length === back.open.length) d.forEach((x, i) => (x.open = back.open[i])); scrollTo(0, back.y); }
+  else if (target) { if (target.tagName === "DETAILS") target.open = true; target.scrollIntoView({ block: "start" }); target.focus(); } else { scrollTo(0, 0); const land = $("[data-land]", view); land?.scrollIntoView(); land?.focus({ preventScroll: true }); } // data-land: 찾은 것이 바로 보이게 여기부터 보인다
 }
 
 $("#up-open").onclick = () => $("#updates").showModal();
