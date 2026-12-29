@@ -476,7 +476,7 @@ const calcOf = (k) => CALCS.find((c) => c[0] === k);
 function renderCalc(view, focus) {
   const c = calcOf(focus);
   if (!c) {
-    view.innerHTML = `<section class="card"><h2 class="list-title">계산기 고르기</h2><p class="muted notice">넣은 값은 이 기기에 저절로 저장됩니다. 작물의 시간, 값, 온도는 <a href="#guide?crops">작물표</a>에서 봅니다.</p><div class="calc-groups">${CALC_GROUPS.map(([title, from, to]) => `<section><h3>${title}</h3><ul class="calc-list">${CALCS.slice(from, to).map(([k, n, d]) => `<li><a class="calc-item" href="#calc?${k}"><img class="ci-icon" src="icons/calc-${k}.svg" alt=""><span class="ci-text"><b>${n}</b><small>${d}</small></span><span class="ci-go" aria-hidden="true">›</span></a></li>`).join("")}</ul></section>`).join("")}</div></section>`
+    view.innerHTML = `<section class="card"><h2 class="list-title">계산기 고르기</h2><p class="muted notice">칸의 처음 값은 예시입니다. 바꾸면 저절로 저장됩니다. 작물의 시간과 값은 <a href="#guide?crops">작물표</a>에 있습니다.</p><div class="calc-groups">${CALC_GROUPS.map(([title, from, to]) => `<section><h3>${title}</h3><ul class="calc-list">${CALCS.slice(from, to).map(([k, n, d]) => `<li><a class="calc-item" href="#calc?${k}"><img class="ci-icon" src="icons/calc-${k}.svg" alt=""><span class="ci-text"><b>${n}</b><small>${d}</small></span><span class="ci-go" aria-hidden="true">›</span></a></li>`).join("")}</ul></section>`).join("")}</div></section>`
       + resetBtn("모든 계산기 초기화");
     onReset("calc", () => renderCalc(view), "모든 계산기");
     return;

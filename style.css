@@ -131,6 +131,7 @@ h3 > .ask { margin-left:7px }
 .short,.timer { font-weight:700 }
 
 /* 계산기 목록과 단계 */
+.calc-groups { margin-top:16px }
 .calc-groups h3 { margin:0 4px 8px; font-size:1rem }
 .card:has(.calc-list) { background:none; box-shadow:none; border:none; padding:0 }
 .list-title { margin:0 4px 14px }
