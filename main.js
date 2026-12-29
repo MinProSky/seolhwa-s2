@@ -907,7 +907,7 @@ function plantPane(pane) {
       <div class="row" id="pw-night"><label class="f">몇 시부터<select id="pw-q1" data-k="pw-q1">${hours(23)}</select></label><label class="f">몇 시까지<select id="pw-q2" data-k="pw-q2">${hours(8)}</select></label></div>
       <div id="pw-bell"><p></p>${keeps("알람 번호와 반복, 울릴 때를", "작물 이름과 밤 시간은", NO_SEND)}<button class="btn accent" id="pw-on" type="button">심을 때 푸시 알람 받기</button><button class="btn ghost" id="pw-off" type="button">이 알람 끄기</button><p class="muted perm-help" role="status"></p><div class="done-more"></div></div>
       <p class="muted notice">한 번 울리면 저절로 꺼집니다. 심을 때 알람은 한 번에 1개만 켤 수 있고, 하루 3번까지 울립니다.</p>`)
-    + `<section class="card"><div class="stat-grid" id="pw-places"></div><p class="muted" id="pw-season"></p><a class="pane-link" id="pw-crops" href="#calc?now">지금 심을 것 보기</a>
+    + `<section class="card"><div class="stat-grid" id="pw-places"></div><p class="muted" id="pw-season"></p><div class="done-more"><a class="pane-link" id="pw-crops" href="#calc?now">지금 심을 것 보기</a><a class="pane-link" href="#calc?months">다른 달에 심을 것 보기</a></div>
       <p class="muted notice">게임 속 하루를 현실 1분으로 셉니다. 점검 뒤에는 어긋날 수 있으니 위에서 다시 맞추세요. ${badge("official")}</p></section>`;
   persist(pane, "calc");
   let old = "";
