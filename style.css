@@ -103,6 +103,12 @@ h3 > .ask { margin-left:7px }
 #g-q { margin-bottom:10px }
 #g-n:empty { display:none }
 .hit { margin:-6px 6px 16px }
+#g-more .notice { margin:8px 6px }
+.duo:has(> #todo[hidden]) { display:block } /* 찾는 동안 오른쪽 반이 비지 않게 */
+#g-more .calc-item { padding-block:10px }
+#g-more .ci-text small { width:100% }
+#g-more .pane-link { margin-inline:6px }
+#g-more + #g-note { margin-top:0 }
 .topics { position:relative; margin-bottom:12px }
 .topics .chips { flex-wrap:nowrap; overflow-x:auto; margin:0; padding:4px; scroll-padding-inline:52px; scrollbar-width:none; --l:0px; --r:0px; --fade:linear-gradient(to right, transparent calc(var(--l) * .45), #000 var(--l), #000 calc(100% - var(--r)), transparent calc(100% - var(--r) * .45)); -webkit-mask-image:var(--fade); mask-image:var(--fade) }
 .topics .chips::-webkit-scrollbar { display:none }
@@ -338,7 +344,7 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
   .split,#r-list,#c-fac,#c-stock { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--gap); align-items:start }
   #r-list .card { margin:0 }
   .price-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
-  #view:has(.calc-list),#view:has(#pane) { max-width:720px; margin-inline:auto }
+  #view:has(.calc-groups),#view:has(#pane) { max-width:720px; margin-inline:auto }
 }
 /* 태블릿: 두 칸으로 나눈다. 720px이면 한 칸이 330px쯤으로 휴대폰 한 화면 폭과 같다. 기기 크기 조건은 눕힌 휴대폰을 빼려는 것(main.js의 wide와 같게) */
 @media (min-width:720px) and (min-device-width:600px) and (min-device-height:600px) {
@@ -346,7 +352,7 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
   #page > .list-title { grid-column:1/-1 }
   #view:has(#pane) { max-width:none }
   /* 계산기 묶음 셋을 두 줄로: 왼쪽에 심기와 장비, 오른쪽에 돈 벌기 */
-  #view:has(.calc-list) { max-width:960px }
+  #view:has(.calc-groups) { max-width:960px }
   .calc-groups { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:var(--gap); align-items:start }
   .calc-groups > :nth-child(2) { grid-area:1/2/3/3 }
   #c-fac,#c-stock { grid-template-columns:minmax(0,1fr) }

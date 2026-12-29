@@ -84,7 +84,7 @@ export function plantNow(crops, month, day, minutes = 0) {
   return out;
 }
 
-// 공략에서 낱말 찾기. 띄어쓰기는 가리지 않고 낱말이 모두 있는 글만, 제목에 있는 것부터. hit는 제목에 없는 낱말이 나온 줄. 찾을 글자가 없으면 null
+// 공략에서 낱말 찾기. 띄어쓰기는 가리지 않고 낱말이 모두 있는 글만, 제목에 있는 것부터(이름이 똑같으면 맨 앞). hit는 제목에 없는 낱말이 나온 줄. 찾을 글자가 없으면 null
 export function findGuides(list, q) {
   const flat = (s) => s.replace(/<[^>]*>/g, "").replace(/\s/g, "").toLowerCase();
   const words = q.toLowerCase().split(/\s+/).map((w) => w.replace(/(?<=[^ㄱ-ㅣ])[ㄱ-ㅣ]+$/, "")).filter(Boolean); // 치는 중인 '품앗ㅇ'도 찾게
@@ -94,8 +94,14 @@ export function findGuides(list, q) {
     if (!words.every((w) => text.some((t) => t.includes(w)))) return [];
     const rest = words.filter((w) => !head.includes(w)), n = (t) => rest.filter((w) => flat(t).includes(w)).length;
     const best = lines.reduce((a, b) => (n(b) > n(a) ? b : a));
-    return [{ g, hit: n(best) ? best.replace(/<[^>]*>/g, "") : "", rest: rest.length }];
-  }).sort((a, b) => a.rest - b.rest);
+    return [{ g, hit: n(best) ? best.replace(/<[^>]*>/g, "") : "", rest: rest.length, same: words.includes(head), words }];
+  }).sort((a, b) => a.rest - b.rest || b.same - a.same);
+}
+
+// 작물 이름에 낱말이 하나라도 든 작물. '수박 온도'처럼 볼 것을 함께 적어도 찾는다. word는 작물표에서 다시 찾을 낱말
+export function findCrops(crops, q) {
+  const found = findGuides(crops.map((c) => ({ title: c.name, body: "작물 씨앗 모종 재배 시간 심는 때 달 시기 가격 시세 값 상급가 특급가 적정 온도", c })), q) ?? [];
+  return found.filter((x) => x.rest < x.words.length).map((x) => ({ c: x.g.c, word: x.words.find((w) => x.g.title.includes(w)) }));
 }
 
 // 심을 때 기준 시간: 모종 → 배양 → 나무 → 단일 → 씨앗 순으로 먼저 있는 값

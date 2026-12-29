@@ -164,21 +164,32 @@ function renderGuide(view, focus) {
   onSubtabs("guide");
   ({ guide: guidePage, crops: cropsPage, events: eventsPage, prices: pricesPage })[tab]($("#page"));
 }
+const growTime = (c) => c.by === "나무" ? "첫 수확까지 시간 모름" : [c.seedMin && `${c.by === "배양" ? "배양" : "씨앗"} ${dur(c.seedMin)}`, c.seedlingMin && `모종 ${dur(c.seedlingMin)}`].filter(Boolean).join(" · ") || "시간 모름";
+// 검색에서 찾는 화면: 설명서의 이름과 소개를 그대로 쓴다. 공략 첫 화면에 있는 것과, 누를 화면이 따로 없는 '틀린 값 알려 주기'는 뺀다
+const FIND_SCREENS = manual.flatMap((m) => m.items).filter((i) => i.to !== "guide" && i.name !== "틀린 값 알려 주기").map((i) => ({ title: i.name, tips: i.what.split(/(?<=\.) /), to: i.to }));
 let guideQ = ""; // 공략에서 찾던 글자. 다른 화면에 갔다 와도 남지만 저장하지 않는다
 function guidePage(view) {
   const text = (g) => (g.tips ? `<ul class="tips">${g.tips.map((t) => `<li>${t}</li>`).join("")}</ul>` : `<p>${g.body}</p>`) + (g.to ? `<a class="pane-link" href="#${g.to[0]}">${g.to[1]}</a>` : "");
   const row = (g) => fold(g.title, text(g) + (g.facts ? `<p>${ask(g.verified, `guide:${g.title}`, g.title)}</p>` : ""), g.verified === "official" ? badge("official") : "");
   const groups = [...new Set(G.guide.map((g) => g.group))];
-  view.innerHTML = `<input id="g-q" type="search" maxlength="40" placeholder="공략 검색(예: 품앗이)" aria-label="공략 검색" autocomplete="off"><p class="muted notice" id="g-n" role="status"></p><nav class="topics" aria-label="공략 주제 바로 가기"><div class="chips">${groups.map((n) => `<button type="button">${n}</button>`).join("")}</div></nav><div class="duo"><section class="card" id="todo"></section><div><p class="muted notice">제목 옆에 '공식 확인'이 없는 글은 위키와 이용자 글을 옮긴 것이라 지금 게임과 다를 수 있습니다. 글을 펴면 맨 아래에 '확인 필요' 표시가 있습니다.</p><div id="g-list"></div></div></div>`;
+  view.innerHTML = `<input id="g-q" type="search" maxlength="40" placeholder="검색(예: 수박, 의상)" aria-label="검색: 작물, 계산기, 공략" autocomplete="off"><p class="muted notice" id="g-n" role="status"></p><nav class="topics" aria-label="공략 주제 바로 가기"><div class="chips">${groups.map((n) => `<button type="button">${n}</button>`).join("")}</div></nav><div class="duo"><section class="card" id="todo"></section><div><div id="g-more"></div><p class="muted notice" id="g-note">제목 옆에 '공식 확인'이 없는 글은 위키와 이용자 글을 옮긴 것이라 지금 게임과 다를 수 있습니다. 글을 펴면 맨 아래에 '확인 필요' 표시가 있습니다.</p><div id="g-list"></div></div></div>`;
   const all = `${groups.map((n) => `<h2 class="guide-group" tabindex="-1">${n}</h2>${G.guide.filter((g) => g.group === n).map(row).join("")}`).join("")}`, out = $("#g-list"); out.innerHTML = all;
   // 찾는 동안에는 주제 버튼과 하루 할 일을 접고 찾은 글만 보인다. 찾은 글자는 저장하지 않는다
   const find = $("#g-q");
   find.oninput = () => {
     guideQ = find.value;
     const list = rf.findGuides(G.guide, guideQ);
-    $(".topics").hidden = $("#todo").hidden = !!list; $("#g-n").textContent = list?.length ? `공략 ${list.length}개를 찾았습니다.` : list ? "맞는 공략이 없습니다." : "";
-    out.innerHTML = list ? list.map(({ g, hit }) => row(g) + (hit ? `<p class="muted hit">${hit}</p>` : "")).join("") || `<section class="card"><p>짧은 낱말로 다시 찾아보세요.</p><p>작물 이름은 <a href="#guide?crops">작물표</a>에서, 줄임말과 쓰는 법은 <a href="#manual">설명서</a>에서 볼 수 있습니다.</p></section>` : all;
+    const crops = rf.findCrops(G.crops, guideQ), go = rf.findGuides(FIND_SCREENS, guideQ) ?? [], n = [["작물", crops.length], ["계산기와 화면", go.length], ["공략", list?.length]].filter((x) => x[1]);
+    $(".topics").hidden = $("#todo").hidden = !!list; $("#g-n").textContent = n.length ? `${n.map(([k, c]) => `${k} ${c}개`).join(", ")}를 찾았습니다.` : list ? "맞는 것이 없습니다." : "";
+    const item = (to, name, small, more = "") => `<li><a class="calc-item" href="#${to}"${more}><span class="ci-text"><b>${name}</b><small>${small}</small></span><span class="ci-go" aria-hidden="true">›</span></a></li>`, part = (title, rows, end = "") => (rows.length ? `<h2 class="guide-group">${title}</h2><ul class="calc-list">${rows.join("")}</ul>${end}` : "");
+    const word = crops[0]?.word, table = (w) => ` data-crop="${esc(w)}"`;
+    $("#g-more").innerHTML = part("작물", crops.slice(0, 5).map(({ c }) => item("guide?crops", c.name, `${growTime(c)}<br>심는 때: ${c.season.replace(" 심기", "").replace("노지 ×", "바깥 밭에는 못 심음")}`, table(c.name))), `<p class="muted notice">재배 시간과 심는 때는 지금 게임과 다를 수 있습니다. ${ask("wiki", "crops", "작물표")}</p>${crops.length > 5 ? `<a class="pane-link" href="#guide?crops"${table(word)}>작물표에서 ${crops.length}개 모두 보기</a>` : ""}`)
+      + part("계산기와 화면", go.map(({ g, hit }) => item(g.to, g.title, calcOf(g.to.split("?")[1])?.[2] || hit || g.tips[0])))
+      + (n.length > 1 && list.length ? `<h2 class="guide-group">공략</h2>` : "");
+    $("#g-note").hidden = !!list && !list.length;
+    out.innerHTML = list ? list.map(({ g, hit }) => row(g) + (hit ? `<p class="muted hit">${hit}</p>` : "")).join("") || (n.length ? "" : `<section class="card"><p>짧은 낱말로 다시 찾아보세요.</p><p><a href="#guide?crops">작물표</a>에 없는 작물은 <a href="#calc?tamjak">탐작</a>의 작물 칸에서 찾으세요.</p><p>줄임말과 쓰는 법은 <a href="#manual">설명서</a>에서 볼 수 있습니다.</p></section>`) : all;
   };
+  $("#g-more").onclick = (e) => { const q = e.target.closest("[data-crop]")?.dataset.crop; if (q && !e.ctrlKey && !e.metaKey && !e.shiftKey) cropPick = { month: 0, away: 0, q }; }; // 작물표를 그 작물로 연다. 저장해 둔 검색은 그대로. 새 탭으로 열 때는 이 창에 남기지 않는다
   if (guideQ) { find.value = guideQ; find.oninput(); }
   todoCard($("#todo"));
   const bar = $(".topics"), row1 = bar.firstChild, edge = () => { // 옆에 더 있는 쪽만 화살표와 흐림으로 밀 수 있음을 보인다
@@ -306,15 +317,15 @@ function pricesPage(view) {
   draw();
 }
 
-let cropPick = null; // '지금 심을 것'에서 넘어올 때 고를 달과 다시 올 때 { month, away }. 한 번 쓰고 비운다. back: 뒤로 와서 고르던 종류까지 그대로
+let cropPick = null; // '지금 심을 것'에서 넘어올 때 고를 달과 다시 올 때 { month, away }, 검색에서 넘어올 때 찾을 이름 q. 한 번 쓰고 비운다. back: 뒤로 와서 고르던 종류까지 그대로
 let nowAway = 0; // '지금 심을 것'에서 고른 다시 올 때. 다른 화면에 갔다 와도 남지만 저장하지 않는다
 const AWAY = `<option value="0">다시 올 때</option>${[10, 30, 60, 120, 180, 240, 360, 480, 720, 1440].map((n) => `<option value="${n}">${dur(n)} 뒤에 오기</option>`).join("")}`; // 작물표와 '지금 심을 것'이 함께 쓴다
 function cropsPage(view) {
   const st = store.get("guide");
   const favs = new Set(st.favs ?? []);
   const cats = ["전체", "★ 즐겨찾기", ...new Set(G.crops.map((c) => c.category))];
-  let { month, away, back } = cropPick ?? { month: 0, away: 0 }; cropPick = null; // away: 몇 분 뒤에 다시 오나. 저장하지 않는다. month: 게임 속 달. 현실 30분이면 바뀌므로 저장하지 않는다
-  let q = month ? "" : st.q ?? "", cat = !q && (back || !month) && cats.includes(st.cat) ? st.cat : "전체", sortKey = null; // 찾기와 종류는 한 번에 하나만: 다른 종류에 있는 작물을 못 찾는 일이 없게
+  let { month, away, back, q: name } = cropPick ?? { month: 0, away: 0 }; cropPick = null; // away: 몇 분 뒤에 다시 오나. 저장하지 않는다. month: 게임 속 달. 현실 30분이면 바뀌므로 저장하지 않는다
+  let q = month ? "" : name ?? st.q ?? "", cat = !q && (back || !month) && cats.includes(st.cat) ? st.cat : "전체", sortKey = null; // 찾기와 종류는 한 번에 하나만: 다른 종류에 있는 작물을 못 찾는 일이 없게
   view.innerHTML = `<section class="card"><h3>작물표${ask("wiki", "crops", "작물표")}</h3><p class="muted"><b>심은 작물의 이름을 누르면 수확 알림을 켤 수 있습니다.</b><span class="swipe"> 표를 옆으로 밀면 값과 심는 때가 보입니다.</span> <a href="#calc?now">지금 심을 것만 보기</a></p>
       <div class="find"><input id="q" type="search" placeholder="작물 이름 검색" aria-label="작물 이름 검색" value="${esc(q)}">
       <select id="q-cat" aria-label="종류">${cats.map((c) => `<option value="${c}"${c === cat ? " selected" : ""}>${c === "전체" ? "모든 종류" : c}</option>`).join("")}</select>
@@ -822,10 +833,10 @@ function nowPane(pane) {
       <div class="done-more"><a class="pane-link" id="now-crops" href="#guide?crops">작물표에서 값과 온도 보기</a><a class="pane-link" href="#calc?months">다른 달에 심을 것 보기</a><a class="pane-link" href="#calc?plant">다른 작물을 심는 시각 보기</a></div></section>`;
   persist(pane, "calc");
   $("#now-away").value = nowAway;
-  const list = $("#now-list"), time = (c) => [c.seedMin && `${c.by === "배양" ? "배양" : "씨앗"} ${dur(c.seedMin)}`, c.seedlingMin && `모종 ${dur(c.seedlingMin)}`].filter(Boolean).join(" · ");
+  const list = $("#now-list");
   const row = (x, exact) => {
     const c = all.get(x.name), end = exact && x.left != null && x.left <= 10;
-    return `<li><b>${x.name}</b><span>${c.by === "나무" ? "첫 수확까지 시간 모름" : time(c) || "시간 모름"}</span><small class="muted">${x.place ? `<span class="place">${x.place} 필요</span>` : "바깥 밭"} · ${lv.get(x.name) ? `${lv.get(x.name)}레벨` : "레벨 모름"}${x.over ? ` · 돌아올 때보다 ${dur(x.over)} 더 걸림` : ""}${end ? ` · <b class="place">심을 때 ${x.left}분쯤 남음</b>` : ""}</small></li>`;
+    return `<li><b>${x.name}</b><span>${growTime(c)}</span><small class="muted">${x.place ? `<span class="place">${x.place} 필요</span>` : "바깥 밭"} · ${lv.get(x.name) ? `${lv.get(x.name)}레벨` : "레벨 모름"}${x.over ? ` · 돌아올 때보다 ${dur(x.over)} 더 걸림` : ""}${end ? ` · <b class="place">심을 때 ${x.left}분쯤 남음</b>` : ""}</small></li>`;
   };
   const group = (key, name, items, exact, none = "") => items.length || none ? fold(name, items.length ? `<ul class="now-list">${items.map((x) => row(x, exact)).join("")}</ul>` : `<p>${none}</p>`, `${items.length}종`, ` data-g="${key}"${open[key] ? " open" : ""}`) : "";
   let html = "", month = 0;
@@ -1724,7 +1735,7 @@ $("#back").onclick = (e) => { if (cur > 0) { e.preventDefault(); history.back();
 
 function route() {
   const was = cur, folds = () => [...document.querySelectorAll("#view details")];
-  if (was >= 0) seen.set(was, { y: lastY, open: folds().map((d) => d.open), crop: $("#q-away") && { month: Number($("#q-month").value), away: Number($("#q-away").value), back: true } });
+  if (was >= 0) seen.set(was, { y: lastY, open: folds().map((d) => d.open), crop: $("#q-away") && { month: Number($("#q-month").value), away: Number($("#q-away").value), q: $("#q").value.trim(), back: true } });
   const kept = history.state?.n, back = kept != null && kept !== was && seen.get(kept);
   cur = kept ?? was + 1;
   if (back) cropPick = back.crop;
