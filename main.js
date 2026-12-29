@@ -457,16 +457,16 @@ function stopAt(pane, why) {
 const setNum = (id, text, bad = false) => { const el = $(id); el.textContent = text; el.classList.toggle("neg", bad); };
 
 const CALCS = [
-  ["now", "지금 심을 것", "무엇을 심을지 못 정했을 때 고르기", nowPane, true],
-  ["plant", "심는 시각", "정한 작물을 현실 몇 시부터 심을 수 있나", plantPane],
-  ["months", "게임 달력", "몇 시에 게임 속 몇 월이고 무엇을 심나", monthsPane],
-  ["tamjak", "탐작", "타임리프로 바로 수확할 때 밭 1개의 손익", tamjakPane, true],
-  ["versus", "탐작 견주기", "작물 두세 개의 밭당 순이익을 나란히 보기", versusPane, true],
-  ["make", "공장 1회 손익", "공장 기계를 한 번 돌릴 때 매출·원가·순이익", makePane],
-  ["goal", "목표 모으기", "목표 골드까지 몇 번, 며칠 걸리나", goalPane],
-  ["enhance", "강화", "목표 강까지 성공 확률과 기대 순이익", enhancePane],
-  ["bodda", "보따 증식", "목표 보따 수까지 걸리는 날", boddaPane],
-  ["goot", "고옷 도박", "고옷 도박으로 본 레알 1개의 가치", gootPane],
+  ["now", "지금 심을 것", "지금 심을 수 있는 작물 모두 보기", nowPane, true],
+  ["plant", "심는 시각", "작물 하나를 골라 몇 시부터 심는지 보기", plantPane],
+  ["months", "게임 달력", "나중에 접속하면 몇 월이고 무엇을 심나", monthsPane],
+  ["tamjak", "탐작", "타임으로 바로 거둘 때 밭 1개에서 남는 돈", tamjakPane, true],
+  ["versus", "탐작 견주기", "작물 두세 개의 남는 돈을 나란히 보기", versusPane, true],
+  ["make", "공장 1회 손익", "공장 기계를 한 번 돌릴 때 남는 돈", makePane],
+  ["goal", "목표 모으기", "목표한 골드까지 몇 번, 며칠 걸리나", goalPane],
+  ["enhance", "강화", "목표 강까지 성공 확률과 평균 남는 돈", enhancePane],
+  ["bodda", "보따 증식", "하루 1레알 보따, 모으는 데 며칠 걸리나", boddaPane],
+  ["goot", "고옷 도박", "고옷으로 의상을 뽑을 때 레알 1개의 가치", gootPane],
   ["costume", "의상", "의상을 바꾸면 체력·기술이 얼마가 되나", costumePane, true],
 ];
 const PER_ITEM = { tamjak: /^tPrice(At)?:/, make: /^(mMat|mPrice|mMin):/, plant: /^pw-at$/, now: /^pw-at$/, months: /^pw-at$/ }; // 작물·품목마다 따로 저장하는 값, 게임 날짜를 맞춘 때
