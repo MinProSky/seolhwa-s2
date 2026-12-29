@@ -255,7 +255,7 @@ function todoCard(box) {
 let eventTick;
 function eventsPage(view) {
   const alarm = (e) => (remindAt(e) <= Date.now() ? "" : `<div class="row"><button class="btn ghost" type="button" data-cal="${esc(e.id)}" aria-label="${esc(e.name)} 휴대폰 달력에 넣기">휴대폰 달력에 넣기</button></div>`);
-  const card = (e) => `<section class="card event"><h3>${esc(e.name)} <span class="badge ${e.state === "now" ? "official" : ""}">${e.left}</span></h3><p>${esc(e.period)}</p><p class="muted">${esc(e.note)}</p>${alarm(e)}</section>`;
+  const card = (e) => `<section class="card event"><h3>${esc(e.name)} <span class="badge ${e.left.startsWith("오늘") ? "timer" : e.state === "now" ? "official" : ""}">${e.left}</span></h3><p>${esc(e.period)}</p><p class="muted">${esc(e.note)}</p>${alarm(e)}</section>`;
   let last;
   const draw = () => {
     const { now, soon } = upcoming(G.events);
