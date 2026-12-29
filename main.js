@@ -967,7 +967,7 @@ function boddaPane(pane) {
     if (d == null) return stopAt(pane, goal - have > rf.BODDA_MAX ? `목표가 가진 보따보다 ${fmt(rf.BODDA_MAX)}개 넘게 많으면 계산하지 못합니다` : "하루에 받는 레알이 없습니다. '가진 보따'나 '보따 말고 하루 레알'을 넣어 주세요");
     const days = Math.round(d), y = Math.floor(days / 365);
     $("#b-days").textContent = y ? `${y}년 ${days % 365}일` : `${days}일`;
-    $("#b-days-sub").textContent = d ? `${fmt(d)}일 · 오늘부터 세면 ${new Date(Date.now() + d * 864e5).toLocaleDateString("ko-KR")} 무렵` : "이미 목표에 닿았습니다.";
+    $("#b-days-sub").textContent = d ? `${fmt(d)}일 · 오늘부터 세면 ${new Date(Date.now() + days * 864e5).toLocaleDateString("ko-KR")} 무렵` : "이미 목표에 닿았습니다.";
   };
   pane.addEventListener("input", calc); calc();
 }
