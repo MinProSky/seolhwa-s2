@@ -176,7 +176,7 @@ function guidePage(view) {
   view.innerHTML = `<input id="g-q" type="search" maxlength="40" placeholder="검색(예: 수박, 의상)" aria-label="검색: 작물, 계산기, 공략" autocomplete="off"><p class="muted notice" id="g-n" role="status"></p><nav class="topics" aria-label="공략 주제 바로 가기"><div class="chips">${groups.map((n) => `<button type="button">${n}</button>`).join("")}</div></nav><div class="duo"><section class="card" id="todo"></section><div><div id="g-more"></div><p class="muted notice" id="g-note">제목 옆에 '공식 확인'이 없는 글은 위키와 이용자 글을 옮긴 것이라 지금 게임과 다를 수 있습니다. 글을 펴면 맨 아래에 '확인 필요' 표시가 있습니다.</p><div id="g-list"></div></div></div>`;
   const all = `${groups.map((n) => `<h2 class="guide-group" tabindex="-1">${n}</h2>${G.guide.filter((g) => g.group === n).map(row).join("")}`).join("")}`, out = $("#g-list"); out.innerHTML = all;
   // 찾는 동안에는 주제 버튼과 하루 할 일을 접고 찾은 글만 보인다. 찾은 글자는 저장하지 않는다
-  const find = $("#g-q"), events = () => { const { now, soon } = upcoming(G.events); return [...now, ...soon].map((e) => ({ title: e.name, tips: [`${e.left} · ${e.period}`, ...e.note.split(/(?<=\.) /)], to: "guide?events" })); };
+  const find = $("#g-q"), events = () => { const { now, soon } = upcoming(G.events); return [...now, ...soon].map((e) => ({ title: e.name, tips: [`${e.left} · ${e.period}`, ...e.note.split(/(?<=\.) /)], to: "guide?events", e })); };
   find.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing && matchMedia("(pointer:coarse)").matches) find.blur(); }; // 휴대폰 글자판의 '검색'을 누르면 글자판이 내려가 결과가 보인다
   find.oninput = () => {
     guideQ = find.value;
@@ -188,7 +188,7 @@ function guidePage(view) {
     const word = crops[0]?.word, table = (w) => ` data-crop="${esc(w)}"`;
     $("#g-more").innerHTML = part("작물", crops.slice(0, 5).map(({ c }) => item("guide?crops", c.name, `${growTime(c)}<br>심는 때: ${c.season.replace(" 심기", "").replace("노지 ×", "바깥 밭에는 못 심음")}`, table(c.name))), `<p class="muted notice">재배 시간과 심는 때는 지금 게임과 다를 수 있습니다. ${ask("wiki", "crops", "작물표")}</p>${crops.length > 5 ? `<a class="pane-link" href="#guide?crops"${table(word)}>작물표에서 ${crops.length}개 모두 보기</a>` : ""}`)
       + part("계산기와 화면", go.map(({ g, hit }) => item(g.to, g.title, (got.near && hit) || calcOf(g.to.split("?")[1])?.[2] || hit || g.tips[0])))
-      + part("이벤트", ev.map(({ g }) => item(g.to, g.title, g.tips[0])))
+      + part("이벤트", ev.map(({ g }) => item(g.to, g.title, `${leftBadge(g.e)} ${g.e.period}`)))
       + (n.length > 1 && list.length ? `<h2 class="guide-group">공략</h2>` : "");
     $("#g-note").hidden = !!list && !list.length;
     out.innerHTML = list ? list.map(({ g, hit }) => row(g) + (hit ? `<p class="muted hit">${hit}</p>` : "")).join("") || (n.length ? "" : `<section class="card"><p>짧은 낱말로 다시 찾아보세요.</p><p><a href="#guide?crops">작물표</a>에 없는 작물은 <a href="#calc?tamjak">탐작</a>의 작물 칸에서 찾으세요.</p><p>줄임말과 쓰는 법은 <a href="#manual">설명서</a>에서 볼 수 있습니다.</p></section>`) : all;
@@ -257,9 +257,10 @@ function todoCard(box) {
 }
 
 let eventTick;
+const leftBadge = (e) => `<span class="badge ${e.left.startsWith("오늘") ? "timer" : e.state === "now" ? "official" : ""}">${e.left}</span>`;
 function eventsPage(view) {
   const alarm = (e) => (remindAt(e) <= Date.now() ? "" : `<div class="row"><button class="btn ghost" type="button" data-cal="${esc(e.id)}" aria-label="${esc(e.name)} 휴대폰 달력에 넣기">휴대폰 달력에 넣기</button></div>`);
-  const card = (e) => `<section class="card event"><h3>${esc(e.name)} <span class="badge ${e.left.startsWith("오늘") ? "timer" : e.state === "now" ? "official" : ""}">${e.left}</span></h3><p>${esc(e.period)}</p><p class="muted">${esc(e.note)}</p>${alarm(e)}</section>`;
+  const card = (e) => `<section class="card event"><h3>${esc(e.name)} ${leftBadge(e)}</h3><p>${esc(e.period)}</p><p class="muted">${esc(e.note)}</p>${alarm(e)}</section>`;
   let last;
   const draw = () => {
     const { now, soon } = upcoming(G.events);

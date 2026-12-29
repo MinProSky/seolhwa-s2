@@ -403,6 +403,7 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
 .ending .badge { flex:none; margin:0 }
 .ending a::after { content:"›"; content:"›" / ""; margin-left:-2px; font-size:1.3rem; color:var(--blue) }
 .todo-row .ask { flex:none }
+.ci-text .badge { margin:0 2px 0 0 }
 #month-note { outline:none }
 .todo .notice { margin:-6px 0 8px 32px }
 .todo .check { font-weight:700 }
