@@ -166,7 +166,8 @@ function renderGuide(view, focus) {
 }
 const growTime = (c) => c.by === "나무" ? "첫 수확까지 시간 모름" : [c.seedMin && `${c.by === "배양" ? "배양" : "씨앗"} ${dur(c.seedMin)}`, c.seedlingMin && `모종 ${dur(c.seedlingMin)}`].filter(Boolean).join(" · ") || "시간 모름";
 // 검색에서 찾는 화면: 설명서의 이름과 소개를 그대로 쓴다. 공략 첫 화면에 있는 것과, 누를 화면이 따로 없는 '틀린 값 알려 주기'는 뺀다
-const FIND_SCREENS = manual.flatMap((m) => m.items).filter((i) => i.to !== "guide" && i.name !== "틀린 값 알려 주기").map((i) => ({ title: i.name, tips: i.what.split(/(?<=\.) /), to: i.to }));
+const FIND_SCREENS = manual.flatMap((m) => m.items).filter((i) => i.to !== "guide" && i.name !== "틀린 값 알려 주기").map((i) => ({ title: i.name, tips: i.what.split(/(?<=\.) /), more: [...i.how, ...i.care].map((s) => s.replace(/[[\]]/g, "")), to: i.to }))
+  .concat({ title: "계산기 고르기", tips: ["계산기를 모두 모아 둔 목록입니다."], more: [], to: "calc" });
 let guideQ = ""; // 공략에서 찾던 글자. 다른 화면에 갔다 와도 남지만 저장하지 않는다
 function guidePage(view) {
   const text = (g) => (g.tips ? `<ul class="tips">${g.tips.map((t) => `<li>${t}</li>`).join("")}</ul>` : `<p>${g.body}</p>`) + (g.to ? `<a class="pane-link" href="#${g.to[0]}">${g.to[1]}</a>` : "");
@@ -175,16 +176,19 @@ function guidePage(view) {
   view.innerHTML = `<input id="g-q" type="search" maxlength="40" placeholder="검색(예: 수박, 의상)" aria-label="검색: 작물, 계산기, 공략" autocomplete="off"><p class="muted notice" id="g-n" role="status"></p><nav class="topics" aria-label="공략 주제 바로 가기"><div class="chips">${groups.map((n) => `<button type="button">${n}</button>`).join("")}</div></nav><div class="duo"><section class="card" id="todo"></section><div><div id="g-more"></div><p class="muted notice" id="g-note">제목 옆에 '공식 확인'이 없는 글은 위키와 이용자 글을 옮긴 것이라 지금 게임과 다를 수 있습니다. 글을 펴면 맨 아래에 '확인 필요' 표시가 있습니다.</p><div id="g-list"></div></div></div>`;
   const all = `${groups.map((n) => `<h2 class="guide-group" tabindex="-1">${n}</h2>${G.guide.filter((g) => g.group === n).map(row).join("")}`).join("")}`, out = $("#g-list"); out.innerHTML = all;
   // 찾는 동안에는 주제 버튼과 하루 할 일을 접고 찾은 글만 보인다. 찾은 글자는 저장하지 않는다
-  const find = $("#g-q");
+  const find = $("#g-q"), events = () => { const { now, soon } = upcoming(G.events); return [...now, ...soon].map((e) => ({ title: e.name, tips: [`${e.left} · ${e.period}`, ...e.note.split(/(?<=\.) /)], to: "guide?events" })); };
+  find.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing && matchMedia("(pointer:coarse)").matches) find.blur(); }; // 휴대폰 글자판의 '검색'을 누르면 글자판이 내려가 결과가 보인다
   find.oninput = () => {
     guideQ = find.value;
-    const list = rf.findGuides(G.guide, guideQ);
-    const crops = rf.findCrops(G.crops, guideQ), go = rf.findGuides(FIND_SCREENS, guideQ) ?? [], n = [["작물", crops.length], ["계산기와 화면", go.length], ["공략", list?.length]].filter((x) => x[1]);
-    $(".topics").hidden = $("#todo").hidden = !!list; $("#g-n").textContent = n.length ? `${n.map(([k, c]) => `${k} ${c}개`).join(", ")}를 찾았습니다.` : list ? "맞는 것이 없습니다." : "";
+    const got = rf.findAll(guideQ, { crops: G.crops, screens: FIND_SCREENS, events: events(), guide: G.guide }), list = got?.guide, crops = got?.crops ?? [], go = got?.screens ?? [], ev = got?.events ?? [];
+    const n = [["작물", crops.length], ["계산기와 화면", go.length], ["이벤트", ev.length], ["공략", list?.length]].filter((x) => x[1]);
+    $(".hero").hidden = !!list; // 휴대폰에서 결과가 글자판에 덜 가리게 큰 그림을 잠시 접는다
+    $(".topics").hidden = $("#todo").hidden = !!list; $("#g-n").textContent = n.length ? `${got.near ? "똑같은 말은 없어 비슷한 것을 보여 드려요. " : ""}${n.map(([k, c]) => `${k} ${c}개`).join(", ")}를 찾았습니다.` : list ? "맞는 것이 없습니다." : "";
     const item = (to, name, small, more = "") => `<li><a class="calc-item" href="#${to}"${more}><span class="ci-text"><b>${name}</b><small>${small}</small></span><span class="ci-go" aria-hidden="true">›</span></a></li>`, part = (title, rows, end = "") => (rows.length ? `<h2 class="guide-group">${title}</h2><ul class="calc-list">${rows.join("")}</ul>${end}` : "");
     const word = crops[0]?.word, table = (w) => ` data-crop="${esc(w)}"`;
     $("#g-more").innerHTML = part("작물", crops.slice(0, 5).map(({ c }) => item("guide?crops", c.name, `${growTime(c)}<br>심는 때: ${c.season.replace(" 심기", "").replace("노지 ×", "바깥 밭에는 못 심음")}`, table(c.name))), `<p class="muted notice">재배 시간과 심는 때는 지금 게임과 다를 수 있습니다. ${ask("wiki", "crops", "작물표")}</p>${crops.length > 5 ? `<a class="pane-link" href="#guide?crops"${table(word)}>작물표에서 ${crops.length}개 모두 보기</a>` : ""}`)
-      + part("계산기와 화면", go.map(({ g, hit }) => item(g.to, g.title, calcOf(g.to.split("?")[1])?.[2] || hit || g.tips[0])))
+      + part("계산기와 화면", go.map(({ g, hit }) => item(g.to, g.title, (got.near && hit) || calcOf(g.to.split("?")[1])?.[2] || hit || g.tips[0])))
+      + part("이벤트", ev.map(({ g }) => item(g.to, g.title, g.tips[0])))
       + (n.length > 1 && list.length ? `<h2 class="guide-group">공략</h2>` : "");
     $("#g-note").hidden = !!list && !list.length;
     out.innerHTML = list ? list.map(({ g, hit }) => row(g) + (hit ? `<p class="muted hit">${hit}</p>` : "")).join("") || (n.length ? "" : `<section class="card"><p>짧은 낱말로 다시 찾아보세요.</p><p><a href="#guide?crops">작물표</a>에 없는 작물은 <a href="#calc?tamjak">탐작</a>의 작물 칸에서 찾으세요.</p><p>줄임말과 쓰는 법은 <a href="#manual">설명서</a>에서 볼 수 있습니다.</p></section>`) : all;

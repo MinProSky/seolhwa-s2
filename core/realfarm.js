@@ -104,6 +104,25 @@ export function findCrops(crops, q) {
   return found.filter((x) => x.rest < x.words.length).map((x) => ({ c: x.g.c, word: x.words.find((w) => x.g.title.includes(w)) }));
 }
 
+// 한 칸에서 모두 찾기. 하나도 없을 때만 비슷한 것(near)을 찾는다: 붙여 쓴 말, 뒤에 붙은 말, 한 글자 틀린 작물 이름, 설명서의 쓰는 법에만 나오는 말
+export function findAll(q, { crops, screens, events, guide }) {
+  const text = q.replace(/[^\p{L}\p{N}\s]/gu, " ").toLowerCase(), found = findGuides(guide, text);
+  if (!found) return null;
+  const all = { crops: findCrops(crops, text), screens: findGuides(screens, text), events: findGuides(events, text), guide: found, near: false };
+  if (all.crops.length + all.screens.length + all.events.length + found.length) return all;
+  const words = text.split(/\s+/).filter((w) => w.length > 1), flat = words.join(""), one = words.length === 1 ? flat : "";
+  const typo = (w, name) => name.length > 2 && w.length === name.length && [...name].filter((c, i) => c !== w[i]).length === 1;
+  const hit = crops.map((c) => ({ c, word: flat.includes(c.name) && c.name.length > 1 ? c.name : words.find((w) => c.name.includes(w)) ?? (words.some((w) => typo(w, c.name)) ? c.name : null) })).filter((x) => x.word);
+  const cuts = [text, ...Array.from({ length: Math.max(0, one.length - 3) }, (_, i) => `${one.slice(0, i + 2)} ${one.slice(i + 2)}`)]; // '공장손익'은 '공장 손익'으로도
+  const like = (list) => {
+    const title = (g) => g.title.replace(/\s/g, "").toLowerCase(), by = cuts.map((t) => findGuides(list, t) ?? []).find((l) => l.length) ?? [];
+    const stems = words.map((w) => [w, w.slice(0, -1), w.slice(0, -2)].find((s) => s.length > 1 && list.some((g) => title(g).includes(s)))).filter(Boolean); // '보따리'는 '보따'로
+    return [...by, ...list.filter((g) => !by.some((x) => x.g === g) && (stems.some((s) => title(g).includes(s)) || (flat && g.group?.replace(/\s/g, "") === flat))).map((g) => ({ g, hit: "" }))].slice(0, 5);
+  };
+  return { crops: hit.filter((x) => !hit.some((y) => y !== x && y.c.name.includes(x.c.name) && flat.includes(y.c.name))), // '양배추모종'에서 '배추'는 뺀다
+    screens: like(screens.map((s) => ({ ...s, tips: [...s.tips, ...s.more] }))), events: like(events), guide: like(guide), near: true };
+}
+
 // 심을 때 기준 시간: 모종 → 배양 → 나무 → 단일 → 씨앗 순으로 먼저 있는 값
 export const baseMinutes = (c) => [c.seedling, c.culture, c.tree, c.single, c.seed].find(pos) ?? null;
 
