@@ -131,7 +131,8 @@ h3 > .ask { margin-left:7px }
 .short,.timer { font-weight:700 }
 
 /* 계산기 목록과 단계 */
-.card:has(> .calc-list) { background:none; box-shadow:none; border:none; padding:0 }
+.calc-groups h3 { margin:0 4px 8px; font-size:1rem }
+.card:has(.calc-list) { background:none; box-shadow:none; border:none; padding:0 }
 .list-title { margin:0 4px 14px }
 .card + .list-title { margin-top:26px }
 .event h3 { display:flex; align-items:center; justify-content:space-between; gap:8px }
@@ -343,6 +344,10 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
   .duo,#page:has(> .event),#r-list,.src-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:var(--gap); align-items:start }
   #page > .list-title { grid-column:1/-1 }
   #view:has(#pane) { max-width:none }
+  /* 계산기 묶음 셋을 두 줄로: 왼쪽에 심기와 장비, 오른쪽에 돈 벌기 */
+  #view:has(.calc-list) { max-width:960px }
+  .calc-groups { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:var(--gap); align-items:start }
+  .calc-groups > :nth-child(2) { grid-area:1/2/3/3 }
   #c-fac,#c-stock { grid-template-columns:minmax(0,1fr) }
   #c-jump,.swipe { display:none }
   .side { position:sticky; top:calc(var(--head) + 12px) }

@@ -469,13 +469,14 @@ const CALCS = [
   ["goot", "고옷 도박", "고옷으로 의상을 뽑을 때 레알 1개의 가치", gootPane],
   ["costume", "의상", "의상을 바꾸면 체력·기술이 얼마가 되나", costumePane, true],
 ];
+const CALC_GROUPS = [["심기", 0, 3], ["돈 벌기", 3, 7], ["장비와 레알", 7]]; // CALCS의 몇 번째부터 몇 번째 앞까지
 const PER_ITEM = { tamjak: /^tPrice(At)?:/, make: /^(mMat|mPrice|mMin):/, plant: /^pw-at$/, now: /^pw-at$/, months: /^pw-at$/ }; // 작물·품목마다 따로 저장하는 값, 게임 날짜를 맞춘 때
 const NO_EXAMPLE = ["make", "goal", "plant", "now", "months", "versus"]; // 견주기는 예시인 칸 이름을 스스로 적는다. 공장과 심는 시각, 지금 심을 것은 값을 넣어야 결과가 나오고, 목표 모으기는 순이익을 가져온 뒤에도 보이는 안내가 따로 있다
 const calcOf = (k) => CALCS.find((c) => c[0] === k);
 function renderCalc(view, focus) {
   const c = calcOf(focus);
   if (!c) {
-    view.innerHTML = `<section class="card"><h2 class="list-title">계산기 고르기</h2><p class="muted notice">칸에 처음 들어 있는 값은 예시입니다. 내 값으로 바꾸면 저절로 저장됩니다. 작물마다 시간, 값, 온도는 <a href="#guide?crops">작물표</a>에서 찾습니다.</p><ul class="calc-list">${CALCS.map(([k, n, d]) => `<li><a class="calc-item" href="#calc?${k}"><img class="ci-icon" src="icons/calc-${k}.svg" alt=""><span class="ci-text"><b>${n}</b><small>${d}</small></span><span class="ci-go" aria-hidden="true">›</span></a></li>`).join("")}</ul></section>`
+    view.innerHTML = `<section class="card"><h2 class="list-title">계산기 고르기</h2><p class="muted notice">넣은 값은 이 기기에 저절로 저장됩니다. 작물의 시간, 값, 온도는 <a href="#guide?crops">작물표</a>에서 봅니다.</p><div class="calc-groups">${CALC_GROUPS.map(([title, from, to]) => `<section><h3>${title}</h3><ul class="calc-list">${CALCS.slice(from, to).map(([k, n, d]) => `<li><a class="calc-item" href="#calc?${k}"><img class="ci-icon" src="icons/calc-${k}.svg" alt=""><span class="ci-text"><b>${n}</b><small>${d}</small></span><span class="ci-go" aria-hidden="true">›</span></a></li>`).join("")}</ul></section>`).join("")}</div></section>`
       + resetBtn("모든 계산기 초기화");
     onReset("calc", () => renderCalc(view), "모든 계산기");
     return;
