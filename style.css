@@ -383,6 +383,8 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
 } }
 #mo-list .step[open] .st-sum { visibility:visible } /* 달을 펴도 언제 오는지 보이게 */
 #mo-list .step-body p { margin:0 0 10px }
+#mo-list .st-sum { max-width:none } /* '내일 오전 12:22쯤부터 · 26종'이 휴대폰에서 한 줄로 */
+#mo-list .st-title { flex:none }
 .now-list { list-style:none; margin:0; padding:0 }
 .now-list li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 12px; padding:9px 0; border-bottom:1px solid var(--line) }
 .now-list li:last-child { border:0 }
