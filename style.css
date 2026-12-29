@@ -116,6 +116,7 @@ h3 > .ask { margin-left:7px }
 .tips li + li { margin-top:8px }
 .todo-row { display:flex; align-items:center; gap:7px }
 .report h2 { font-size:1.16rem }
+.report > :is(input,.btn,.pane-link) { width:100%; justify-content:center; margin:4px 0 }
 .report textarea { width:100%; background:var(--wash) }
 #k-msg { min-height:1.55em; font-size:.92rem; font-weight:700 }
 .short,.rh-num.neg { color:var(--red) }
@@ -230,6 +231,7 @@ th,td { padding:8px; text-align:left; white-space:nowrap; border-bottom:1px soli
 th { background:var(--wash); color:var(--ink) }
 th button.sort { min-height:44px; margin:-8px 0 }
 .crops tbody td { padding-block:2px }
+.grow { min-height:44px; min-width:44px; padding:0; text-align:left; font-weight:600; color:var(--blue); text-decoration:underline; text-underline-offset:3px }
 .crops :is(th,td):first-child { padding-inline:0; text-align:center }
 .crops :is(th,td):nth-child(2) { position:sticky; left:0; background:inherit; box-shadow:1px 0 var(--line) } /* 옆으로 밀어도 이름은 남는다 */
 .crops tr { background:var(--card) }

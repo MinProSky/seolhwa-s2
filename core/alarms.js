@@ -1,5 +1,5 @@
 // 푸시로 오는 내 알람. 때는 한국 시간 5분 칸의 번호로 센다(서버 push/server/Code.gs와 같은 셈).
-// 알람 하나: { id, name, every, next }. every는 몇 칸마다(0은 한 번, 288이 하루), next는 울릴 칸. 이름은 이 기기에만 둔다. timer: 탐작·제작에서 켠 것
+// 알람 하나: { id, name, every, next }. every는 몇 칸마다(0은 한 번, 288이 하루), next는 울릴 칸. 이름은 이 기기에만 둔다. timer: 탐작·제작·작물표에서 켠 것. grow: 작물표에서 심은 것 { crop, kind, start, min }, 이 기기에만 둔다
 const SLOT = 3e5, KST = 9 * 36e5;
 export const DAY = 288, MAX = 8, MOAI = 1, COTTAGE = 2;
 export const EVERY = [[0, "한 번"], [72, "6시간마다"], [DAY, "매일"], ...[2, 3, 4, 5, 6, 7].map((n) => [n * DAY, `${n}일마다`])];
@@ -12,6 +12,13 @@ export const clock = (n) => `${String(Math.floor(n / 12)).padStart(2, "0")}:${St
 export const after = (t, now = Date.now()) => Math.max(Math.ceil((t + KST) / SLOT), slot(now + 3e4) + 1);
 export const time = (s) => new Date(s * SLOT - KST);
 export const FAR = 2304; // 서버는 8일(2304칸) 안의 것만 받는다
+
+// 심은 때(start)와 재배 시간(분)으로 수확을 알릴 칸. 못 켜면 why: bad 값이 틀림, done 벌써 다 자람, far 8일 넘음
+export function growPlan(min, start, now = Date.now()) {
+  if (!Number.isInteger(min) || min < 1 || !Number.isFinite(start) || start > now) return { why: "bad" };
+  const end = start + min * 6e4, next = after(end, now);
+  return { end, next, why: end <= now ? "done" : next > slot(now) + FAR ? "far" : "" };
+}
 
 export const when = (s) => `${Number(dayOf(s).slice(5, 7))}월 ${Number(dayOf(s).slice(8))}일 ${clock(s % DAY)}`; // 휴대폰 시간대와 상관없이 한국 시간
 

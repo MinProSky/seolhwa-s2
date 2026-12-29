@@ -315,7 +315,7 @@ function cropsPage(view) {
   const cats = ["전체", "★ 즐겨찾기", ...new Set(G.crops.map((c) => c.category))];
   let { month, away, back } = cropPick ?? { month: 0, away: 0 }; cropPick = null; // away: 몇 분 뒤에 다시 오나. 저장하지 않는다. month: 게임 속 달. 현실 30분이면 바뀌므로 저장하지 않는다
   let q = month ? "" : st.q ?? "", cat = !q && (back || !month) && cats.includes(st.cat) ? st.cat : "전체", sortKey = null; // 찾기와 종류는 한 번에 하나만: 다른 종류에 있는 작물을 못 찾는 일이 없게
-  view.innerHTML = `<section class="card"><h3>작물표${ask("wiki", "crops", "작물표")}</h3><p class="muted">재배 시간은 현실 시간이고, 지금 게임과 다를 수 있습니다. 공식 공지로 확인한 것은 벼(씨앗 200분, 모종 170분)와 상추 모종(2분)뿐입니다.<span class="swipe"> 표를 옆으로 밀면 값과 심는 때가 보입니다.</span> <a href="#calc?now">지금 심을 것만 보기</a></p>
+  view.innerHTML = `<section class="card"><h3>작물표${ask("wiki", "crops", "작물표")}</h3><p class="muted">재배 시간은 현실 시간이고, 지금 게임과 다를 수 있습니다. 공식 공지로 확인한 것은 벼(씨앗 200분, 모종 170분)와 상추 모종(2분)뿐입니다.<span class="swipe"> 표를 옆으로 밀면 값과 심는 때가 보입니다.</span> <a href="#calc?now">지금 심을 것만 보기</a></p><p class="notice">심은 작물의 이름을 누르면 수확할 때 알림을 받을 수 있습니다.</p>
       <div class="find"><input id="q" type="search" placeholder="작물 이름 검색" aria-label="작물 이름 검색" value="${esc(q)}">
       <select id="q-cat" aria-label="종류">${cats.map((c) => `<option value="${c}"${c === cat ? " selected" : ""}>${c === "전체" ? "모든 종류" : c}</option>`).join("")}</select>
       <select id="q-month" aria-label="심는 달" aria-describedby="month-note"><option value="0">심는 달</option>${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}"${i + 1 === month ? " selected" : ""}>${i + 1}월</option>`).join("")}</select>
@@ -350,7 +350,7 @@ function cropsPage(view) {
       : month ? `게임 속 ${month}월에 심는 작물 ${list.length}종입니다. ${house} 게임 속 한 달은 현실 약 30분입니다.` : "";
     if (away && !sortKey) list.sort((a, b) => b.grow.min - a.grow.min);
     if (sortKey) list = [...list].sort((a, b) => (a[sortKey] == null) - (b[sortKey] == null) || (sortKey === "name" ? a.name.localeCompare(b.name, "ko") : a[sortKey] - b[sortKey]));
-    $("#rows").innerHTML = list.map((c) => `<tr><td><button class="fav" type="button" data-fav="${esc(c.name)}" aria-pressed="${favs.has(c.name)}" aria-label="${esc(c.name)} 즐겨찾기">★</button></td><td>${c.name}${c.by ? ` <small class="muted">${c.by}</small>` : ""}${c.grow.min ? `<br><small class="muted">${c.grow.how} ${dur(c.grow.min)}</small>` : ""}${c.place ? ` <small class="place">${c.place}</small>` : ""}</td><td>${dur(c.seedMin)}</td><td>${dur(c.seedlingMin)}</td><td>${fmt(c.priceHigh)}</td><td>${fmt(c.priceTop)}</td><td>${c.season}</td><td>${c.temp ?? ask("unverified", `crops:${c.name}:적정 온도`, `${c.name} 적정 온도`)}</td></tr>`).join("")
+    $("#rows").innerHTML = list.map((c) => `<tr><td><button class="fav" type="button" data-fav="${esc(c.name)}" aria-pressed="${favs.has(c.name)}" aria-label="${esc(c.name)} 즐겨찾기">★</button></td><td>${c.by === "나무" ? c.name : `<button class="grow" type="button" data-grow="${esc(c.name)}" aria-haspopup="dialog" aria-label="${esc(c.name)}, 심고 수확 알림 받기">${c.name}</button>`}${c.by ? ` <small class="muted">${c.by}</small>` : ""}${c.grow.min ? `<br><small class="muted">${c.grow.how} ${dur(c.grow.min)}</small>` : ""}${c.place ? ` <small class="place">${c.place}</small>` : ""}</td><td>${dur(c.seedMin)}</td><td>${dur(c.seedlingMin)}</td><td>${fmt(c.priceHigh)}</td><td>${fmt(c.priceTop)}</td><td>${c.season}</td><td>${c.temp ?? ask("unverified", `crops:${c.name}:적정 온도`, `${c.name} 적정 온도`)}</td></tr>`).join("")
       || `<tr><td colspan="8" class="muted">${cat === "★ 즐겨찾기" && !favs.size ? "★를 눌러 즐겨찾기를 만드세요." : "맞는 작물이 없습니다."}</td></tr>`;
   };
   $("#q-cat").onchange = (e) => { pick(e.target.value); $("#q").value = q = ""; save(); draw(); };
@@ -1362,6 +1362,86 @@ function plantAlarm(box, clock) {
   return draw;
 }
 
+let onS2;
+// 작물표의 '지금 심었어요': 다 자랄 때 한 번 울리는 내 알람을 켜고, 고치고, 끈다. id는 고칠 알람 번호. 서버에는 번호와 울릴 때만 간다
+function growBox(name, id, key) {
+  const c = G.crops.find((x) => x.name === name);
+  if (!c) return toast("작물표에 없는 작물입니다. 알람을 끄고 다시 켜 주세요");
+  const kinds = [[c.by === "배양" ? "배양" : "씨앗", c.seedMin], ["모종", c.seedlingMin]].filter(([, t]) => t);
+  const live = () => push.alarms().filter((a) => a.grow?.crop === name && al.upcoming(a)).sort((a, b) => a.next - b.next);
+  let edit = null, was, start = null, seen = {}; // start: 심은 때. null이면 누르는 그때(방금)
+  const d = document.createElement("dialog");
+  d.className = "report"; d.setAttribute("aria-labelledby", "w-title");
+  d.innerHTML = `<h2 id="w-title">${esc(name)} 수확 알림</h2><div id="w-on"></div>
+    <label class="f">심은 것<select id="w-kind">${kinds.map(([k, t]) => `<option value="${k}">${k} (${dur(t)})</option>`).join("")}</select></label>
+    <label class="f">몇 분 전에 심었나요? 방금이면 0<input id="w-ago" type="number" inputmode="numeric" min="0" max="11520" step="1" value="0"></label>
+    <label class="f" for="w-min">다 자라는 데 걸리는 시간(분)</label><input id="w-min" type="number" inputmode="numeric" min="1" max="11520" step="1" aria-describedby="w-tip">
+    <p class="muted notice" id="w-tip">위키에서 옮긴 시간입니다. 게임과 다르거나, 시간을 줄여 주는 조경을 썼으면 고치세요. ${ask("wiki", `crops:${name}:재배 시간`, `${name} 재배 시간`)}</p>
+    <p id="w-when"></p><p class="perm-help" id="w-msg" role="status"></p>
+    <button class="btn accent" id="w-go" type="button"></button><button class="btn ghost" id="w-cal" type="button">휴대폰 달력에 넣기</button><a class="pane-link" id="w-how" href="#alarms">켜는 방법 보기</a>
+    <p class="muted notice">알림은 한 번만 울리고, 보통 10분 안쪽으로 늦습니다. 드물게 더 늦거나 오지 않을 수 있습니다. 게임 점검이 있으면 작물보다 알림이 먼저 올 수 있습니다.</p>
+    <p class="muted notice">켜면 이 기기의 알림 주소와 키, 알람 번호와 울릴 때를 운영자의 구글 저장 칸에 적습니다. 울릴 때는 알림을 보내거나 끄면 지웁니다. 다른 알림도 켠 것이 없으면 주소와 키도 지웁니다. 작물 이름과 심은 때는 이 기기에만 둡니다. 달력에 넣으면 아무것도 보내지 않습니다.</p>
+    <button class="btn ghost" id="w-close" type="button">닫기</button>`;
+  document.body.append(d);
+  const [on, kind, ago, min, whenBox, out, go, cal, how] = ["on", "kind", "ago", "min", "when", "msg", "go", "cal", "how"].map((x) => $(`#w-${x}`, d));
+  const num = (el) => (/^\d+$/.test(el.value) ? Number(el.value) : NaN);
+  const plan = () => { const now = Date.now(), from = start ?? now; return { ...al.growPlan(num(min), from, now), from, min: num(min) }; };
+  const standard = () => { min.value = kinds.find(([k]) => k === kind.value)[1]; };
+  const draw = () => {
+    const p = plan(), list = live(), no = p.why ? { bad: "분은 숫자로 넣어 주세요. 심은 때는 0부터, 걸리는 시간은 1부터입니다.", done: "벌써 다 자랐을 때입니다. 심은 때나 걸리는 시간을 확인해 주세요.", far: "8일 안에 다 자라는 것만 켤 수 있습니다." }[p.why]
+      : pushWhy() ? "여기서는 푸시 알림을 켤 수 없습니다. 달력에 넣거나, 켜는 방법을 확인해 주세요."
+      : !edit && !al.free(push.alarms()) ? "켤 수 있는 알람 6개가 모두 찼습니다. '알림'에서 하나를 끄거나 달력에 넣어 주세요." : "";
+    seen = Object.fromEntries(list.map((a) => [a.id, push.mark(a.id)]));
+    const html = list.map((a) => `<div class="alarm row-box"><div><b>${a.grow.kind}</b><br><span class="muted">${hm(al.time(a.next))}에 알림</span></div><button class="btn ghost" type="button" data-w-fix="${a.id}" aria-label="${hm(al.time(a.next))} 알림 고치기">고치기</button><button class="btn ghost del" type="button" data-w-off="${a.id}" aria-label="${hm(al.time(a.next))} 알림 끄기">끄기</button></div>`).join("");
+    if (on.dataset.html !== html) { on.dataset.html = html; on.innerHTML = html; } // 읽고 있는 단추를 까닭 없이 다시 만들지 않는다
+    const text = (p.why ? "" : `다 자라는 때는 ${hm(new Date(p.end))}쯤, 알림은 ${hm(al.time(p.next))}입니다. ${p.min <= 10 ? "금방 자라서 알림이 늦을 수 있으니 직접 보는 것이 좋습니다. " : ""}`) + no;
+    if (whenBox.textContent !== text) whenBox.textContent = text;
+    go.textContent = edit ? "고쳐서 저장하기" : start == null ? "지금 심었어요(알림 켜기)" : "알림 켜기";
+    go.disabled = !!no; cal.disabled = !!p.why; how.hidden = !pushWhy();
+  };
+  const load = (a) => { edit = a; was = push.mark(a.id); start = a.grow.start; if (kinds.some(([k]) => k === a.grow.kind)) kind.value = a.grow.kind; ago.value = Math.max(0, Math.round((Date.now() - start) / 6e4)); min.value = a.grow.min; draw(); };
+  const fresh = () => { edit = null; start = null; ago.value = 0; standard(); draw(); };
+  kind.onchange = () => { standard(); draw(); };
+  ago.oninput = () => { start = num(ago) === 0 ? null : Date.now() - num(ago) * 6e4; draw(); }; // 적은 그때부터 센다. 늦게 눌러도 심은 때가 밀리지 않는다
+  min.oninput = draw;
+  go.onclick = async () => {
+    if (pushBusy) return void (out.textContent = "앞에 누른 것을 처리하고 있습니다. 잠시 기다려 주세요.");
+    const old = edit, p = plan(), n = old?.id ?? al.free(push.alarms()), mark = old ? was : push.mark(n), k = kind.value;
+    if (p.why || !n) return draw();
+    if (live().some((a) => a.id !== old?.id && a.next === p.next && a.grow.kind === k)) return void (out.textContent = "같은 때 울리는 알림이 이미 켜져 있습니다. 함께 심은 밭은 하나면 됩니다.");
+    let at;
+    const run = () => push.setAlarm(n, { id: n, name: `${name} 수확`, every: 0, next: at = al.after(p.end), timer: true, grow: { crop: name, kind: k, start: p.from, min: p.min } }, mark); // 허락을 묻는 사이 지나갔으면 바로 다음 칸
+    const got = await pushDo(run, true, out, `'${name} 수확' 알림을`); told();
+    if (!got) return;
+    if (got.r === "ok" || got.r === "moved") fresh();
+    draw();
+    if (got.r === "ok") out.textContent = `${hm(al.time(at))}에 알립니다. 설화봇을 닫아 두어도 옵니다.`;
+  };
+  on.onclick = async (e) => {
+    const { wFix, wOff } = e.target.dataset, a = push.alarms().find((x) => x.id === Number(wFix ?? wOff));
+    if (!wFix && !wOff) return;
+    if (!a || push.mark(a.id) !== seen[a.id]) { draw(); return void (out.textContent = MOVED); } // 다른 창에서 끄거나 바꾼 알람
+    if (wFix) { load(a); out.textContent = ""; return ago.focus(); }
+    if (pushBusy) return void (out.textContent = "앞에 누른 것을 처리하고 있습니다. 잠시 기다려 주세요.");
+    const got = await pushDo(() => push.setAlarm(a.id, null, seen[a.id]), false, out, `'${name} 수확' 알림을`); told();
+    if (got?.r === "ok") { if (edit?.id === a.id) fresh(); draw(); out.textContent = "알림을 껐습니다."; kind.focus(); }
+  };
+  cal.onclick = async () => { const p = plan(); if (p.why) return draw(); await toCalendar(`${name} 수확`, alarmIcs({ id: crypto.randomUUID(), repeat: "once", label: `${name} 수확` }, new Date(p.end))); out.textContent = $("#toast").textContent; }; // 잠깐 뜨는 글은 창에 가린다
+  const told = () => { if (!d.isConnected) dispatchEvent(new Event("s2-alarms")); }; // 창을 닫은 뒤에 끝난 것도 알림 목록에 보이게
+  const shut = () => d.close(), tick = setInterval(draw, 15000);
+  $("#w-close", d).onclick = how.onclick = shut;
+  addEventListener("hashchange", shut);
+  d.onclose = () => {
+    clearInterval(tick); removeEventListener("hashchange", shut); d.remove();
+    dispatchEvent(new Event("s2-alarms")); // 알림 화면에서 열었으면 목록을 새로 그린다
+    (key?.isConnected ? key : document.querySelector(`[data-grow="${CSS.escape(name)}"]`))?.focus({ preventScroll: true });
+  };
+  const old = id && push.alarms().find((a) => a.id === id && a.grow?.crop === name && al.upcoming(a));
+  standard(); old ? load(old) : draw();
+  d.showModal();
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-grow]"); if (b) growBox(b.dataset.grow, Number(b.dataset.growId), b); });
+
 function fire(r) { if (r.event) remindEvents(true); else toast(rem.notify(r)); }
 
 // 고른 이벤트의 마감이 다가왔으면 창으로 한 번 알린다. 시각이 됐을 때와, 그때 닫혀 있었다면 앱을 열 때 부른다.
@@ -1440,9 +1520,10 @@ function renderAlarms(view) {
     seen = Object.fromEntries(list.map((a) => [a.id, push.mark(a.id)]));
     $("#m-list").innerHTML = list.map((a) => { const name = esc(a.name), did = a.id === al.COTTAGE ? "수리했어요" : "오늘 했어요";
       return `<div class="alarm row-box"><div><b>${name}</b><br><span class="muted">${al.EVERY.find(([n]) => n === a.every)[1]} · 다음 ${al.when(a.on)}</span></div>
-        ${a.every > al.DAY ? `<button class="btn ghost" type="button" data-did="${a.id}" aria-label="${name} ${did}">${did}</button>` : ""}${a.timer ? "" : `<button class="btn ghost" type="button" data-fix="${a.id}" aria-label="${name} 고치기">고치기</button>`}<button class="btn ghost del" type="button" data-off="${a.id}" aria-label="${name} 끄기">끄기</button></div>`; }).join("") || `<p class="muted">켜 둔 알람이 없습니다. 켜면 여기에 보이고, 여기서 끕니다.</p>`;
+        ${a.every > al.DAY ? `<button class="btn ghost" type="button" data-did="${a.id}" aria-label="${name} ${did}">${did}</button>` : ""}${a.grow ? `<button class="btn ghost" type="button" data-grow="${esc(a.grow.crop)}" data-grow-id="${a.id}" aria-haspopup="dialog" aria-label="${name} 고치기">고치기</button>` : a.timer ? "" : `<button class="btn ghost" type="button" data-fix="${a.id}" aria-label="${name} 고치기">고치기</button>`}<button class="btn ghost del" type="button" data-off="${a.id}" aria-label="${name} 끄기">끄기</button></div>`; }).join("") || `<p class="muted">켜 둔 알람이 없습니다. 켜면 여기에 보이고, 여기서 끕니다.</p>`;
     noReset();
   };
+  onS2 && removeEventListener("s2-alarms", onS2); addEventListener("s2-alarms", onS2 = mine);
   // a가 없으면 끄기. 바꾼 뒤 화면을 새로 그린다
   const put = async (n, a, what, out, was) => {
     if (pushBusy) return pushWait();
@@ -1459,7 +1540,7 @@ function renderAlarms(view) {
     if (!name) return stop("이름을 넣어 주세요", $("#a-label"));
     if (rep > al.DAY && !(last && last <= al.dayOf())) return stop(last ? "마지막으로 한 날은 오늘까지만 넣을 수 있습니다" : "마지막으로 한 날을 골라 주세요", $("#a-last"));
     const n = id || al.free(push.alarms()), mark = id ? was : push.mark(n), tap = turn, form = $("#a-form");
-    if (!n) return stop("직접 추가한 것과 탐작, 제작, 심을 때 알람을 더해 6개까지 켤 수 있습니다");
+    if (!n) return stop("직접 추가한 것과 탐작, 제작, 심을 때, 수확 알람을 더해 6개까지 켤 수 있습니다");
     if (await put(n, { id: n, name, every: rep, next: al.first({ every: rep, time, last }) }, `'${name}' 알람을`, $("#a-msg"), mark) && form.isConnected && tap === turn) { close(); const b = $(`[data-off="${n}"]`); b?.focus({ preventScroll: true }); b?.closest(".alarm").scrollIntoView({ block: "center" }); } // 켠 알람과 다음 시각을 바로 보여 준다. 그사이 다른 칸을 열었으면 그대로 둔다
   };
   $("#presets").onclick = (e) => {
@@ -1514,7 +1595,7 @@ function renderSources(view, focus) {
     all: () => `<section class="card"><ul class="plain src-list">${Object.keys(G.sources).map(sourceItem).join("")}</ul>
       <p class="muted notice">아이디어만 본 공개 계산기(코드는 가져오지 않음): Stardew Profits, MineCalc, MatCraft, FactorioLab, Craft Calc(MIT), Factorio Calculator(Apache-2.0), ResourceCalculator(GPL-3.0), Hay Day 계산기 2종(라이선스 없음).</p></section>`,
     about: () => `<section class="card"><h3>설화봇</h3><p>레알팜 이용자를 위한 <b>비공식 팬 도구</b>입니다. 개발사 네오게임즈와 관계가 없고, 게임 그림·로고는 쓰지 않습니다. 광고와 유료 기능은 없습니다.</p>
-      <p class="muted notice">넣은 값은 이 기기의 브라우저에만 저장됩니다. 새 소식 알림이나 알람을 켜면 이 기기의 알림 주소와 키, 켠 종류, 알람의 번호와 울릴 때만 명단에 적고, 모두 끄면 지웁니다.</p></section>
+      <p class="muted notice">넣은 값은 이 기기의 브라우저에만 저장됩니다. 새 소식 알림이나 알람을 켜면 이 기기의 알림 주소와 키, 켠 종류, 알람의 번호와 울릴 때만 운영자의 구글 저장 칸에 적습니다. 심은 작물 이름과 심은 때는 보내지 않습니다. 한 번 울리는 알람은 보내거나 끄면 지우고, 켠 것이 하나도 없으면 주소와 키도 지웁니다.</p></section>
       <section class="card"><h3>다른 기기로 옮기기</h3>
       <p class="muted notice" id="x-io">시세 기록, 즐겨찾기, 레시피, 계산 입력값, 제작 계획, 하루 할 일, 전에 켠 타이머를 파일 하나에 담습니다. 알람은 옮겨지지 않으니 새 기기에서 다시 켜세요. 그 파일을 다른 기기의 설화봇에서 가져오세요. 겹치는 값은 파일 것으로 바뀝니다.</p>
       <div class="row"><button class="btn" id="x-export" type="button" aria-describedby="x-io">내보내기</button><button class="btn" id="x-import" type="button" aria-describedby="x-io">가져오기</button></div>
