@@ -375,6 +375,8 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
   .vs p { display:block; text-align:center }
   .vs p > * { display:block; margin:0; text-align:center }
 } }
+#mo-list .step[open] .st-sum { visibility:visible } /* 달을 펴도 언제 오는지 보이게 */
+#mo-list .step-body p { margin:0 0 10px }
 .now-list { list-style:none; margin:0; padding:0 }
 .now-list li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 12px; padding:9px 0; border-bottom:1px solid var(--line) }
 .now-list li:last-child { border:0 }
