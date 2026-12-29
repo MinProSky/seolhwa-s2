@@ -1297,7 +1297,7 @@ function doneAlarm(box, id, get) {
       : x.next > al.slot() + al.FAR ? "8일 안에 끝나는 것만 알람을 켤 수 있습니다. 달력에 넣어 주세요."
       : !al.free(mine) ? "켤 수 있는 알람 6개가 모두 찼습니다. 켜 둔 알람에서 하나를 끄고 다시 눌러 주세요." : "";
     btn.disabled = !x || !!no; btn.hidden = keep.hidden = !!no;
-    note.textContent = !x ? "" : no || `지금 시작하면 알람은 ${hm(al.time(x.next))}입니다. ${x.minutes < 10 ? "곧 끝나는 일이라 끝난 뒤 10분쯤 늦게 올 수 있습니다." : "알람은 5분마다(6:00, 6:05처럼) 보내서, 끝난 뒤 가까운 시각에 맞췄습니다. 몇 분 늦게 올 수 있습니다."}`;
+    note.textContent = !x ? "" : no || `지금 시작하면 알람은 ${hm(al.time(x.next))}입니다. ${x.minutes < 10 ? "곧 끝나는 일이라 끝난 뒤 10분쯤 늦게 올 수 있습니다." : "5분마다 보내서 끝난 뒤 가까운 시각에 맞췄고, 몇 분 늦게 올 수 있습니다."}`;
     const html = (no ? `<button class="btn ghost" type="button">달력에 넣기</button>` : "") + (no || mine.some((a) => a.timer && al.upcoming(a)) ? `<a class="pane-link" href="#alarms">${no && pushWhy() ? "켜는 방법 보기" : "켜 둔 알람 보기"}</a>` : "");
     if (more.dataset.html !== html) { more.dataset.html = html; more.innerHTML = html; }
   };

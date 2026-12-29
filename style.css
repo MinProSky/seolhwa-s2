@@ -326,6 +326,13 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
   .hero img { height:clamp(150px,21vh,240px); object-position:center 22% }
   .calc-item { min-height:68px }
   .top { padding-inline:max(20px,50% - 460px) }
+  /* 저장 안내와 켜기 단추를 나란히 두어 결과가 한 화면에 들어오게 */
+  :is(#t-done,#c-done) { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 12px; align-items:center }
+  :is(#t-done,#c-done) > :not(.keeps,.btn) { grid-column:1/-1 }
+  :is(#t-done,#c-done) > .btn { width:auto; margin:0 }
+  :is(#t-done,#c-done) > :is(.keeps,.perm-help:first-child) { margin:0 }
+  :is(#t-done,#c-done) > :empty { margin:0 }
+  :is(#t-done,#c-done) > .keeps > summary { padding:2px 0 }
   .split,#r-list,#c-fac,#c-stock { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--gap); align-items:start }
   #r-list .card { margin:0 }
   .price-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
