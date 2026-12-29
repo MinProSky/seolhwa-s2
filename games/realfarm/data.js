@@ -83,6 +83,9 @@ export const crops = [...rows.map(([name, category, seedMin, seedlingMin, nutSee
 }))];
 
 // group: 주제. 초보에게 먼저 필요한 것부터 놓는다. 글은 body(한 문단)나 tips(한 줄씩) 가운데 하나로 쓴다. to: [이어지는 화면, 단추 글]
+// 여는 레벨이 이용자 엑셀(excel.js의 lv, S8·S11)과 다른 작물의 위키 값(S3). 어느 쪽이 맞는지 모른다: docs/data-check-v72.md
+export const wikiLevels = { 영지버섯: 41 };
+
 export const guide = [
   { group: "처음 시작", title: "첫날 할 일", verified: "unverified", source: "S3·S31·S38·S39·S47·S49·S68", to: ["calc?now", "지금 심을 것 보기"],
     facts: [["상추 씨앗이 자라는 시간", "현실 3분"], ["이웃을 구하는 곳", "게시판 → 사랑방 → 이웃 구해요"]],

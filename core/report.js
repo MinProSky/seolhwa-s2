@@ -11,6 +11,7 @@ const FACTS = {
   guide: (G, title) => [["", G.guide.find((g) => g.title === title).facts]],
   todo: (G, id) => [["", G.todos.find((t) => t.id === id).facts]],
   crops: (G) => G.crops.map((c) => [c.name, [["재배 시간", time(c.seedMin)], ["모종 시간", time(c.seedlingMin)], ["상급가", won(c.priceHigh)], ["특급가", won(c.priceTop)], ["심는 때", c.season], ["적정 온도", c.temp]]]),
+  levels: (G) => G.crops.map((c) => { const lv = G.tamjakCrops.find((x) => x.name === c.name)?.lv, wiki = G.wikiLevels[c.name]; return [c.name, [["심는 레벨", lv ? `${lv}레벨${wiki ? `(위키는 ${wiki}레벨)` : ""}` : null]]]; }),
   trees: (G) => {
     const months = {};
     for (const [m, list] of Object.entries(G.treeMonths)) for (const n of list) (months[n] ??= []).push(`${m}월`);

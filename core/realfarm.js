@@ -6,6 +6,9 @@ export const BULK = 396; // 대량 거래 한 묶음 개수(엑셀 기준)
 const xround = (x) => Math.round(Number(x.toPrecision(15))); // 엑셀 ROUND처럼 소수 끝 오차를 먼저 지운다
 const pos = (x) => typeof x === "number" && x > 0;
 
+export const isLevel = (n) => Number.isInteger(n) && n > 0 && n < 1000;
+// 내 레벨로 심을 수 있나: "ok" 심음, "no" 아직, "maybe" 자료마다 레벨이 다르거나 레벨을 모름
+export const canPlant = (mine, ...needs) => (needs.every((n) => n <= mine && n != null) ? "ok" : needs.every((n) => n > mine) ? "no" : "maybe");
 // 작물표의 '심는 때' 글(예: "3~4·10월(터널 11~2월)")에서 그 달에 심을 수 있나. 바깥 밭이면 "", 시설이 있어야 하면 시설 이름, 못 심으면 null
 export function plantIn(season, month) {
   const [, out, inn = ""] = season.match(/^([^(]*)(?:\((.*)\))?$/);

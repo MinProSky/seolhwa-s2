@@ -44,10 +44,10 @@ function confirmBox(title, body, yes = "지우기", look = "danger", no = "취�
 }
 
 // 제보 안내: 문장을 만들어 복사만 한다. 보내기는 이용자가 게임에서 직접 한다
-const NAME_LABEL = { crops: "작물", tamjaks: "작물", trees: "나무", recipes: "레시피", enhance: "장비나 보호제", costume: "의상이나 옵션", make: "공장이나 레시피" };
+const NAME_LABEL = { crops: "작물", tamjaks: "작물", levels: "작물", trees: "나무", recipes: "레시피", enhance: "장비나 보호제", costume: "의상이나 옵션", make: "공장이나 레시피" };
 async function askBox(key) {
   const [kind, id, item] = key.split(":");
-  if (kind === "trees" && !G.treeMonths) return toast("자료를 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요");
+  if ((kind === "trees" || kind === "levels") && !G.treeMonths) return toast("자료를 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요");
   const facts = factsOf(G, kind, id), many = facts.length > 1;
   const d = document.createElement("dialog");
   d.className = "report"; d.setAttribute("aria-labelledby", "k-title"); d.setAttribute("aria-describedby", "k-why");
@@ -150,7 +150,7 @@ async function withExcel(target, render) {
     try {
       G = { ...G, ...await import("./games/realfarm/excel.js") };
     } catch {
-      target.closest("section, #pane").insertAdjacentHTML("beforeend", "<p>자료를 불러오지 못했습니다. 연결을 확인하고 새로고침해 주세요.</p>");
+      const box = target.closest("section, #pane"); if (!box.querySelector(".no-data")) box.insertAdjacentHTML("beforeend", `<p class="no-data">자료를 불러오지 못했습니다. 연결을 확인하고 새로고침해 주세요.</p>`);
       return;
     }
   }
@@ -324,24 +324,26 @@ function pricesPage(view) {
 
 let cropPick = null; // '지금 심을 것'에서 넘어올 때 고를 달과 다시 올 때 { month, away }, 검색에서 넘어올 때 찾을 이름 q. 한 번 쓰고 비운다. back: 뒤로 와서 고르던 종류까지 그대로
 let nowAway = 0; // '지금 심을 것'에서 고른 다시 올 때. 다른 화면에 갔다 와도 남지만 저장하지 않는다
-const AWAY = `<option value="0">다시 올 때</option>${[10, 30, 60, 120, 180, 240, 360, 480, 720, 1440].map((n) => `<option value="${n}">${dur(n)} 뒤에 오기</option>`).join("")}`; // 작물표와 '지금 심을 것'이 함께 쓴다
+const AWAY = `<option value="0">다시 올 때</option>${[10, 30, 60, 120, 180, 240, 360, 480, 720, 1440].map((n) => `<option value="${n}">${dur(n)} 뒤</option>`).join("")}`; // 작물표와 '지금 심을 것'이 함께 쓴다
 function cropsPage(view) {
   const st = store.get("guide");
   const favs = new Set(st.favs ?? []);
   const cats = ["전체", "★ 즐겨찾기", ...new Set(G.crops.map((c) => c.category))];
   let { month, away, back, q: name } = cropPick ?? { month: 0, away: 0 }; cropPick = null; // away: 몇 분 뒤에 다시 오나. 저장하지 않는다. month: 게임 속 달. 현실 30분이면 바뀌므로 저장하지 않는다
-  let q = month ? "" : name ?? st.q ?? "", cat = !q && (back || !month) && cats.includes(st.cat) ? st.cat : "전체", sortKey = null; // 찾기와 종류는 한 번에 하나만: 다른 종류에 있는 작물을 못 찾는 일이 없게
+  let q = month ? "" : name ?? st.q ?? "", cat = !q && (back || !month) && cats.includes(st.cat) ? st.cat : "전체", sortKey = null, lv = rf.isLevel(st.lv) ? st.lv : 0, needs = null; // needs: 작물마다 심는 레벨. 찾기와 종류는 한 번에 하나만: 다른 종류에 있는 작물을 못 찾는 일이 없게
   view.innerHTML = `<section class="card"><h3>작물표${ask("wiki", "crops", "작물표")}</h3><p class="muted"><b>심은 작물의 이름을 누르면 수확 알림을 켤 수 있습니다.</b><span class="swipe"> 표를 옆으로 밀면 값과 심는 때가 보입니다.</span> <a href="#calc?now">지금 심을 것만 보기</a></p>
       <div class="find"><input id="q" type="search" placeholder="작물 이름 검색" aria-label="작물 이름 검색" value="${esc(q)}">
       <select id="q-cat" aria-label="종류">${cats.map((c) => `<option value="${c}"${c === cat ? " selected" : ""}>${c === "전체" ? "모든 종류" : c}</option>`).join("")}</select>
       <select id="q-month" aria-label="심는 달" aria-describedby="month-note"><option value="0">심는 달</option>${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}"${i + 1 === month ? " selected" : ""}>${i + 1}월</option>`).join("")}</select>
-      <select id="q-away" aria-label="다시 올 때" aria-describedby="month-note">${AWAY}</select></div>
+      <select id="q-away" aria-label="다시 올 때" aria-describedby="month-note">${AWAY}</select>
+      <input id="q-lv" type="number" inputmode="numeric" min="1" max="999" step="1" autocomplete="off" placeholder="내 레벨" aria-label="내 레벨" aria-describedby="lv-note" value="${lv || ""}"></div>
+      <p class="muted notice lv-note"><span id="lv-note" role="status"></span> <span id="lv-ask"></span></p>
       <p class="muted notice" id="month-note" role="status" hidden${month ? ' data-land tabindex="-1"' : ""}></p>
       <div class="table-wrap"><table class="crops"><thead><tr><th>★</th>
       ${[["name","작물"],["seedMin","재배 시간"],["seedlingMin","모종"],["priceHigh","상급가"],["priceTop","특급가"]].map(([k, t]) => `<th data-k="${k}"><button type="button" class="sort">${t}</button></th>`).join("")}<th>심는 때</th><th>적정 온도</th>
       </tr></thead><tbody id="rows"></tbody></table></div><p class="muted notice">재배 시간은 현실 시간이고, 지금 게임과 다를 수 있습니다. 공식 공지로 확인한 것은 벼(씨앗 200분, 모종 170분)와 상추 모종(2분)뿐입니다.</p></section>`
     + `<section class="card"><h3>나무 심는 달${ask("unverified", "trees", "나무 심는 달")}</h3><div class="table-wrap"><table><thead><tr><th>달</th><th>심는 나무</th></tr></thead><tbody id="trees"></tbody></table></div></section>`
-    + resetBtn("작물표 초기화(즐겨찾기·검색)");
+    + resetBtn("작물표 초기화(즐겨찾기·검색·레벨)");
   $("#q-away").value = away;
   const trees = $("#trees");
   const showTrees = () => withExcel(trees, () => {
@@ -356,8 +358,11 @@ function cropsPage(view) {
     }, { rootMargin: "500px" });
     treeObserver.observe(trees.closest("section"));
   } else showTrees();
-  const save = () => store.set("guide", { favs: [...favs], cat, q });
+  const save = () => store.set("guide", { favs: [...favs], cat, q, ...(lv && { lv }) }); // 레벨은 이 기기에만 둔다
   const pick = (c) => { $("#q-cat").value = cat = c; };
+  const say = (t) => { if ($("#lv-note").textContent !== t) $("#lv-note").textContent = t; };
+  const needText = (name) => { const [user, wiki] = needs.get(name); return wiki ? `자료마다 다름<br>위키 ${wiki}, 엑셀 ${user}레벨` : user ? `${user}레벨부터` : "레벨 모름"; };
+  const levels = () => (lv && !needs ? withExcel($("#rows"), () => { const m = new Map(G.tamjakCrops.map((c) => [c.name, c.lv])); needs = new Map(G.crops.map((c) => [c.name, [m.get(c.name), G.wikiLevels[c.name]].filter((n, i) => !i || n)])); draw(); }) : draw());
   const draw = () => {
     let list = G.crops.filter((c) => (cat === "전체" || (cat === "★ 즐겨찾기" ? favs.has(c.name) : c.category === cat)) && c.name.includes(q.replace(/\s/g, ""))).map((c) => ({ ...c, place: month ? rf.plantIn(c.season, month) : "", grow: away ? rf.growIn(c, away) : {} })).filter((c) => c.place != null && c.grow);
     const house = "적힌 시설이 있어야 심습니다.";
@@ -366,9 +371,17 @@ function cropsPage(view) {
       : month ? `게임 속 ${month}월에 심는 작물 ${list.length}종입니다. ${house} 게임 속 한 달은 현실 약 30분입니다.` : "";
     if (away && !sortKey) list.sort((a, b) => b.grow.min - a.grow.min);
     if (sortKey) list = [...list].sort((a, b) => (a[sortKey] == null) - (b[sortKey] == null) || (sortKey === "name" ? a.name.localeCompare(b.name, "ko") : a[sortKey] - b[sortKey]));
-    $("#rows").innerHTML = list.map((c) => `<tr><td><button class="fav" type="button" data-fav="${esc(c.name)}" aria-pressed="${favs.has(c.name)}" aria-label="${esc(c.name)} 즐겨찾기">★</button></td><td>${c.by === "나무" ? c.name : `<button class="grow" type="button" data-grow="${esc(c.name)}" aria-haspopup="dialog" aria-label="${esc(c.name)}, 심고 수확 알림 받기">${c.name}</button>`}${c.by ? ` <small class="muted">${c.by}</small>` : ""}${c.grow.min ? `<br><small class="muted">${c.grow.how} ${dur(c.grow.min)}</small>` : ""}${c.place ? ` <small class="place">${c.place}</small>` : ""}</td><td>${dur(c.seedMin)}</td><td>${dur(c.seedlingMin)}</td><td>${fmt(c.priceHigh)}</td><td>${fmt(c.priceTop)}</td><td>${c.season}</td><td>${c.temp ?? ask("unverified", `crops:${c.name}:적정 온도`, `${c.name} 적정 온도`)}</td></tr>`).join("")
+    if (lv && needs) {
+      const rank = { ok: 0, maybe: 1, no: 2 }, count = { ok: 0, maybe: 0, no: 0 };
+      for (const c of list) count[c.can = rf.canPlant(lv, ...needs.get(c.name))]++;
+      list = [...list].sort((a, b) => rank[a.can] - rank[b.can]);
+      say(`내 레벨 ${lv}: 심을 수 있는 것 ${count.ok}종${count.maybe ? `, 자료마다 레벨이 다른 것 ${count.maybe}종` : ""}${count.no ? `, 레벨이 모자란 것 ${count.no}종(아래에 흐리게)` : ""}입니다. 이용자 자료라 게임과 다를 수 있습니다.`);
+    } else say($("#q-lv").validity.valid ? "" : "내 레벨에는 1부터 999까지 숫자만 넣어 주세요.");
+    if (!lv || !needs) $("#lv-ask").textContent = ""; else if (!$("#lv-ask .ask")) $("#lv-ask").innerHTML = ask("unverified", "levels", "작물을 심는 레벨"); // 숫자를 고칠 때마다 새로 만들지 않는다
+    $("#rows").innerHTML = list.map((c) => `<tr${c.can === "no" ? ' class="locked"' : ""}><td><button class="fav" type="button" data-fav="${esc(c.name)}" aria-pressed="${favs.has(c.name)}" aria-label="${esc(c.name)} 즐겨찾기">★</button></td><td>${c.by === "나무" ? c.name : `<button class="grow" type="button" data-grow="${esc(c.name)}" aria-haspopup="dialog" aria-label="${esc(c.name)}, 심고 수확 알림 받기">${c.name}</button>`}${c.by ? ` <small class="muted">${c.by}</small>` : ""}${c.grow.min ? `<br><small class="muted">${c.grow.how} ${dur(c.grow.min)}</small>` : ""}${c.place ? ` <small class="place">${c.place}</small>` : ""}${c.can === "no" || c.can === "maybe" ? `<br><small class="place">${needText(c.name)}</small>` : ""}</td><td>${dur(c.seedMin)}</td><td>${dur(c.seedlingMin)}</td><td>${fmt(c.priceHigh)}</td><td>${fmt(c.priceTop)}</td><td>${c.season}</td><td>${c.temp ?? ask("unverified", `crops:${c.name}:적정 온도`, `${c.name} 적정 온도`)}</td></tr>`).join("")
       || `<tr><td colspan="8" class="muted">${cat === "★ 즐겨찾기" && !favs.size ? "★를 눌러 즐겨찾기를 만드세요." : "맞는 작물이 없습니다."}</td></tr>`;
   };
+  $("#q-lv").oninput = (e) => { const n = Number(e.target.value); lv = rf.isLevel(n) ? n : 0; save(); levels(); };
   $("#q-cat").onchange = (e) => { pick(e.target.value); $("#q").value = q = ""; save(); draw(); };
   $("#q").oninput = (e) => { q = e.target.value.trim(); if (q) { pick("전체"); $("#q-month").value = month = 0; $("#q-away").value = away = 0; } save(); draw(); };
   $("#q-month").onchange = (e) => { month = Number(e.target.value); if (month) $("#q").value = q = ""; save(); draw(); };
@@ -380,7 +393,7 @@ function cropsPage(view) {
   const heads = view.querySelectorAll("th[data-k]");
   heads.forEach((th) => (th.querySelector("button").onclick = () => { sortKey = th.dataset.k; heads.forEach((h) => h.toggleAttribute("aria-sort", false)); th.setAttribute("aria-sort", "ascending"); draw(); }));
   onReset("guide", () => cropsPage(view), "작물표");
-  draw();
+  draw(); if (lv) levels();
 }
 
 // ---------- 설명서 ----------
