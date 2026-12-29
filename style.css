@@ -183,6 +183,7 @@ summary::marker { color:var(--blue) }
 .step[open] > summary::after { transform:translateY(2px) rotate(225deg) }
 .num { flex:none; width:25px; text-align:center; line-height:25px; font-weight:700; border-radius:50%; background:var(--wash); color:var(--blue); font-size:.83rem }
 .st-title { font-weight:700 }
+.step > summary > .st-title { margin-right:auto } /* 화살표는 펴도 접어도 오른쪽 끝 */
 h3.st-title { margin:0; font-size:inherit }
 .st-sum { margin-left:auto; text-align:right; max-width:50% }
 .step-body { border-top:1px solid var(--line); padding:8px 0 14px }
@@ -391,7 +392,7 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
   .vs p { display:block; text-align:center }
   .vs p > * { display:block; margin:0; text-align:center }
 } }
-#mo-list .step[open] .st-sum { visibility:visible } /* 달을 펴도 언제 오는지 보이게 */
+#mo-list .step[open] .st-sum { display:inline } /* 달을 펴도 언제 오는지 보이게 */
 #mo-list .step-body p { margin:0 0 10px }
 #mo-list .st-sum { max-width:none } /* '내일 오전 12:22쯤부터 · 26종'이 휴대폰에서 한 줄로 */
 #mo-list .st-title { flex:none }
@@ -434,5 +435,5 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
 .src-item > b { color:var(--blue); margin-right:6px }
 .src-meta { margin:6px 0 0; font-size:.86rem; color:var(--muted); overflow-wrap:anywhere }
 .step[tabindex] { scroll-margin-top:72px }
-.step[open] .st-sum { visibility:hidden }
+.step[open] .st-sum { display:none } /* 자리를 남기지 않아야 글자를 키워도 제목이 한 줄이다 */
 input[readonly] { background:var(--wash); color:var(--ink); border-color:var(--edge); border-style:dashed; cursor:default }

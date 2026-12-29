@@ -625,7 +625,7 @@ function versusPane(pane) {
   const N = [1, 2, 3];
   moveOldPrice();
   pane.innerHTML = hero("vs-n", "탐작 견주기")
-    + step(1, "견줄 작물", N.map((i) => field(`vs-${i}`, `작물 ${i}`, `<input id="vs-${i}" data-k="vs${i}" list="t-list" value="${i === 1 ? esc(store.get("calc").tCrop ?? "연수") : ""}" placeholder="이름 넣기" autocomplete="off">`)
+    + step(1, "견줄 작물", N.map((i) => field(`vs-${i}`, `작물 ${i}`, `<input id="vs-${i}" data-k="vs${i}" list="t-list" value="${i === 1 ? esc(store.get("calc").tCrop ?? "연수") : ""}" placeholder="이름" autocomplete="off">`)
       + `<div id="vs-b${i}" hidden>${field(`vs-p${i}`, "특 시세", `<input id="vs-p${i}" ${numIn("", 'placeholder="값 넣기"')}>`, "골드")}<div id="vs-l${i}"></div></div>`).join("") + cropList(), true)
     + step(2, "내 조건", `<p class="muted notice">탐작과 함께 쓰는 값입니다. 여기서 바꾸면 탐작에서도 바뀝니다.</p>` + T_SKILL() + T_VALUES() + T_FORCE())
     + `<section><p class="muted notice" id="vs-ex"></p><div class="vs-wrap"><ul class="vs" id="vs-out"></ul></div>
