@@ -401,6 +401,7 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
 .now-list li:last-child { border:0 }
 .now-list small { flex:1 0 100% }
 .now-list .place { white-space:normal }
+.now-list .locked > :is(b,span) { color:var(--muted); font-weight:400 }
 .ending { margin:0 0 16px }
 .ending a { display:flex; align-items:center; gap:8px; min-height:44px; color:inherit; text-decoration:none; border-bottom:1px solid var(--line) }
 .ending b { flex:1; min-width:0; overflow-wrap:anywhere; color:var(--blue) }

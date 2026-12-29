@@ -325,12 +325,17 @@ function pricesPage(view) {
 let cropPick = null; // '지금 심을 것'에서 넘어올 때 고를 달과 다시 올 때 { month, away }, 검색에서 넘어올 때 찾을 이름 q. 한 번 쓰고 비운다. back: 뒤로 와서 고르던 종류까지 그대로
 let nowAway = 0; // '지금 심을 것'에서 고른 다시 올 때. 다른 화면에 갔다 와도 남지만 저장하지 않는다
 const AWAY = `<option value="0">다시 올 때</option>${[10, 30, 60, 120, 180, 240, 360, 480, 720, 1440].map((n) => `<option value="${n}">${dur(n)} 뒤</option>`).join("")}`; // 작물표와 '지금 심을 것'이 함께 쓴다
+// 작물마다 심는 레벨 [이용자 엑셀, 다르면 위키]. 엑셀 자료를 불러온 뒤에 쓴다. 내 레벨은 작물표에서 넣고 '지금 심을 것'도 쓴다
+const levelNeeds = () => { const m = new Map(G.tamjakCrops.map((c) => [c.name, c.lv])); return new Map(G.crops.map((c) => [c.name, [m.get(c.name), G.wikiLevels[c.name]].filter((n, i) => !i || n)])); };
+const needText = ([user, wiki], br = " ") => (wiki ? `자료마다 다름${br}위키 ${wiki}, 엑셀 ${user}레벨` : user ? `${user}레벨부터` : "레벨 모름");
+const LV_RANK = { ok: 0, maybe: 1, no: 2 };
+const myLevel = () => { const n = store.get("guide").lv; return rf.isLevel(n) ? n : 0; };
 function cropsPage(view) {
   const st = store.get("guide");
   const favs = new Set(st.favs ?? []);
   const cats = ["전체", "★ 즐겨찾기", ...new Set(G.crops.map((c) => c.category))];
   let { month, away, back, q: name } = cropPick ?? { month: 0, away: 0 }; cropPick = null; // away: 몇 분 뒤에 다시 오나. 저장하지 않는다. month: 게임 속 달. 현실 30분이면 바뀌므로 저장하지 않는다
-  let q = month ? "" : name ?? st.q ?? "", cat = !q && (back || !month) && cats.includes(st.cat) ? st.cat : "전체", sortKey = null, lv = rf.isLevel(st.lv) ? st.lv : 0, needs = null; // needs: 작물마다 심는 레벨. 찾기와 종류는 한 번에 하나만: 다른 종류에 있는 작물을 못 찾는 일이 없게
+  let q = month ? "" : name ?? st.q ?? "", cat = !q && (back || !month) && cats.includes(st.cat) ? st.cat : "전체", sortKey = null, lv = myLevel(), needs = null; // needs: 작물마다 심는 레벨. 찾기와 종류는 한 번에 하나만: 다른 종류에 있는 작물을 못 찾는 일이 없게
   view.innerHTML = `<section class="card"><h3>작물표${ask("wiki", "crops", "작물표")}</h3><p class="muted"><b>심은 작물의 이름을 누르면 수확 알림을 켤 수 있습니다.</b><span class="swipe"> 표를 옆으로 밀면 값과 심는 때가 보입니다.</span> <a href="#calc?now">지금 심을 것만 보기</a></p>
       <div class="find"><input id="q" type="search" placeholder="작물 이름 검색" aria-label="작물 이름 검색" value="${esc(q)}">
       <select id="q-cat" aria-label="종류">${cats.map((c) => `<option value="${c}"${c === cat ? " selected" : ""}>${c === "전체" ? "모든 종류" : c}</option>`).join("")}</select>
@@ -361,8 +366,7 @@ function cropsPage(view) {
   const save = () => store.set("guide", { favs: [...favs], cat, q, ...(lv && { lv }) }); // 레벨은 이 기기에만 둔다
   const pick = (c) => { $("#q-cat").value = cat = c; };
   const say = (t) => { if ($("#lv-note").textContent !== t) $("#lv-note").textContent = t; };
-  const needText = (name) => { const [user, wiki] = needs.get(name); return wiki ? `자료마다 다름<br>위키 ${wiki}, 엑셀 ${user}레벨` : user ? `${user}레벨부터` : "레벨 모름"; };
-  const levels = () => (lv && !needs ? withExcel($("#rows"), () => { const m = new Map(G.tamjakCrops.map((c) => [c.name, c.lv])); needs = new Map(G.crops.map((c) => [c.name, [m.get(c.name), G.wikiLevels[c.name]].filter((n, i) => !i || n)])); draw(); }) : draw());
+  const levels = () => (lv && !needs ? withExcel($("#rows"), () => { needs = levelNeeds(); draw(); }) : draw());
   const draw = () => {
     let list = G.crops.filter((c) => (cat === "전체" || (cat === "★ 즐겨찾기" ? favs.has(c.name) : c.category === cat)) && c.name.includes(q.replace(/\s/g, ""))).map((c) => ({ ...c, place: month ? rf.plantIn(c.season, month) : "", grow: away ? rf.growIn(c, away) : {} })).filter((c) => c.place != null && c.grow);
     const house = "적힌 시설이 있어야 심습니다.";
@@ -372,13 +376,13 @@ function cropsPage(view) {
     if (away && !sortKey) list.sort((a, b) => b.grow.min - a.grow.min);
     if (sortKey) list = [...list].sort((a, b) => (a[sortKey] == null) - (b[sortKey] == null) || (sortKey === "name" ? a.name.localeCompare(b.name, "ko") : a[sortKey] - b[sortKey]));
     if (lv && needs) {
-      const rank = { ok: 0, maybe: 1, no: 2 }, count = { ok: 0, maybe: 0, no: 0 };
+      const count = { ok: 0, maybe: 0, no: 0 };
       for (const c of list) count[c.can = rf.canPlant(lv, ...needs.get(c.name))]++;
-      list = [...list].sort((a, b) => rank[a.can] - rank[b.can]);
-      say(`내 레벨 ${lv}: 심을 수 있는 것 ${count.ok}종${count.maybe ? `, 자료마다 레벨이 다른 것 ${count.maybe}종` : ""}${count.no ? `, 레벨이 모자란 것 ${count.no}종(아래에 흐리게)` : ""}입니다. 이용자 자료라 게임과 다를 수 있습니다.`);
+      list = [...list].sort((a, b) => LV_RANK[a.can] - LV_RANK[b.can]);
+      say(`내 레벨 ${lv}: 심을 수 있는 것 ${count.ok}종${count.no ? `, 모자란 것 ${count.no}종` : ""}${count.maybe ? `, 자료마다 다른 것 ${count.maybe}종` : ""}. 이용자 자료라 게임과 다를 수 있습니다.`);
     } else say($("#q-lv").validity.valid ? "" : "내 레벨에는 1부터 999까지 숫자만 넣어 주세요.");
     if (!lv || !needs) $("#lv-ask").textContent = ""; else if (!$("#lv-ask .ask")) $("#lv-ask").innerHTML = ask("unverified", "levels", "작물을 심는 레벨"); // 숫자를 고칠 때마다 새로 만들지 않는다
-    $("#rows").innerHTML = list.map((c) => `<tr${c.can === "no" ? ' class="locked"' : ""}><td><button class="fav" type="button" data-fav="${esc(c.name)}" aria-pressed="${favs.has(c.name)}" aria-label="${esc(c.name)} 즐겨찾기">★</button></td><td>${c.by === "나무" ? c.name : `<button class="grow" type="button" data-grow="${esc(c.name)}" aria-haspopup="dialog" aria-label="${esc(c.name)}, 심고 수확 알림 받기">${c.name}</button>`}${c.by ? ` <small class="muted">${c.by}</small>` : ""}${c.grow.min ? `<br><small class="muted">${c.grow.how} ${dur(c.grow.min)}</small>` : ""}${c.place ? ` <small class="place">${c.place}</small>` : ""}${c.can === "no" || c.can === "maybe" ? `<br><small class="place">${needText(c.name)}</small>` : ""}</td><td>${dur(c.seedMin)}</td><td>${dur(c.seedlingMin)}</td><td>${fmt(c.priceHigh)}</td><td>${fmt(c.priceTop)}</td><td>${c.season}</td><td>${c.temp ?? ask("unverified", `crops:${c.name}:적정 온도`, `${c.name} 적정 온도`)}</td></tr>`).join("")
+    $("#rows").innerHTML = list.map((c) => `<tr${c.can === "no" ? ' class="locked"' : ""}><td><button class="fav" type="button" data-fav="${esc(c.name)}" aria-pressed="${favs.has(c.name)}" aria-label="${esc(c.name)} 즐겨찾기">★</button></td><td>${c.by === "나무" ? c.name : `<button class="grow" type="button" data-grow="${esc(c.name)}" aria-haspopup="dialog" aria-label="${esc(c.name)}, 심고 수확 알림 받기">${c.name}</button>`}${c.by ? ` <small class="muted">${c.by}</small>` : ""}${c.grow.min ? `<br><small class="muted">${c.grow.how} ${dur(c.grow.min)}</small>` : ""}${c.place ? ` <small class="place">${c.place}</small>` : ""}${c.can === "no" || c.can === "maybe" ? `<br><small class="place">${needText(needs.get(c.name), "<br>")}</small>` : ""}</td><td>${dur(c.seedMin)}</td><td>${dur(c.seedlingMin)}</td><td>${fmt(c.priceHigh)}</td><td>${fmt(c.priceTop)}</td><td>${c.season}</td><td>${c.temp ?? ask("unverified", `crops:${c.name}:적정 온도`, `${c.name} 적정 온도`)}</td></tr>`).join("")
       || `<tr><td colspan="8" class="muted">${cat === "★ 즐겨찾기" && !favs.size ? "★를 눌러 즐겨찾기를 만드세요." : "맞는 작물이 없습니다."}</td></tr>`;
   };
   $("#q-lv").oninput = (e) => { const n = Number(e.target.value); lv = rf.isLevel(n) ? n : 0; save(); levels(); };
@@ -843,10 +847,10 @@ function gameClock(pane, need, draw) {
 
 // 지금 심을 것: 게임 날짜에 심을 수 있는 작물을 다시 올 때에 맞춰 나눈다. 다시 올 때는 저장하지 않는다
 function nowPane(pane) {
-  const open = { ready: true, h1: true }, all = new Map(G.crops.map((c) => [c.name, c])), lv = new Map(G.tamjakCrops.map((c) => [c.name, c.lv]));
+  const open = { ready: true, h1: true }, all = new Map(G.crops.map((c) => [c.name, c])), needs = levelNeeds(), mine = myLevel(), can = (x) => (mine ? rf.canPlant(mine, ...needs.get(x.name)) : "ok");
   pane.innerHTML = hero("now-n", "지금 심을 것") + fold("게임 날짜", dateFields() + `<p class="muted notice" id="pw-set"></p>`, "", store.get("calc")["pw-month"] ? "" : " open")
     + `<div class="step">${field("now-away", "다시 올 때", `<select id="now-away">${AWAY.replace("다시 올 때", "안 고름")}</select>`)}<p class="muted notice">고르면 그때까지 다 자라는 작물부터 보입니다.</p></div>`
-    + `<div id="now-list"></div><section class="card"><p class="muted notice">재배 시간과 심는 때는 위키에서, 레벨은 이용자가 정리한 글에서 옮겨 지금 게임과 다를 수 있습니다. 점검 뒤에는 위에서 날짜를 다시 맞추세요. ${ask("wiki", "crops", "재배 시간과 심는 때, 레벨")}</p>
+    + (mine ? `<p class="muted notice"><span id="now-lv"></span><a href="#guide?crops">작물표에서 레벨 바꾸기</a></p>` : "") + `<div id="now-list"></div><section class="card"><p class="muted notice">재배 시간과 심는 때는 위키에서, 레벨은 이용자가 정리한 글에서 옮겨 지금 게임과 다를 수 있습니다. 점검 뒤에는 위에서 날짜를 다시 맞추세요. ${ask("wiki", "crops", "재배 시간과 심는 때, 레벨")}</p>
       <p class="muted notice">값은 셈하지 않았습니다. 빨리 자라거나 오래 걸린다고 더 버는 것은 아닙니다.</p>
       <div class="done-more"><a class="pane-link" id="now-crops" href="#guide?crops">작물표에서 값과 온도 보기</a><a class="pane-link" href="#calc?months">다른 달에 심을 것 보기</a><a class="pane-link" href="#calc?plant">다른 작물을 심는 시각 보기</a></div></section>`;
   persist(pane, "calc");
@@ -854,9 +858,10 @@ function nowPane(pane) {
   const list = $("#now-list");
   const row = (x, exact) => {
     const c = all.get(x.name), end = exact && x.left != null && x.left <= 10;
-    return `<li><b>${x.name}</b><span>${growTime(c)}</span><small class="muted">${x.place ? `<span class="place">${x.place} 필요</span>` : "바깥 밭"} · ${lv.get(x.name) ? `${lv.get(x.name)}레벨` : "레벨 모름"}${x.over ? ` · 돌아올 때보다 ${dur(x.over)} 더 걸림` : ""}${end ? ` · <b class="place">심을 때 ${x.left}분쯤 남음</b>` : ""}</small></li>`;
+    const [user, wiki] = needs.get(x.name), no = can(x) === "no", lv = wiki || !user ? needText([user, wiki], ": ") : no ? needText([user]) : `${user}레벨`;
+    return `<li${no ? ' class="locked"' : ""}><b>${x.name}</b><span>${growTime(c)}</span><small class="muted">${x.place ? `<span class="place">${x.place} 필요</span>` : "바깥 밭"} · ${no ? `<span class="place">${lv}</span>` : lv}${x.over ? ` · 돌아올 때보다 ${dur(x.over)} 더 걸림` : ""}${end ? ` · <b class="place">심을 때 ${x.left}분쯤 남음</b>` : ""}</small></li>`;
   };
-  const group = (key, name, items, exact, none = "") => items.length || none ? fold(name, items.length ? `<ul class="now-list">${items.map((x) => row(x, exact)).join("")}</ul>` : `<p>${none}</p>`, `${items.length}종`, ` data-g="${key}"${open[key] ? " open" : ""}`) : "";
+  const group = (key, name, items, exact, none = "") => items.length || none ? fold(name, items.length ? `<ul class="now-list">${(mine ? [...items].sort((a, b) => LV_RANK[can(a)] - LV_RANK[can(b)]) : items).map((x) => row(x, exact)).join("")}</ul>` : `<p>${none}</p>`, `${items.length}종`, ` data-g="${key}"${open[key] ? " open" : ""}`) : "";
   let html = "", month = 0;
   $("#now-crops").onclick = () => { cropPick = month ? { month, away: nowAway } : null; }; // 작물표를 같은 조건으로 걸러 연다
   gameClock(pane, "게임 속 달을 고르면 심을 작물이 나옵니다", (now) => {
@@ -869,6 +874,7 @@ function nowPane(pane) {
       put($(".rh-label", pane), `게임 속 ${now.month}월${now.exact ? ` ${now.day}일` : ""}에 심기`);
       put($("#now-n"), `${away ? ready.length : ready.length + unknown.length}종`);
       put($("#now-n-sub"), away ? `지금 심으면 ${dur(away)} 안에 다 자라는 작물 수입니다` : "지금 심을 수 있는 작물입니다");
+      if (mine) put($("#now-lv"), `내 레벨 ${mine}에 맞는 것은 ${[...ready, ...(away ? [] : unknown)].filter((x) => can(x) === "ok").length}종입니다. 모자란 것은 묶음마다 아래에 흐리게 나옵니다. `);
       next = (away ? g("ready", "그때까지 다 자라는 것", ready, `${dur(away)} 안에 다 자라는 작물이 없습니다. 아래에서 덜 걸리는 것을 고르거나 더 늦게 오세요.`) + g("later", "그때까지 다 못 자라는 것", later)
         : g("h1", "1시간 안에 자라는 것", in_(0, 60)) + g("h4", "4시간 안에 자라는 것", in_(60, 240)) + g("long", "4시간 넘게 걸리는 것", in_(240, Infinity))) + g("unknown", "시간을 모르는 것", unknown);
     }
