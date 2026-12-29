@@ -315,7 +315,7 @@ function cropsPage(view) {
   const cats = ["전체", "★ 즐겨찾기", ...new Set(G.crops.map((c) => c.category))];
   let { month, away, back } = cropPick ?? { month: 0, away: 0 }; cropPick = null; // away: 몇 분 뒤에 다시 오나. 저장하지 않는다. month: 게임 속 달. 현실 30분이면 바뀌므로 저장하지 않는다
   let q = month ? "" : st.q ?? "", cat = !q && (back || !month) && cats.includes(st.cat) ? st.cat : "전체", sortKey = null; // 찾기와 종류는 한 번에 하나만: 다른 종류에 있는 작물을 못 찾는 일이 없게
-  view.innerHTML = `<section class="card"><h3>작물표${ask("wiki", "crops", "작물표")}</h3><p class="muted">재배 시간은 현실 시간이고, 지금 게임과 다를 수 있습니다.<span class="swipe"> 표를 옆으로 밀면 값과 심는 때가 보입니다.</span> <a href="#calc?now">지금 심을 것만 보기</a></p>
+  view.innerHTML = `<section class="card"><h3>작물표${ask("wiki", "crops", "작물표")}</h3><p class="muted">재배 시간은 현실 시간이고, 지금 게임과 다를 수 있습니다. 공식 공지로 확인한 것은 벼(씨앗 200분, 모종 170분)와 상추 모종(2분)뿐입니다.<span class="swipe"> 표를 옆으로 밀면 값과 심는 때가 보입니다.</span> <a href="#calc?now">지금 심을 것만 보기</a></p>
       <div class="find"><input id="q" type="search" placeholder="작물 이름 검색" aria-label="작물 이름 검색" value="${esc(q)}">
       <select id="q-cat" aria-label="종류">${cats.map((c) => `<option value="${c}"${c === cat ? " selected" : ""}>${c === "전체" ? "모든 종류" : c}</option>`).join("")}</select>
       <select id="q-month" aria-label="심는 달" aria-describedby="month-note"><option value="0">심는 달</option>${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}"${i + 1 === month ? " selected" : ""}>${i + 1}월</option>`).join("")}</select>
@@ -815,7 +815,7 @@ function nowPane(pane) {
   const open = { ready: true, h1: true }, all = new Map(G.crops.map((c) => [c.name, c])), lv = new Map(G.tamjakCrops.map((c) => [c.name, c.lv]));
   pane.innerHTML = hero("now-n", "지금 심을 것") + fold("게임 날짜", dateFields() + `<p class="muted notice" id="pw-set"></p>`, "", store.get("calc")["pw-month"] ? "" : " open")
     + `<div class="step">${field("now-away", "다시 올 때", `<select id="now-away">${AWAY.replace("다시 올 때", "안 고름")}</select>`)}<p class="muted notice">고르면 그때까지 다 자라는 작물부터 보입니다.</p></div>`
-    + `<div id="now-list"></div><section class="card"><p class="muted notice">재배 시간, 심는 때, 게임 속 하루가 현실 1분이라는 규칙은 위키에서, 레벨은 이용자가 정리한 글에서 옮겨 지금 게임과 다를 수 있습니다. 점검 뒤에는 위에서 날짜를 다시 맞추세요. ${ask("wiki", "crops", "재배 시간과 심는 때, 레벨")}</p>
+    + `<div id="now-list"></div><section class="card"><p class="muted notice">재배 시간과 심는 때는 위키에서, 레벨은 이용자가 정리한 글에서 옮겨 지금 게임과 다를 수 있습니다. 점검 뒤에는 위에서 날짜를 다시 맞추세요. ${ask("wiki", "crops", "재배 시간과 심는 때, 레벨")}</p>
       <p class="muted notice">값은 셈하지 않았습니다. 빨리 자라거나 오래 걸린다고 더 버는 것은 아닙니다.</p>
       <div class="done-more"><a class="pane-link" id="now-crops" href="#guide?crops">작물표에서 값과 온도 보기</a><a class="pane-link" href="#calc?plant">다른 작물을 심는 시각 보기</a></div></section>`;
   persist(pane, "calc");
@@ -830,6 +830,7 @@ function nowPane(pane) {
   $("#now-crops").onclick = () => { cropPick = month ? { month, away: nowAway } : null; }; // 작물표를 같은 조건으로 걸러 연다
   gameClock(pane, "게임 속 달을 고르면 심을 작물이 나옵니다", (now) => {
     const away = nowAway = Number($("#now-away").value);
+    for (const d of list.querySelectorAll("[data-g]")) open[d.dataset.g] = d.open; // toggle 소식은 늦게 와서, 펴자마자 다시 그리면 접혔다. 글을 만들기 전에 읽어야 1초마다 접혔다 펴졌다 하지 않는다
     let next = ""; month = now.month ?? 0;
     if (now.why) $(".rh-label", pane).textContent = "지금 심을 것";
     else {
@@ -841,7 +842,6 @@ function nowPane(pane) {
         : g("h1", "1시간 안에 자라는 것", in_(0, 60)) + g("h4", "4시간 안에 자라는 것", in_(60, 240)) + g("long", "4시간 넘게 걸리는 것", in_(240, Infinity))) + g("unknown", "시간을 모르는 것", unknown);
     }
     if (next === html) return;
-    for (const d of list.querySelectorAll("[data-g]")) open[d.dataset.g] = d.open; // toggle 소식은 늦게 와서, 펴자마자 다시 그리면 접혔다
     const held = list.contains(document.activeElement) && document.activeElement.closest("[data-g]")?.dataset.g;
     list.innerHTML = html = next;
     if (held) $(`[data-g="${held}"] summary`, list)?.focus({ preventScroll: true }); // 다시 그려도 글자판 자리를 잃지 않게
@@ -861,7 +861,7 @@ function plantPane(pane) {
       <div id="pw-bell"><p></p><button class="btn accent" id="pw-on" type="button">심을 때 푸시 알람 받기</button><button class="btn ghost" id="pw-off" type="button">이 알람 끄기</button><p class="muted perm-help" role="status"></p><div class="done-more"></div></div>
       <p class="muted notice">한 번 울리면 저절로 꺼집니다. 심을 때 알람은 한 번에 1개만 켤 수 있고, 하루 3번까지 울립니다. 작물 이름과 밤 시간은 이 기기에만 저장됩니다.</p>`)
     + `<section class="card"><div class="stat-grid" id="pw-places"></div><p class="muted" id="pw-season"></p><a class="pane-link" id="pw-crops" href="#calc?now">지금 심을 것 보기</a>
-      <p class="muted notice">게임 속 하루가 현실 1분이라고 보고 셉니다. 점검 뒤에는 어긋날 수 있으니 위에서 다시 맞추세요. ${ask("wiki", "guide:게임 속 시간", "게임 속 시간")}</p></section>`;
+      <p class="muted notice">게임 속 하루를 현실 1분으로 셉니다. 점검 뒤에는 어긋날 수 있으니 위에서 다시 맞추세요. ${badge("official")}</p></section>`;
   persist(pane, "calc");
   let old = "";
   const clock = (t) => { const d = new Date(t); const day = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toDateString(); }; return `${d.toDateString() === day(0) ? "" : d.toDateString() === day(1) ? "내일 " : `${d.getMonth() + 1}월 ${d.getDate()}일 `}${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }).replace("오후 12:", "낮 12:")}쯤`; };
@@ -1508,7 +1508,7 @@ function renderSources(view, focus) {
   const fromExcel = (k) => keysOf(G.calcSources[k]).some((x) => ["S8", "S9", "S10"].includes(x));
   const body = {
     calc: () => `<p class="notice">${EXCEL} (${Object.keys(CALC_NAMES).filter(fromExcel).map((k) => CALC_NAMES[k]).join(", ")})</p>
-      <p class="muted notice">공식과 게임 수치(사실)만 참고해 우리 코드로 새로 만들었습니다. 알바 한 사람이 기계 5대까지 돕는 것 말고는 앱에 들어 있는 계산 값과 규칙이 모두 확인 필요입니다.</p>
+      <p class="muted notice">공식과 게임 수치(사실)만 참고해 우리 코드로 새로 만들었습니다. 알바 한 사람이 기계 5대까지 돕는 것과 단축 조경이 재배 시간을 줄이는 셈(공식 공지) 말고는 앱에 들어 있는 계산 값과 규칙이 모두 확인 필요입니다.</p>
       <section class="card" id="src-report"><h3>틀린 값 알려 주기</h3><p>게임에서 본 값이 다르면 '확인 필요' 표시를 눌러 문장을 복사한 뒤, 게임에서 <b>설화S2</b>에게 팜쪽지로 보내 주세요. 표시가 없는 값은 화면 이름과 본 값을 적어 보내면 됩니다.</p><p class="muted notice">운영자가 게임에서 직접 확인했거나, 서로 다른 두 사람이 같은 값을 알려 줬을 때 고칩니다.</p></section>`
       + `<div class="duo">` + Object.entries(CALC_NAMES).map(([k, n]) => fold(n, `${k === "costume" ? `<p class="muted notice">원래 엑셀은 상의 향추체를 검사할 때 모자 칸을 보는 실수가 있어, 이 앱은 상의 칸을 봅니다.</p>` : ""}<ul class="src-links">${keysOf(G.calcSources[k]).map((x) => `<li><a href="#sources?all-${x}"><b>${x}</b><span>${esc(G.sources[x].name)} · ${esc(G.sources[x].author)}</span></a></li>`).join("")}</ul>`, `자료 ${keysOf(G.calcSources[k]).length}개`, ` id="src-${k}" tabindex="-1"`)).join("") + "</div>",
     all: () => `<section class="card"><ul class="plain src-list">${Object.keys(G.sources).map(sourceItem).join("")}</ul>
