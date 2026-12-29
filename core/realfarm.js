@@ -44,6 +44,28 @@ export function plantWait(season, month, day) {
   });
 }
 
+// 게임 속 그날부터 이어지는 열두 달 { month, wait: 몇 분 뒤에 오나, last: 몇 분 동안인가 }. 첫 달은 남은 날만 센다
+export function gameMonths(month, day) {
+  let wait = 0;
+  return Array.from({ length: 12 }, (_, i) => {
+    const m = (month - 1 + i) % 12, last = MONTH_DAYS[m] - (i ? 0 : Math.min(Math.max(1, day), MONTH_DAYS[m]) - 1), x = { month: m + 1, wait, last };
+    wait += last;
+    return x;
+  });
+}
+// 달마다 심는 작물 { name, place(바깥 밭이면 ""), tree, fresh(지난달에는 그 자리에 못 심었다) }. months[0]이 1월. 1년 내내 심는 자리는 always에만 둔다
+export function monthCrops(crops) {
+  const always = [], months = Array.from({ length: 12 }, () => []);
+  for (const c of crops) {
+    const by = months.map((_, i) => plantIn(c.season, i + 1)), x = { name: c.name, tree: c.by === "나무" }, house = by.find(Boolean);
+    if (by.every((p) => p === "")) { always.push({ ...x, place: "" }); continue; }
+    const all = !by.includes(null); // 시설이 있으면 1년 내내
+    if (all) always.push({ ...x, place: house });
+    by.forEach((p, i) => { if (p === "" || (p && !all)) months[i].push({ ...x, place: p, fresh: p ? by[(i + 11) % 12] === null : by[(i + 11) % 12] !== "" }); });
+  }
+  return { always, months };
+}
+
 // 게임 속 그날 심을 수 있는 작물을 나눈다. minutes: 돌아올 때까지 현실 몇 분(0이면 안 고름). ready: 그 안에 다 자람, later: 그때는 덜 자람(over분 더), unknown: 나무이거나 시간 자료가 없음
 // place: 바깥 밭이면 "", 아니면 있어야 하는 시설. left: 그 자리에 심을 수 있는 남은 분(1년 내내면 null). 시설이 필요 없는 것을 먼저 놓는다
 export function plantNow(crops, month, day, minutes = 0) {
