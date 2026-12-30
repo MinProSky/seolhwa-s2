@@ -860,7 +860,7 @@ function nowPane(pane) {
   const row = (x, exact) => {
     const c = all.get(x.name), end = exact && x.left != null && x.left <= 10;
     const [user, wiki] = needs.get(x.name), no = can(x) === "no", lv = wiki || !user ? needText([user, wiki], ": ") : no ? needText([user]) : `${user}레벨`;
-    return `<li${no ? ' class="locked"' : ""}><b>${x.name}</b><span>${growTime(c)}</span><small class="muted">${x.place ? `<span class="place">${x.place} 필요</span>` : "바깥 밭"} · ${no ? `<span class="place">${lv}</span>` : lv}${x.over ? ` · 돌아올 때보다 ${dur(x.over)} 더 걸림` : ""}${end ? ` · <b class="place">심을 때 ${x.left}분쯤 남음</b>` : ""}${no || !grows(c).length ? "" : `<br><span class="done-at">심으면 ${grows(c).map(([how, min]) => `${how} ${clockAt((at + min) * 6e4)}`).join(", ")}쯤 수확</span>`}</small></li>`;
+    return `<li${no ? ' class="locked"' : ""}><b>${x.name}</b><span>${growTime(c)}</span><small class="muted">${x.place ? `<span class="place">${x.place} 필요</span>` : "바깥 밭"} · ${no ? `<span class="place">${lv}</span>` : lv}${x.over ? ` · 돌아올 때보다 ${dur(x.over)} 더 걸림` : ""}${end ? ` · <b class="place">심을 때 ${x.left}분쯤 남음</b>` : ""}${no || !grows(c).length ? "" : `<br><span class="done-at">${grows(c).map(([how, min]) => `${how} ${clockAt((at + min) * 6e4)}`).join(", ")}쯤 수확</span>`}</small></li>`;
   };
   const group = (key, name, items, exact, none = "") => items.length || none ? fold(name, items.length ? `<ul class="now-list">${(mine ? [...items].sort((a, b) => LV_RANK[can(a)] - LV_RANK[can(b)]) : items).map((x) => row(x, exact)).join("")}</ul>` : `<p>${none}</p>`, `${items.length}종`, ` data-g="${key}"${open[key] ? " open" : ""}`) : "";
   let html = "", month = 0, at = 0; // at: 지금(분). 초는 올려 적힌 때보다 늦게 자라지 않게
