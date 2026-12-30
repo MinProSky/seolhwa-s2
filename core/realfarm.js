@@ -113,12 +113,14 @@ export function findAll(q, { crops, screens, events, guide }) {
   if (!found) return null;
   const all = { crops: findCrops(crops, text), screens: findGuides(screens, text), events: findGuides(events, text), guide: found, near: false };
   if (all.crops.length + all.screens.length + all.events.length + found.length) return all;
-  const words = text.split(/\s+/).filter((w) => w.length > 1), flat = words.join(""), one = words.length === 1 ? flat : "";
+  // '언제 심어', '뭐 심지', '돈 버는 법'처럼 묻는 말은 묻는 낱말과 말끝을 떼고 찾는다
+  const ask = text.replace(/(^|\s)(뭐|뭘|무엇|무슨|언제|몇|어떻게)/g, " ").replace(/(^|\s)심[어지나을으는냐]\S*/g, " 심").replace(/(^|\s)버[는나]\S*/g, " 벌").replace(/\s법\s*$/, "").trim();
+  const words = ask.split(/\s+/).filter((w) => w.length > 1), flat = words.join(""), one = words.length === 1 ? flat : "";
   const typo = (w, name) => name.length > 2 && w.length === name.length && [...name].filter((c, i) => c !== w[i]).length === 1;
   const hit = crops.map((c) => ({ c, word: flat.includes(c.name) && c.name.length > 1 ? c.name : words.find((w) => c.name.includes(w)) ?? (words.some((w) => typo(w, c.name)) ? c.name : null) })).filter((x) => x.word);
   const cuts = [text, ...Array.from({ length: Math.max(0, one.length - 3) }, (_, i) => `${one.slice(0, i + 2)} ${one.slice(i + 2)}`)]; // '공장손익'은 '공장 손익'으로도
   const like = (list) => {
-    const title = (g) => g.title.replace(/\s/g, "").toLowerCase(), by = cuts.map((t) => findGuides(list, t) ?? []).find((l) => l.length) ?? [];
+    const title = (g) => g.title.replace(/\s/g, "").toLowerCase(), by = [(findGuides(list, ask) ?? []).filter((x) => ask.length > 1 || !x.rest), ...cuts.map((t) => findGuides(list, t) ?? [])].find((l) => l.length) ?? []; // 한 글자는 제목에 있을 때만
     const stems = words.map((w) => [w, w.slice(0, -1), w.slice(0, -2)].find((s) => s.length > 1 && list.some((g) => title(g).includes(s)))).filter(Boolean); // '보따리'는 '보따'로
     return [...by, ...list.filter((g) => !by.some((x) => x.g === g) && (stems.some((s) => title(g).includes(s)) || (flat && g.group?.replace(/\s/g, "") === flat))).map((g) => ({ g, hit: "" }))].slice(0, 5);
   };
