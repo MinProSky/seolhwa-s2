@@ -1,5 +1,6 @@
 // 저장값 전체를 한 파일로 옮긴다. 파일은 남이 고쳤을 수 있으니 하나라도 이상하면 통째로 거절한다.
 import { cleanLog, newRows, parseFile } from "./prices.js";
+import { isDay } from "./events.js";
 import { valid as validAlarm } from "./reminders.js";
 
 export const MAX_FILE = 2 * 1024 * 1024; // shortcut: 시세 약 4만 개까지, 넘으면 내보낼 때 알린다. 기록이 그만큼 쌓이면 나눠 담기를 넣는다
@@ -27,8 +28,8 @@ const CLEAN = {
     stock: keep(o.stock, (v) => Number.isFinite(v) && v > 0),
     buy: names(o.buy),
   } : null),
-  todo: (o) => { // own: 내가 넣은 할 일. 없으면 칸을 만들지 않아 예전 파일과 모양이 같다
-    const own = (Array.isArray(o?.own) ? o.own : []).filter((t, i, l) => plain(t) && typeof t.id === "string" && /^my-[\w-]{1,40}$/.test(t.id) && typeof t.name === "string" && t.name && t.name.length <= OWN_NAME && l.findIndex((x) => x?.id === t.id) === i).map(({ id, name }) => ({ id, name }));
+  todo: (o) => { // own: 내가 넣은 할 일(week: 매주 그 요일, by: 그 날짜까지, 둘 다 없으면 매일). 없으면 칸을 만들지 않아 예전 파일과 모양이 같다
+    const own = (Array.isArray(o?.own) ? o.own : []).filter((t, i, l) => plain(t) && typeof t.id === "string" && /^my-[\w-]{1,40}$/.test(t.id) && typeof t.name === "string" && t.name && t.name.length <= OWN_NAME && l.findIndex((x) => x?.id === t.id) === i).map(({ id, name, week, by }) => ({ id, name, ...([0, 1, 2, 3, 4, 5, 6].includes(week) ? { week } : isDay(by) && { by }) }));
     return { done: keep(o?.done, time), hide: names(o?.hide), ...(own.length && { own }) };
   },
   alarms: (l) => (Array.isArray(l) ? l.filter((r) => plain(r) && validAlarm(r) && typeof r.id === "string" && typeof r.label === "string" && r.label && typeof r.on === "boolean" && Object.values(r).every((v) => typeof v === "boolean" || (typeof v === "string" && v.length <= 2000))) : []),
@@ -97,16 +98,17 @@ export function mergeAll(state, alarms, got, defaults) {
   }
 
   const todo = CLEAN.todo(state.todo), hide = got.todo.hide.filter((x) => !todo.hide.includes(x)), done = { ...todo.done }, later = new Set();
-  const ours = [...(todo.own ?? [])], had = ours.length, ids = {}; // 같은 이름의 내 할 일은 하나로 보고, 파일의 표시는 이 기기의 id로 옮긴다
-  for (const { id, name } of got.todo.own ?? []) {
-    let to = ours.find((x) => x.name === name)?.id;
-    if (!to) ours.push({ id: to = ours.some((x) => x.id === id) ? ownId() : id, name });
+  const ours = [...(todo.own ?? [])], had = ours.length, ids = {}; let moved = 0; // 같은 이름의 내 할 일은 하나로 보고, 파일의 표시는 이 기기의 id로 옮긴다
+  for (const { id, name, ...when } of got.todo.own ?? []) {
+    const i = ours.findIndex((x) => x.name === name); let to = ours[i]?.id;
+    if (!to) ours.push({ id: to = ours.some((x) => x.id === id) ? ownId() : id, name, ...when });
+    else if (Object.keys(when).length && !same({ id: to, name, ...when }, ours[i])) { ours[i] = { id: to, name, ...when }; delete done[to]; moved++; } // 요일과 날짜를 모르는 옛 파일은 지금 것을 지우지 않는다. 바뀌면 전에 한 표시는 새 날짜의 것이 아니다
     ids[id] = to;
   }
   for (const [k, t] of Object.entries(got.todo.done)) { const id = ids[k] ?? k; if (!(done[id] >= t)) { done[id] = t; later.add(id); } } // 옛 파일이 오늘 한 표시를 지우지 않게 더 늦은 표시를 쓴다
-  if (later.size || hide.length || ours.length > had) {
+  if (later.size || hide.length || ours.length > had || moved) {
     next.todo = { done, hide: [...todo.hide, ...hide], ...(ours.length && { own: ours }) };
-    lines.push(`하루 할 일: ${[ours.length > had && `내 할 일 ${ours.length - had}개 추가`, later.size && `표시 ${later.size}개 추가`, hide.length && `숨긴 항목 ${hide.length}개 추가`].filter(Boolean).join(", ")}`);
+    lines.push(`하루 할 일: ${[ours.length > had && `내 할 일 ${ours.length - had}개 추가`, moved && `내 할 일 ${moved}개의 요일이나 날짜 바뀜`, later.size && `표시 ${later.size}개 추가`, hide.length && `숨긴 항목 ${hide.length}개 추가`].filter(Boolean).join(", ")}`);
   }
 
   // 같은 알림도 기기마다 id가 달라 내용으로 견준다

@@ -2,8 +2,13 @@
 const DAY = 864e5, KST = 9 * 36e5;
 const dayNo = (t) => Math.floor((+t + KST) / DAY);
 
-// 하루 할 일 표시가 아직 살아 있나. t는 표시한 시각(ms). daily면 한국 날짜가 바뀔 때 풀린다
-export const todoDone = (item, t, now = new Date()) => Number.isFinite(t) && (!item.daily || dayNo(t) === dayNo(now));
+// 하루 할 일 표시가 아직 살아 있나. t는 표시한 시각(ms). daily면 한국 날짜가 바뀔 때, week(0 일요일 ~ 6 토요일)면 한국의 그 요일 0시에 풀린다
+const weekNo = (t, week) => Math.floor((dayNo(t) + 4 - week) / 7); // 1970-01-01은 목요일
+export const todoDone = (item, t, now = new Date()) => Number.isFinite(t) && (item.week != null ? weekNo(t, item.week) === weekNo(now, item.week) : !item.daily || dayNo(t) === dayNo(now));
+// 내 할 일의 날짜(by, "2027-01-14" 꼴)까지 한국 날짜로 며칠 남았나. 지났으면 음수
+export const daysTo = (by, now = new Date()) => dayNo(Date.parse(`${by}T00:00+09:00`)) - dayNo(now);
+export const isDay = (s) => typeof s === "string" && /^\d{4}-\d\d-\d\d$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
+export const today = (now = new Date()) => new Date(+now + KST).toISOString().slice(0, 10); // 한국의 오늘
 
 // e.start·e.end는 시간대가 붙은 시각이고, end는 끝난 바로 그 시각이다(23:59까지면 다음 날 0시).
 export function eventState(e, now = new Date()) {
