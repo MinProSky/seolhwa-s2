@@ -379,7 +379,7 @@ function cropsPage(view) {
       const count = { ok: 0, maybe: 0, no: 0 };
       for (const c of list) count[c.can = rf.canPlant(lv, ...needs.get(c.name))]++;
       list = [...list].sort((a, b) => LV_RANK[a.can] - LV_RANK[b.can]);
-      say(`내 레벨 ${lv}: 심을 수 있는 것 ${count.ok}종${count.no ? `, 모자란 것 ${count.no}종` : ""}${count.maybe ? `, 자료마다 다른 것 ${count.maybe}종` : ""}. 이용자 자료라 게임과 다를 수 있습니다.`);
+      say(`내 레벨 ${lv}: 심을 수 있는 것 ${count.ok}종${count.no ? `, 레벨이 모자란 것 ${count.no}종` : ""}${count.maybe ? `, 자료마다 다른 것 ${count.maybe}종` : ""}. 이용자 자료라 게임과 다를 수 있습니다.`);
     } else say($("#q-lv").validity.valid ? "" : "내 레벨에는 1부터 999까지 숫자만 넣어 주세요.");
     if (!lv || !needs) $("#lv-ask").textContent = ""; else if (!$("#lv-ask .ask")) $("#lv-ask").innerHTML = ask("unverified", "levels", "작물을 심는 레벨"); // 숫자를 고칠 때마다 새로 만들지 않는다
     $("#rows").innerHTML = list.map((c) => `<tr${c.can === "no" ? ' class="locked"' : ""}><td><button class="fav" type="button" data-fav="${esc(c.name)}" aria-pressed="${favs.has(c.name)}" aria-label="${esc(c.name)} 즐겨찾기">★</button></td><td>${c.by === "나무" ? c.name : `<button class="grow" type="button" data-grow="${esc(c.name)}" aria-haspopup="dialog" aria-label="${esc(c.name)}, 심고 수확 알림 받기">${c.name}</button>`}${c.by ? ` <small class="muted">${c.by}</small>` : ""}${c.grow.min ? `<br><small class="muted">${c.grow.how} ${dur(c.grow.min)}</small>` : ""}${c.place ? ` <small class="place">${c.place}</small>` : ""}${c.can === "no" || c.can === "maybe" ? `<br><small class="place">${needText(needs.get(c.name), "<br>")}</small>` : ""}</td><td>${dur(c.seedMin)}</td><td>${dur(c.seedlingMin)}</td><td>${fmt(c.priceHigh)}</td><td>${fmt(c.priceTop)}</td><td>${c.season}</td><td>${c.temp ?? ask("unverified", `crops:${c.name}:적정 온도`, `${c.name} 적정 온도`)}</td></tr>`).join("")
@@ -872,9 +872,10 @@ function nowPane(pane) {
     else {
       const { ready, later, unknown } = rf.plantNow(G.crops, now.month, now.day, away), g = (...a) => group(...a.slice(0, 3), now.exact, a[3]), in_ = (a, b) => ready.filter((x) => x.min > a && x.min <= b);
       put($(".rh-label", pane), `게임 속 ${now.month}월${now.exact ? ` ${now.day}일` : ""}에 심기`);
-      put($("#now-n"), `${away ? ready.length : ready.length + unknown.length}종`);
-      put($("#now-n-sub"), away ? `지금 심으면 ${dur(away)} 안에 다 자라는 작물 수입니다` : "지금 심을 수 있는 작물입니다");
-      if (mine) put($("#now-lv"), `내 레벨 ${mine}에 맞는 것은 ${[...ready, ...(away ? [] : unknown)].filter((x) => can(x) === "ok").length}종입니다. 모자란 것은 묶음마다 아래에 흐리게 나옵니다. `);
+      const shown = [...ready, ...(away ? [] : unknown)], fits = (k) => shown.filter((x) => can(x) === k).length, no = fits("no"), maybe = fits("maybe");
+      put($("#now-n"), `${fits("ok")}종`); // 레벨을 안 넣었으면 모두 ok
+      put($("#now-n-sub"), `${mine ? `내 레벨 ${mine}에 맞고 ` : ""}${away ? `지금 심으면 ${dur(away)} 안에 다 자라는 작물${mine ? "" : " 수"}입니다` : "지금 심을 수 있는 작물입니다"}`);
+      if (mine) put($("#now-lv"), `레벨을 가리지 않으면 ${shown.length}종입니다. ${no ? `레벨이 모자란 것 ${no}종은 묶음마다 아래에 흐리게 나옵니다. ` : ""}${maybe ? `자료마다 레벨이 다른 것 ${maybe}종은 게임에서 확인하세요. ` : ""}`);
       next = (away ? g("ready", "그때까지 다 자라는 것", ready, `${dur(away)} 안에 다 자라는 작물이 없습니다. 아래에서 덜 걸리는 것을 고르거나 더 늦게 오세요.`) + g("later", "그때까지 다 못 자라는 것", later)
         : g("h1", "1시간 안에 자라는 것", in_(0, 60)) + g("h4", "4시간 안에 자라는 것", in_(60, 240)) + g("long", "4시간 넘게 걸리는 것", in_(240, Infinity))) + g("unknown", "시간을 모르는 것", unknown);
     }
