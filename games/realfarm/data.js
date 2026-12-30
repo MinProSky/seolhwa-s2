@@ -275,7 +275,7 @@ export const todos = [
 // 이벤트 달력. 공식 공지로 확인한 일정만 넣는다. end는 끝난 바로 그 시각(23:59까지면 다음 날 0시), 시각은 한국 시간.
 // id는 달력 일정의 고유 번호라 한번 정하면 바꾸지 않는다(다시 넣을 때 겹치지 않게).
 // 새 일정은 공식 라운지 '공지사항'과 '잔치 소식'에서 확인해 넣고 eventsChecked도 바꾼다.
-export const eventsChecked = "2026년 12월 24일";
+export const eventsChecked = "2026년 12월 30일";
 export const events = [
   { id: "gift-workshop-2026", name: "뚝딱뚝딱 선물공방 잔치", start: "2026-12-17T11:00+09:00", end: "2026-12-31T00:00+09:00", period: "12월 17일(목) 점검 뒤 ~ 12월 30일(수) 23:59",
     note: "10레벨부터. 포장 리본을 모아 우리집이나 캠핑카의 잔치마당에서 합니다.", source: "S19" },
@@ -283,6 +283,12 @@ export const events = [
     note: "기간 안에 결제한 금액이 5,000원이면 쿠폰 1장, 30,000원이면 2장을 더 줍니다.", source: "S21" },
   { id: "gift-materials-end-2027", name: "선물공방 재료가 사라지는 날", start: "2027-01-14T00:00+09:00", end: "2027-01-15T00:00+09:00", oneDay: true, period: "2027년 1월 14일(목)",
     note: "포장 리본, 산타별, 선물상자가 사라집니다. 그 전에 교환하세요.", source: "S19" },
+  { id: "sports-2027", name: "우리동네 체육왕 잔치", start: "2026-12-31T00:00+09:00", end: "2027-01-14T00:00+09:00", period: "12월 31일(목) 0시 ~ 1월 13일(수) 23:59",
+    note: "10레벨부터. 글러브를 모아 우리집이나 캠핑카의 잔치마당에서 합니다. 글러브, 땀방울, 호루라기는 잔치가 끝나면 사라지니 그 전에 조경으로 교환하세요.", source: "S69" },
+  { id: "jang-2027", name: "장담그기 잔치", start: "2026-12-31T00:00+09:00", end: "2027-01-28T00:00+09:00", period: "12월 31일(목) 0시 ~ 1월 27일(수) 23:59",
+    note: "두레(면 1레벨부터)에 든 사람만 합니다. 30번 참여할 때마다 깜짝 선물을 받고, 10번까지 됩니다. 선물을 받아야 다음 참여가 세어집니다. 잔치가 끝나면 1~3등에게 상품을 줍니다.", source: "S70" },
+  { id: "dure-delivery-2027", name: "두레 배달 잔치", start: "2026-12-31T00:00+09:00", end: "2027-01-28T00:00+09:00", period: "12월 31일(목) 0시 ~ 1월 27일(수) 23:59",
+    note: "두레(면 1레벨부터)에 든 사람만 합니다. 두레 점수와 개인 점수를 모두 채워야 보상을 받습니다. 두레 12만 점, 개인 4,100점을 채우고 1월 20일까지 보상을 받으면 협동 트로피를 하나 더 줍니다.", source: "S70" },
 ];
 
 // 출처. 값마다 source에 이 기호를 남긴다(여러 개면 ·). author·date(글 날짜)·checked(우리가 확인한 날)·license·changed(우리가 바꾼 것)
@@ -305,9 +311,9 @@ export const sources = {
   S15: { name: "ken8990 블로그 레알팜 제조 수익 계산기", author: "ken8990(블로그)", date: "2018-05-09(2021-10-30 고침)", checked: C, url: "https://ken8990.blogspot.com/2018/05/blog-post_9.html", license: "표기 없음", changed: "레시피 19개 중 이름이 확인된 12개의 재료 수와 가동비, 계산 순서만 참고(코드·글·화면은 가져오지 않음)", kind: "calculator" },
   S17: { name: "Farmformation 강화 도우미·제조 수익", author: "Farmformation(ba4sung, 깃허브)", date: "2026-08-06(마지막 커밋)", checked: C, url: "https://ba4sung.github.io/", license: "© Farmformation, 라이선스 파일 없음(코드 재사용 안 함)", changed: "강화 단계별 성공률 표와 계산 방식만 참고", kind: "calculator" },
   S18: { name: "분충 님 의상시뮬레이션(S8 엑셀의 「의상 시뮬레이션」 시트가 출처로 적음)", author: "분충 님", date: null, checked: null, url: null, license: "표기 없음", changed: "S8 엑셀을 거쳐 의상별 체력·기술, 강화·옵션·세트 표와 계산 방식만 참고해 우리 코드로 새로 만듦. 원본은 우리가 직접 보지 못함", kind: "calculator" },
-  S19: { name: "공식 라운지 「12/17(목) 정기점검 및 클라이언트 패치 안내」", author: "네오게임즈(GM금동이)", date: "2026-12-16", checked: C2, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/8590850", license: "저작권 개발사", changed: "초기화 시각과 잔치 기간만 우리 말로 요약", kind: "official" },
+  S19: { name: "공식 라운지 「12/17(목) 정기점검 및 클라이언트 패치 안내」", author: "네오게임즈(GM금동이)", date: "2026-12-16", checked: "2026-12-30", url: "https://game.naver.com/lounge/REAL_FARM/board/detail/8590850", license: "저작권 개발사", changed: "초기화 시각과 잔치 기간만 우리 말로 요약", kind: "official" },
   S20: { name: "공식 라운지 「광산 FAQ」", author: "네오게임즈(GM금동이)", date: "2026-12-16", checked: C2, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/8590851", license: "저작권 개발사", changed: "초기화 시각만 우리 말로 요약", kind: "official" },
-  S21: { name: "공식 라운지 「개발자노트 | 새로운 레알쿠폰 이벤트와 콘텐츠를 준비하고 있습니다!」", author: "네오게임즈(GM금동이)", date: "2026-10-02", checked: C2, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/8275649", license: "저작권 개발사", changed: "이벤트 기간과 조건만 우리 말로 요약", kind: "official" },
+  S21: { name: "공식 라운지 「개발자노트 | 새로운 레알쿠폰 이벤트와 콘텐츠를 준비하고 있습니다!」", author: "네오게임즈(GM금동이)", date: "2026-10-02", checked: "2026-12-30", url: "https://game.naver.com/lounge/REAL_FARM/board/detail/8275649", license: "저작권 개발사", changed: "이벤트 기간과 조건만 우리 말로 요약", kind: "official" },
   S22: { name: "나무위키 레알팜", author: "위키 기여자", date: null, checked: null, url: "https://namu.wiki/w/%EB%A0%88%EC%95%8C%ED%8C%9C", license: "CC BY-NC-SA 2.0 KR", changed: "줄임말(보따·고옷)의 뜻만 우리 말로 요약. 문서를 직접 열지 못해 검색 결과로만 봄", kind: "wiki" },
   S23: { name: "공식 라운지 「05/22(목) 정기점검 및 클라이언트 패치 안내」", author: "네오게임즈(구GM금동이)", date: "2025-05-21", checked: C3, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/6059750", license: "저작권 개발사", changed: "일일 퀘스트가 새로 나오는 때만 우리 말로 요약", kind: "official" },
   S24: { name: "공식 라운지 「10/27(목) 정기점검 및 클라이언트 패치 안내」", author: "네오게임즈(GM이영희)", date: "2022-10-26", checked: C3, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/1020677", license: "저작권 개발사", changed: "도전 퀘스트 개수만 우리 말로 요약", kind: "official" },
@@ -355,6 +361,8 @@ export const sources = {
   S66: { name: "공식 라운지 「9/1 (목) 09:00 ~ 11:00 정기점검 및 클라이언트 패치 안내」", author: "네오게임즈(GM이영희)", date: "2022-08-31", checked: C3, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/854112", license: "저작권 개발사", changed: "재료 거래소를 쓸 수 있는 시각과 정산 시각만 우리 말로 요약", kind: "official" },
   S67: { name: "공식 라운지 「크리스마스와 연말연시 기념 4종 잔치 안내」", author: "네오게임즈(GM이영희)", date: "2022-12-23", checked: C3, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/1303107", license: "저작권 개발사", changed: "도전 퀘스트가 나오는 간격과 개수만 우리 말로 요약", kind: "official" },
   S68: { name: "공식 라운지 「12/22(목) 09:00 ~ 11:00 정기점검 및 클라이언트 패치 안내」", author: "네오게임즈(GM이영희)", date: "2022-12-21", checked: C3, url: "https://game.naver.com/lounge/REAL_FARM/board/detail/1294088", license: "저작권 개발사", changed: "이웃 수 한도만 우리 말로 요약", kind: "official" },
+  S69: { name: "공식 라운지 「12/31(목) 우리동네 체육왕 잔치 및 날씨 관측 꾸러미 안내」", author: "네오게임즈(GM금동이)", date: "2026-12-30", checked: "2026-12-30", url: "https://game.naver.com/lounge/REAL_FARM/board/detail/8642113", license: "저작권 개발사", changed: "잔치 기간과 조건, 재료가 사라지는 때만 우리 말로 요약", kind: "official" },
+  S70: { name: "공식 라운지 「장담그기 및 두레배달 안내(~2027/01/27)」", author: "네오게임즈(GM금동이)", date: "2026-12-30", checked: "2026-12-30", url: "https://game.naver.com/lounge/REAL_FARM/board/detail/8642114", license: "저작권 개발사", changed: "잔치 기간과 조건, 보상 조건만 우리 말로 요약", kind: "official" },
 };
 
 // 데이터 라이선스(앱 정보 화면에 보임)
@@ -395,4 +403,4 @@ export const reminderPresets = [
 ];
 
 // 엑셀 계산기의 상수(입자가속기 단계표, 고옷 기대 개수, 보따 공식)는 core/realfarm.js에 있고 출처는 calcSources를 따른다.
-export const calcSources = { tamjak: "S8·S11·S12·S13·S14·S62", versus: "S8·S11·S12·S13·S14·S62", make: "S8·S15·S17·S26·S27", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15·S26·S27", guide: "S1·S2·S3·S4·S8·S19·S20·S23·S24·S26·S27·S28·S29·S30·S31·S32·S33·S34·S35·S36·S37·S38·S39·S40·S41·S42·S43·S44·S45·S46·S47·S48·S49·S50·S51·S52·S53·S54·S55·S56·S57·S58·S59·S60·S61·S62·S63·S64·S65·S66·S67·S68", alarms: "S4·S67·S28·S29·S30", events: "S19·S21", manual: "S4·S22·S25·S26·S62·S63", enhance: "S17", costume: "S8·S18", plant: "S3·S62·S63·S64", months: "S3·S62·S63·S64", now: "S3·S8·S62·S63·S64", recipes: "S15·S17·S7" };
+export const calcSources = { tamjak: "S8·S11·S12·S13·S14·S62", versus: "S8·S11·S12·S13·S14·S62", make: "S8·S15·S17·S26·S27", bodda: "S9", goot: "S10", craft: "S4·S6·S7·S15·S26·S27", guide: "S1·S2·S3·S4·S8·S19·S20·S23·S24·S26·S27·S28·S29·S30·S31·S32·S33·S34·S35·S36·S37·S38·S39·S40·S41·S42·S43·S44·S45·S46·S47·S48·S49·S50·S51·S52·S53·S54·S55·S56·S57·S58·S59·S60·S61·S62·S63·S64·S65·S66·S67·S68", alarms: "S4·S67·S28·S29·S30", events: "S19·S21·S69·S70", manual: "S4·S22·S25·S26·S62·S63", enhance: "S17", costume: "S8·S18", plant: "S3·S62·S63·S64", months: "S3·S62·S63·S64", now: "S3·S8·S62·S63·S64", recipes: "S15·S17·S7" };
