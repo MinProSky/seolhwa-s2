@@ -416,9 +416,13 @@ th[aria-sort=descending] .sort::after { content:" ↓" }
 .todo .check { font-weight:700 }
 .todo .del { margin:0 0 0 auto; flex:none }
 .todo-row:has(.del) { gap:16px; margin-top:6px }
+.todo-row:has(.del) + .notice { margin-top:0 } /* 큰 글자에서 지우기 단추와 붙지 않게 */
 .todo .check span { overflow-wrap:anywhere }
 #todo form { align-items:center; margin:8px 0 14px }
 #todo form .btn { margin:0 }
+#todo form #todo-name { flex-basis:100% }
+#todo form select { flex:1 1 9.5rem; width:auto; min-width:0; margin:0 }
+#todo form input[hidden] { display:none }
 
 /* 설명서 탭 */
 .man h4 { margin:12px 0 2px; font-size:.875rem; color:var(--blue) }
